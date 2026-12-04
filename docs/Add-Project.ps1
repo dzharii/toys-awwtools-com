@@ -1,11 +1,13 @@
 # Add-Project.ps1
 # Place beside index.html and rss.xml in docs/. Run from docs/public/<project-folder>/.
 # Compatible with Windows PowerShell 5.1 and PowerShell 7+.
+# Eshell and TERM=dumb use plain prompts; -PlainInput enables them elsewhere.
 
 [CmdletBinding()]
 param(
     [string]$ProjectPath = (Get-Location).ProviderPath,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$PlainInput = ($env:INSIDE_EMACS -match ',eshell(?:$|,)' -or $env:TERM -eq 'dumb')
 )
 
 Set-StrictMode -Version Latest
@@ -17,6 +19,19 @@ $rssPath = Join-Path $siteRoot 'rss.xml'
 $publicPath = Join-Path $siteRoot 'public'
 $siteUrl = 'https://toys.awwtools.com'
 $culture = [Globalization.CultureInfo]::InvariantCulture
+$originalOutputRendering = $null
+
+function Read-Answer([string]$prompt) {
+    if ($PlainInput) {
+        # Eshell edits input itself; avoid the console host's terminal probing.
+        Write-Host ($prompt + ': ') -NoNewline
+        $answer = [Console]::In.ReadLine()
+    } else {
+        $answer = Read-Host $prompt
+    }
+    if ($null -eq $answer) { throw 'Input ended; no project was published.' }
+    return $answer.Trim()
+}
 
 function Show-Rule {
     Write-Host ('  ' + ('-' * 74)) -ForegroundColor DarkGray
@@ -127,16 +142,16 @@ function Assert-Preflight([string]$category, [string]$markerKey, [string]$projec
 function Ask-Choice([string]$question, [string[]]$allowed, [string]$default) {
     while ($true) {
         Write-Host ('  ' + $question) -ForegroundColor Yellow
-        $answer = (Read-Host '  >').Trim().ToUpperInvariant()
+        $answer = (Read-Answer '  >').ToUpperInvariant()
         if (-not $answer) { $answer = $default }
         if ($allowed -contains $answer) { return $answer }
         Write-Host ('  Choose: ' + ($allowed -join ', ')) -ForegroundColor Red
     }
 }
 
-function Ask-Text([string]$name, [string]$hint, [string]$example, [string]$default = '') {
+function Ask-Text([string]$name, [string]$hint, [string]$example, [string]$default = '', [switch]$IgnoreDraft) {
     $key = 'field:' + $script:currentStyle + ':' + $name
-    if ($script:draft -and $script:draft.ContainsKey($key)) { $default = [string]$script:draft[$key] }
+    if (-not $IgnoreDraft -and $script:draft -and $script:draft.ContainsKey($key)) { $default = [string]$script:draft[$key] }
     while ($true) {
         Write-Host ''
         Write-Host ('  ' + $name) -ForegroundColor Yellow
@@ -145,7 +160,7 @@ function Ask-Text([string]$name, [string]$hint, [string]$example, [string]$defau
         if ($default) {
             Write-Host ('    Default: ' + $default) -ForegroundColor DarkGray
         }
-        $answer = (Read-Host '    >').Trim()
+        $answer = Read-Answer '    >'
         if (-not $answer) { $answer = $default }
         if ($answer) {
             $answer = $answer.Trim().TrimEnd('.')
@@ -322,7 +337,7 @@ function Get-Landing([string]$projectDir, [string]$readmeName, [string]$rootHref
         Show-Note 'Suggested path' $candidate
         Write-Host '  Examples: ./ (root index.html), dist/ (built app), demo/, readme.md' -ForegroundColor DarkCyan
         Write-Host '  Enter a path relative to this project, or press Enter for the suggestion.' -ForegroundColor DarkGray
-        $chosen = (Read-Host '  Path').Trim()
+        $chosen = Read-Answer '  Path'
         if (-not $chosen) { $chosen = $candidate }
         $chosen = $chosen.Replace('\', '/').Trim()
         if ($chosen -eq '.' -or $chosen -eq './') { $chosen = '' }
@@ -449,6 +464,10 @@ function Update-Rss([string]$source, [string]$newline, [datetime]$newDate,
 }
 
 try {
+    if ($PlainInput -and (Get-Variable PSStyle -ErrorAction SilentlyContinue)) {
+        $originalOutputRendering = $PSStyle.OutputRendering
+        $PSStyle.OutputRendering = 'PlainText'
+    }
     foreach ($path in @($indexPath, $rssPath, $publicPath)) {
         if (-not (Test-Path -LiteralPath $path)) {
             throw ('Required repository path not found: ' + $path)
@@ -479,7 +498,7 @@ try {
 
     $preflight = Assert-Preflight $category $markerKey $projectName $projectDate
     $script:currentStyle = 'general'
-    $title = Ask-Text 'Display title' 'Shown as the index link and RSS title. Enter to use the folder name.' 'JSON Formatter' $projectName
+    $title = Ask-Text 'Display title' 'Shown as the index link and RSS title. Keep the dated folder name; Enter accepts it.' $projectName $projectName -IgnoreDraft
 
     while ($true) {
         Show-TemplateMenu
@@ -656,5 +675,9 @@ try {
     throw
 } finally {
     # Keep drafts on both success and failure; technical confirmations are excluded.
-    Save-Draft
+    try { Save-Draft } finally {
+        if ($null -ne $originalOutputRendering) {
+            $PSStyle.OutputRendering = $originalOutputRendering
+        }
+    }
 }
