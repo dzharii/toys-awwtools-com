@@ -19,6 +19,8 @@ test('raw source follows the successfully opened published file', async () => {
       if (file === 'manifest.txt') {
         await route.fulfill({ contentType: 'text/plain', body:
           'first compare.c\nsecond nested/a #?%.js\nmissing missing.c' });
+      } else if (file.endsWith('.folio.json')) {
+        await route.fulfill({ status: 404, body: 'No companion metadata' });
       } else if (file === 'shared/missing.c' || (file === 'shared/compare.c' && failInitial)) {
         await route.fulfill({ status: 404, body: 'Not found' });
       } else if (file === 'shared/nested/a #?%.js') {
