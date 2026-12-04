@@ -752,6 +752,7 @@ function editorPage() {
       const parsed=parseSource(source.replace(/\r\n?/g,'\n'),item.file);
       current=item;model=parsed;original=parsed.text;past=[];future=[];paint();
       editor.contentEditable='true';$('filename').textContent=item.file;displayAddedDate($('selected-date'),item.added);$('status-file').textContent=item.file;
+      $('raw-source').href='./shared/'+path;$('raw-source').hidden=false;
       const ext=item.file.split('.').pop().toLowerCase();
       $('language').textContent=({go:'Go',c:'C',js:'JavaScript',ts:'TypeScript',py:'Python',html:'HTML',css:'CSS',md:'Markdown',rs:'Rust',cpp:'C++'})[ext] || ext;
       document.title=item.file+' | Source Folio';
