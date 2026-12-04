@@ -180,3 +180,37 @@ test('invalid companion metadata becomes a diagnostic without hiding code', asyn
     await browser.close();
   }
 });
+
+test('Advent of Code comparison preserves both chapters and explains the delta', async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext();
+    await installProjectRoutes(context);
+    const page = await context.newPage();
+    await page.goto(base + '?id=aoc-day04&view=guided');
+    await page.waitForFunction(() => document.querySelector('#status-file')?.textContent === 'advent-of-code-2026-day04.c');
+    const text = await page.locator('#editor').textContent();
+    assert.equal((text.match(/int main\(void\)/g) || []).length, 2);
+    assert.match(text, /https:\/\/adventofcode\.com\/2026\/day\/4/);
+    assert.match(text, /PART 1/);
+    assert.match(text, /PART 2/);
+    assert.doesNotMatch(text, /<anchor|<note|<scope/);
+    assert.equal(await page.locator('#diagnostics').isVisible(), false);
+    assert.equal(await page.locator('.folio-connection').count(), 5);
+    assert.equal(await page.locator('.folio-badge').count(), 2);
+    const labelOverflow = await page.locator('.folio-connection-label,.folio-badge').evaluateAll(nodes =>
+      nodes.some(node => { const box=node.getBoundingClientRect(); return box.left < 0 || box.right > innerWidth; }));
+    assert.equal(labelOverflow, false, 'floating labels stay inside the visible viewport');
+
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.folio-note-card.is-open'));
+    assert.match(await page.locator('.folio-note-card.is-open').textContent(), /brute force/i);
+    assert.equal(await page.locator('.folio-connection').count(), 1);
+
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.folio-note-card.is-open').length === 0);
+    assert.match(await page.locator('.folio-connection-label').textContent(), /Strip newline, append/);
+  } finally {
+    await browser.close();
+  }
+});

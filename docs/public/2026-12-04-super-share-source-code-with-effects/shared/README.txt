@@ -12,6 +12,11 @@ async-events.ts keeps longer presentation metadata in
 async-events.ts.folio.json. Inline anchors connect source text to an external
 note, pulse connection, badge, and ripple effect.
 
+advent-of-code-2026-day04.c concatenates the supplied Part 1 and Part 2 C
+solutions as chapters for comparison. Its companion metadata explains the
+shared O(n^2) brute-force kernel and the Part 2 change from per-line search to
+one realloc-grown input string. The original problem is linked in the file.
+
 The older compare.c, signals.js, and annday03.js files remain useful examples
 of the original text-only effect library.
 

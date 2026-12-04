@@ -1,0 +1,119 @@
+{
+  "notes": {
+    "wildcard-merge": {
+      "tone": "warning",
+      "title": "The comparison mutates the candidate",
+      "body": "dirty_eq is not a pure comparison. When the candidate contains '?', it copies the concrete target character into the growing prefix. That makes the next chunk comparison use information learned from an earlier position."
+    },
+    "p1-brute-force": {
+      "tone": "explanation",
+      "title": "Why this is brute force",
+      "body": "Part 1 tries every candidate width from 1 to n - 1. For each width, it compares successive chunks and stops only when a mismatch proves that width wrong. In the worst case, the repeated chunk work is O(n^2)."
+    },
+    "p2-memory": {
+      "tone": "warning",
+      "title": "The Part 2 change: preserve one source",
+      "body": "Each fgets buffer is copied into a realloc-grown allocation. strcspn removes CR/LF from the contribution, so line boundaries disappear and Part 2 searches one larger string instead of independent records."
+    },
+    "p2-same-kernel": {
+      "tone": "design",
+      "title": "The search logic stayed the same",
+      "body": "The outer candidate width, copied prefix, and inner chunk walk are the Part 1 algorithm with source/source_len names. Part 2 changed what is fed into the kernel, not how the kernel searches."
+    }
+  },
+  "connections": [
+    {
+      "id": "p1-read-to-search",
+      "from": "p1-input-line",
+      "to": "p1-call",
+      "label": "One line -> one answer",
+      "route": "right",
+      "effect": "particles",
+      "color": "mint"
+    },
+    {
+      "id": "p1-candidate-to-chunk",
+      "from": "p1-candidate",
+      "to": "p1-chunk-check",
+      "label": "Try this width everywhere",
+      "route": "right",
+      "effect": "particles",
+      "color": "blue"
+    },
+    {
+      "id": "part-two-memory-flow",
+      "from": "p2-input-line",
+      "to": "p2-buffer",
+      "label": "Strip newline, append",
+      "route": "right",
+      "effect": "pulse",
+      "color": "amber"
+    },
+    {
+      "id": "part-two-buffer-to-search",
+      "from": "p2-buffer",
+      "to": "p2-call",
+      "label": "Search the combined source",
+      "route": "right",
+      "effect": "particles",
+      "color": "violet"
+    },
+    {
+      "id": "shared-brute-force-kernel",
+      "from": "p1-kernel",
+      "to": "p2-kernel",
+      "label": "Same O(n^2) idea",
+      "route": "left",
+      "effect": "particles",
+      "color": "violet",
+      "bidirectional": true
+    }
+  ],
+  "badges": [
+    {
+      "id": "part-one-complexity",
+      "target": "p1-candidate",
+      "label": "O(n^2) per line"
+    },
+    {
+      "id": "part-two-complexity",
+      "target": "p2-kernel",
+      "label": "Same brute-force kernel"
+    }
+  ],
+  "tours": [
+    {
+      "id": "part-comparison-tour",
+      "title": "Part 1 -> Part 2: what actually changed?",
+      "steps": [
+        {
+          "focus": "p1-candidate",
+          "text": "Part 1 tries every possible candidate width for each line. This complete search is the brute-force step."
+        },
+        {
+          "focus": "p1-chunk-check",
+          "note": "p1-brute-force",
+          "activate": "p1-candidate-to-chunk",
+          "text": "Each width is checked against every later chunk, which produces the O(n^2) worst case."
+        },
+        {
+          "focus": "p2-input-line",
+          "activate": "part-two-memory-flow",
+          "text": "Part 2 still reads with fgets, but line boundaries are no longer search boundaries."
+        },
+        {
+          "focus": "p2-buffer",
+          "note": "p2-memory",
+          "activate": "part-two-buffer-to-search",
+          "text": "The lines are appended to one realloc-grown allocation with CR/LF omitted."
+        },
+        {
+          "focus": "p2-kernel",
+          "note": "p2-same-kernel",
+          "activate": "shared-brute-force-kernel",
+          "text": "The final search is the same brute-force kernel; the input object changed from one line to all input."
+        }
+      ]
+    }
+  ]
+}

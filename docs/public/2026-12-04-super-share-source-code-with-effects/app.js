@@ -1060,6 +1060,7 @@ function editorPage() {
     }
     svg.append(defs);folioOverlays.append(svg);
     const ui=element('div','folio-ui');folioOverlays.append(ui);
+    const uiViewportLeft=viewport.scrollLeft+12, uiViewportRight=viewport.scrollLeft+viewport.clientWidth-12;
     const definitions=definitionMap(), anchors=anchorMap();
     const tours=[...definitions.values()].filter(definition=>definition.type==='tour');
     if (view.mode==='guided' && !activeTour) activeTour=tours[0] || null;
@@ -1133,7 +1134,7 @@ function editorPage() {
         svg.append(path);
         if (definition.label) {
           const pill=element('span','folio-connection-label',definition.label);
-          pill.style.left=Math.min(width-190,rightLane-30)+'px';pill.style.top=Math.max(4,(startY+endY)/2-11)+'px';pill.style.color=color;ui.append(pill);
+          pill.style.left=Math.max(uiViewportLeft,Math.min(width-190,uiViewportRight-190,rightLane-30))+'px';pill.style.top=Math.max(4,(startY+endY)/2-11)+'px';pill.style.color=color;ui.append(pill);
         }
         if (view.layers.motion && !prefersReducedMotion.matches && /particles|pulse/.test(String(definition.effect || ''))) {
           const count=definition.effect==='pulse'?1:2;
@@ -1149,7 +1150,7 @@ function editorPage() {
       for (const object of model.objects.filter(item=>item.kind==='note')) {
         const definition=definitions.get(object.ref), box=rangeGeometry(object.key);
         if (!definition || !box) continue;
-        const pin=addOverlayControl(ui,'folio-note-pin',definition.type==='praise'?'✦':'i',Math.min(width-28,box.right+10),box.top+24);
+        const pin=addOverlayControl(ui,'folio-note-pin',definition.type==='praise'?'✦':'i',Math.max(uiViewportLeft,Math.min(width-28,uiViewportRight-22,box.right+10)),box.top+24);
         const noteOpen=openNotes.has(object.key) || tourOpenNotes.has(object.key);
         pin.classList.add('tone-'+(definition.tone || definition.type || 'explanation'));
         pin.setAttribute('aria-expanded',String(noteOpen));
@@ -1159,7 +1160,7 @@ function editorPage() {
           queueOverlays();
         };
         const card=element('article','folio-note-card'+(noteOpen?' is-open':''));
-        card.style.left=Math.min(width-286,box.right+32)+'px';card.style.top=box.top+'px';
+        card.style.left=Math.max(uiViewportLeft,Math.min(width-286,uiViewportRight-270,box.right+32))+'px';card.style.top=box.top+'px';
         card.append(element('span','folio-note-kicker',(definition.tone || definition.type || 'Note').toString()));
         card.append(element('h3','',definition.title || 'Code note'));
         if (definition.body) card.append(element('p','',definition.body));
@@ -1169,7 +1170,7 @@ function editorPage() {
         const definition=definitions.get(object.ref), box=rangeGeometry(object.key);
         if (!definition || !box) continue;
         const value=element('span','folio-value',(definition.label ? definition.label+': ' : '')+definition.value);
-        value.style.left=box.right+9+'px';value.style.top=(box.top+48)+'px';ui.append(value);
+        value.style.left=Math.max(uiViewportLeft,Math.min(width-190,uiViewportRight-175,box.right+9))+'px';value.style.top=(box.top+48)+'px';ui.append(value);
       }
     }
 
@@ -1184,7 +1185,7 @@ function editorPage() {
     for (const object of model.objects.filter(item=>item.kind==='spoiler')) {
       const box=rangeGeometry(object.key);if(!box) continue;
       const revealed=revealedSpoilers.has(object.key);
-      const control=addOverlayControl(ui,'folio-spoiler-control',revealed?'Conceal':'Reveal '+(object.label || 'code'),Math.min(width-170,box.right+8),box.top);
+      const control=addOverlayControl(ui,'folio-spoiler-control',revealed?'Conceal':'Reveal '+(object.label || 'code'),Math.max(uiViewportLeft,Math.min(width-170,uiViewportRight-170,box.right+8)),box.top);
       control.setAttribute('aria-pressed',String(revealed));
       control.onclick=()=>{revealed?revealedSpoilers.delete(object.key):revealedSpoilers.add(object.key);applyObjectStates();queueOverlays();};
     }
@@ -1195,7 +1196,7 @@ function editorPage() {
         if (!box || !src) continue;
         const figure=element('figure','folio-illustration'), image=element('img');
         image.src=src;image.alt=definition.alt || definition.caption || 'Code illustration';image.loading='lazy';
-        figure.style.left=Math.min(width-360,box.right+32)+'px';figure.style.top=box.top+'px';figure.append(image);
+        figure.style.left=Math.max(uiViewportLeft,Math.min(width-360,uiViewportRight-340,box.right+32))+'px';figure.style.top=box.top+'px';figure.append(image);
         if (definition.caption) figure.append(element('figcaption','',definition.caption));ui.append(figure);
       }
     }
@@ -1204,7 +1205,7 @@ function editorPage() {
       const target=anchors.get(definition.target), box=rangeGeometry(target?.key);if(!box) continue;
       const node=definition.type==='portal'?element('a','folio-attached folio-portal'):element('span','folio-attached folio-'+definition.type);
       node.textContent=definition.label || definition.title || definition.type;
-      node.style.left=Math.min(width-180,box.right+10)+'px';node.style.top=box.top+'px';
+      node.style.left=Math.max(uiViewportLeft,Math.min(width-180,uiViewportRight-175,box.right+10))+'px';node.style.top=box.top+'px';
       if (definition.type==='portal' && /^\.?\/?[\w./?&=#%+-]+$/i.test(String(definition.href || ''))) {
         node.href=definition.href;node.rel='noopener';node.target='_blank';
       }

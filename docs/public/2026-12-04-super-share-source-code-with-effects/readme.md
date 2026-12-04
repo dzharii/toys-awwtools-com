@@ -20,7 +20,9 @@ Open [the formatting guide](guide.html) for the complete syntax, effect gallery,
 readability rules, and publishing workflow. Start with
 [the data-flow story](index.html?id=flow-story&view=guided),
 [the bitwise puzzle](index.html?id=trick&view=showcase), or
-[the event example](index.html?id=events&view=showcase).
+[the event example](index.html?id=events&view=showcase). For a longer
+side-by-side revision story, open
+[the Advent of Code 2026 Day 4 comparison](index.html?id=aoc-day04&view=guided).
 
 ## Publish
 
