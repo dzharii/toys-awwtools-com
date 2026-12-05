@@ -20,7 +20,7 @@
     <nav class="guide-nav" aria-label="Guide sections">
       <a href="#builder">Builder</a><a href="#syntax">Syntax</a><a href="#objects">Visual objects</a>
       <a href="#readability">Readable overlays</a><a href="#profiles">Syntax profiles</a>
-      <a href="#effects">Effect library</a><a href="#stories">Examples</a><a href="#sharing">Publishing</a>
+      <a href="#effects">Effect library</a><a href="#reference">Reference</a><a href="#stories">Examples</a><a href="#sharing">Publishing</a>
       <button id="surprise" type="button">Surprise me</button>
     </nav>
 
@@ -60,6 +60,18 @@
       <p><code>b</code>/<code>strong</code>, <code>i</code>/<code>em</code>, <code>u</code>, <code>s</code>, <code>mark</code>, <code>font</code>, and <code>span</code> remain available. A <code>span</code> can combine one or more gallery classes with safe inline styling.</p>
       <div class="syntax-example"><pre>/*&lt;span class="favorite pulse" style="color: #8acabb; font-weight: bold; --fx-cycle: 4s"&gt;*/parseOnce(value)/*&lt;/span&gt;*/</pre></div>
       <p>Allowed style properties are <code>color</code>, <code>background-color</code>, <code>font-size</code>, <code>font-style</code>, <code>font-weight</code>, decoration color/line/style, and <code>--fx-cycle</code>. Colors must be valid named, hex, RGB, or HSL values; custom sizes range from <code>0.1em</code> to <code>2em</code>.</p>
+      <table>
+        <thead><tr><th>Markup</th><th>Accepted attributes</th><th>Constraint</th></tr></thead>
+        <tbody>
+          <tr><td><code>span</code></td><td><code>class</code>, <code>style</code></td><td>Classes must exist in the gallery; styles are allowlisted.</td></tr>
+          <tr><td><code>font</code></td><td><code>color</code>, <code>size</code></td><td><code>size</code> is small/medium/large or 1–7.</td></tr>
+          <tr><td><code>b strong i em u s mark</code></td><td>none</td><td>Paired and strictly nested.</td></tr>
+          <tr><td><code>anchor</code></td><td><code>id</code></td><td>Names a precise target range.</td></tr>
+          <tr><td><code>scope</code>, <code>fold</code>, <code>spoiler</code></td><td><code>id</code>, optional <code>label</code>/<code>title</code>; fold also accepts <code>collapsed</code></td><td>Opening tags require the object ID; closing tags carry no attributes.</td></tr>
+          <tr><td><code>note</code>, <code>value</code></td><td><code>ref</code></td><td>The reference resolves to a declaration or diagnostics report the break.</td></tr>
+        </tbody>
+      </table>
+      <p>Annotation markers work inside C-style <code>/* ... */</code> and HTML <code>&lt;!-- ... --&gt;</code> comments. Python, shell, and YAML hash comments do not carry presentation markers. Attribute values cannot contain control characters or angle brackets.</p>
     </section>
 
     <section id="objects">
@@ -117,18 +129,41 @@ validate(input);
           <tr><td><code>badge</code>/<code>callout</code>/<code>portal</code></td><td><code>target</code>, <code>label</code></td><td>Compact attached metadata or a safe link to related material.</td></tr>
         </tbody>
       </table>
-      <p>Connection routes are <code>direct</code>, <code>left</code>, <code>right</code>, or <code>auto</code>. Colors are <code>mint</code>, <code>blue</code>, <code>amber</code>, <code>red</code>, or <code>violet</code>. <code>particles</code> and <code>pulse</code> animate only when motion is enabled and reduced motion is not requested.</p>
+      <p>Connection routes are declared as <code>direct</code>, <code>left</code>, <code>right</code>, or <code>auto</code>. A direct route is straight. Because the sticky line-number gutter can hide a curve, automatic and left-preferred routing currently choose a safe right-side rail. Colors are <code>mint</code>, <code>blue</code>, <code>amber</code>, <code>red</code>, or <code>violet</code>. <code>particles</code> and <code>pulse</code> animate only when motion is enabled and reduced motion is not requested. <code>style: invalid</code> produces a dashed red relationship, and <code>bidirectional: true</code> gives it arrowheads at both ends.</p>
       <p>Duplicate IDs, unresolved references, malformed definitions, and deleted anchors appear in the annotation warning control. They never prevent the source text from opening.</p>
+      <h3>Attached media and metadata</h3>
+      <div class="syntax-example"><pre>[tree]:
+    type: illustration
+    target: rotate-call
+    src: diagrams/rotation.svg
+    alt: Right rotation of a binary tree
+    caption: The in-order sequence is preserved.
+[complexity]:
+    type: badge
+    target: lookup
+    label: Expected O(1)
+[why-here]:
+    type: callout
+    target: cache-hit
+    label: Hot path
+[related]:
+    type: portal
+    target: declaration
+    label: Open the declaration
+    href: ./?id=other&amp;line=42</pre></div>
+      <p>Illustration, badge, callout, and portal targets must resolve to anchors. Illustration paths are isolated relative assets beneath <code>shared/</code>. Portal destinations must stay same-origin and use a relative link without <code>..</code>, a leading slash, a protocol, or an off-site hostname. Portals open in a new tab. The reference examples are valid but deliberately compact: use a note when the explanation needs a sentence.</p>
     </section>
 
     <section id="readability">
       <h2>Readable by construction</h2>
-      <p>The overlay layer sits behind the editable source. Automatic connections favor a clear margin, use a dark halo, and retain an ordinary arrow where a curve would cross too much code. Scope labels, values, note controls, fold controls, and spoiler buttons are HTML/SVG siblings of the editor rather than children of its content buffer.</p>
+      <p>The SVG drawing layer sits behind the editable source so path halos do not paint over characters. HTML annotations—notes, values, controls, and cards—sit in a separate interactive layer above the code after collision placement. Automatic connections use the safe right rail; <code>direct</code> is the one straight-line route.</p>
+      <p>Code sets the reading scale. Note prose renders at 15–16px, labels and facts at 13–14.5px, and titles at up to 18px. Pins, badges, values, fold controls, and cards reserve their own line-end space or move below the source row; if a complete note cannot fit in the gutter, it becomes a docked inspector rather than sliding back over code.</p>
+      <p>Every note has a visible tone and close control. Escape closes an ordinary note and returns focus to its pin. Guided notes appear inside the tour dock, so a reader sees one focus region and one explanation rather than competing floating panels. Connection labels use the safe route lane and disappear from the canvas when no collision-free position exists. Review mode indexes note objects; it does not enumerate connection objects.</p>
       <ul class="readability-list">
         <li><strong>Use one story per effect family.</strong> A particle connection communicates data flow; fire can mark urgency; sunlight can celebrate the result. Do not make every item move.</li>
         <li><strong>Prefer a short note over a dense badge.</strong> If a label needs a sentence, use a margin note.</li>
-        <li><strong>Keep crossings rare.</strong> Choose left or right routing for a known lane; reserve <code>auto</code> for the common case.</li>
-        <li><strong>Respect the reader.</strong> The View menu can show Clean, Reading, Review, Diagram, Showcase, or Guided modes and toggle notes, connections, scopes, illustrations, environmental effects, and motion independently.</li>
+        <li><strong>Keep crossings rare.</strong> Use <code>direct</code> only for short, explicit links and <code>right</code> or <code>auto</code> for normal flow. A declared <code>left</code> preference is normalized to the clear right rail while the sticky line-number gutter is present.</li>
+        <li><strong>Respect the reader.</strong> The View menu can show Clean, Reading, Review, Diagram, Showcase, or Guided modes and toggle notes, handwritten asides, connections, scopes, illustrations, environmental effects, and motion independently.</li>
         <li><strong>Keep authored values explicit.</strong> A value badge is illustrative, not a debugger trace. Folded and concealed code remains present in Copy code and Raw source.</li>
       </ul>
       <div class="syntax-example"><pre>/* A useful combination: one scope + one flow + one note + one quiet result. */
@@ -155,7 +190,7 @@ const /*&lt;anchor id="valid"&gt;*/valid/*&lt;/anchor&gt;*/ = rows.filter(isVali
 
     <section id="profiles">
       <h2>Personalized syntax highlighting</h2>
-      <p>The View menu keeps reader-owned syntax presentation separate from author-owned effects. <strong>Minimal Typography</strong> is the default: bold keywords and built-in types, italic strings, green comments, yellow TODO/FIXME/XXX markers, and blue escape/format symbols. <strong>Monochrome</strong> preserves those structural differences while removing color reliance. <strong>Original color</strong> restores a restrained multicolor palette.</p>
+      <p>The View menu keeps reader-owned syntax presentation separate from author-owned effects. <strong>Minimal Typography</strong> is the default: bold keywords and built-in types, italic strings, green comments, yellow TODO/FIXME/XXX markers, and mint escape/format/macro symbols. <strong>Monochrome</strong> preserves those structural differences while removing color reliance. <strong>Original color</strong> restores a restrained multicolor palette.</p>
       <div class="profile-examples">
         <div><h3>Minimal Typography</h3><pre><b>func</b> validate(value <b>int</b>) <b>bool</b> {
     <span class="comment">// <span class="comment-marker">TODO</span> handle more cases</span>
@@ -199,8 +234,59 @@ const /*&lt;anchor id="valid"&gt;*/valid/*&lt;/anchor&gt;*/ = rows.filter(isVali
         <article><span class="story-step">01</span><h3>Explain one value's journey</h3><p><a href="./?id=flow-story&amp;view=guided">Open the transformation story</a>. Two connections, one boundary note, one illustrative value, and a short tour explain why the data flow is intentional without decorating every expression.</p></article>
         <article><span class="story-step">02</span><h3>Reveal the decisive idea</h3><p><a href="./?id=trick&amp;view=showcase">Open the bitwise puzzle</a>. A folded guard keeps the page quiet; a spoiler protects the "aha" moment while leaving the complete source available to copy.</p></article>
         <article><span class="story-step">03</span><h3>Keep presentation outside the source</h3><p><a href="./?id=events&amp;view=showcase">Open the event example</a>. Anchors and one note reference a companion <code>.folio.json</code> file, useful when commentary is longer than the implementation.</p></article>
-        <article><span class="story-step">04</span><h3>Compare two revisions without flattening them</h3><p><a href="./?id=aoc-day04&amp;view=guided">Open the Advent of Code comparison</a>. Two original C solutions are concatenated as chapters, with one long-range comparison connecting the unchanged O(n²) search kernel and shorter flows explaining the Part 2 memory-building change.</p></article>
+        <article><span class="story-step">04</span><h3>Compare two revisions without flattening them</h3><p><a href="./?id=aoc-day04&amp;view=guided">Open the Advent of Code comparison</a>. Two original C solutions are concatenated as chapters. The tour connects the shared search loop while explaining that Part 2 changes the input from one line <code>L</code> to one joined value <code>N</code>, and it calls out the whole-file stack-array risk.</p></article>
       </div>
+    </section>
+
+    <section id="reference">
+      <h2>Complete behavior reference</h2>
+      <h3>Viewing modes and layers</h3>
+      <table>
+        <thead><tr><th>Mode</th><th>Default layers</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>Clean</td><td>Syntax only</td><td>Ordinary source; all presentation layers are removed.</td></tr>
+          <tr><td>Reading</td><td>Notes, scopes, illustrations</td><td>Quiet authored reading with no motion or relationship lines.</td></tr>
+          <tr><td>Review</td><td>Notes, scopes, illustrations</td><td>Reading plus a navigable review panel for annotations.</td></tr>
+          <tr><td>Diagram</td><td>Connections, scopes, illustrations</td><td>Structural relationships; notes are hidden.</td></tr>
+          <tr><td>Showcase</td><td>All layers, including motion</td><td>The complete visual presentation.</td></tr>
+          <tr><td>Guided</td><td>All static layers</td><td>Only the current step's activated connection; its note is inside the tour dock.</td></tr>
+        </tbody>
+      </table>
+      <p>The View menu stores the selected mode, syntax profile, custom profile JSON, and individual layers in this browser's <code>localStorage</code>. A URL can override the starting mode or profile.</p>
+
+      <h3>Declaration grammar and safe failure</h3>
+      <p>An inline declaration block starts with <code>@folio</code> as its first nonblank content line. Headings use <code>[id]:</code>; properties must be indented. A multiline value uses <code>|</code> and must be indented four spaces deeper than its key. Booleans, numbers, and quoted strings are parsed; repeated keys become lists. A tour step separates fields with <code> | </code>, such as <code>step: target | note=why | activate=flow | text=...</code>.</p>
+      <p>A malformed block, duplicate definition ID, unknown anchor, orphaned target, invalid colour, size, placement, or tilt is reported in the warning control instead of stopping the source from opening. Invalid or unsupported marker text stays visible; local edits can move valid ranges and a fully deleted object becomes an orphan diagnostic.</p>
+
+      <h3>Definition requirements</h3>
+      <p>Note pins use <code>i</code> for explanation/note, <code>!</code> for warning/suggestion, <code>×</code> for bug, and <code>◆</code> for design, praise, or decision. The card repeats the same tone in its border and kicker, so meaning is not carried by the glyph or colour alone.</p>
+      <ul class="readability-list">
+        <li><strong>Notes</strong> require <code>title</code>; <code>body</code> and <code>tone</code> are optional. Tones are note/explanation, warning, suggestion, bug, praise, design, and decision.</li>
+        <li><strong>Values</strong> require <code>value</code> and may have <code>label</code>. Values are illustrative, never debugger measurements.</li>
+        <li><strong>Connections</strong> require <code>from</code> and <code>to</code>; they may set <code>label</code>, <code>route</code>, <code>color</code>, <code>effect</code>, <code>bidirectional</code>, and <code>style: invalid</code>.</li>
+        <li><strong>Effects</strong> require <code>target</code> and one <code>effect</code> or <code>effects</code> list from the gallery.</li>
+        <li><strong>Illustrations</strong> require a relative <code>src</code> under <code>shared/</code>; optional <code>alt</code> and <code>caption</code> remain plain text. The image is isolated, not injected SVG markup.</li>
+        <li><strong>Portals</strong> require a safe relative or same-page <code>href</code>; arbitrary schemes, leading <code>/</code>, and <code>..</code> are rejected.</li>
+        <li><strong>Badges and callouts</strong> require <code>target</code> and <code>label</code>.</li>
+        <li><strong>Tours</strong> accept a title and repeated steps. Only the first tour is selected. The last step button reads Restart, and Guided shows only the connection named by that step's <code>activate</code>.</li>
+      </ul>
+
+      <h3>Companion JSON and URLs</h3>
+      <p>A companion named <code>shared/name.ext.folio.json</code> can provide keyed or array collections named <code>notes</code>, <code>values</code>, <code>connections</code>, <code>effects</code>, <code>illustrations</code>, <code>portals</code>, <code>tours</code>, <code>badges</code>, and <code>callouts</code>. Inline declarations load alongside companion objects; duplicate IDs become diagnostics.</p>
+      <div class="syntax-example"><pre>{
+  "tours": [{
+    "id": "walkthrough",
+    "title": "Follow the value",
+    "steps": [
+      { "focus": "input", "text": "Start at the boundary." },
+      { "focus": "result", "note": "why", "activate": "flow" }
+    ]
+  }]
+}</pre></div>
+      <p>Editor links accept <code>?id=</code>, <code>?file=</code>, <code>?line=</code>, <code>?view=</code>, and <code>?profile=minimal|original|monochrome|custom</code>. The guide accepts <code>?effect=</code> to begin with that gallery effect selected. Manifest files may be in subfolders; <code>#</code> lines are comments, trailing-tab dates control newest-first sorting, and undated entries sort last.</p>
+
+      <h3>Bundled provenance</h3>
+      <p>Microlight's notice remains in <code>MICROLIGHT-LICENSE.txt</code>; the base mono font notice is in <code>fonts/LICENSE.txt</code>.</p>
     </section>
 
     <section id="sharing">
@@ -217,7 +303,7 @@ events async-events.ts	2026-12-04</pre></div>
   ]
 }</pre></div>
       <p>SVG illustrations are loaded as isolated images, never injected as active markup. The editor remains entirely static and can run on GitHub Pages without a server.</p>
-      <p>Publish <code>index.html</code>, <code>guide.html</code>, <code>app.js</code>, <code>style.css</code>, <code>manifest.txt</code>, <code>fonts/</code>, and <code>shared/</code> together. Use <code>?id=trick</code> for stable file links and <code>&amp;line=20</code> to begin near a passage. Add <code>&amp;view=showcase</code> for an authored presentation starting point; readers can always switch modes.</p>
+      <p>Publish <code>index.html</code>, <code>guide.html</code>, <code>app.js</code>, <code>style.css</code>, <code>manifest.txt</code>, <code>MICROLIGHT-LICENSE.txt</code>, <code>fonts/</code>, and <code>shared/</code> together. Use <code>?id=trick</code> for stable file links and <code>&amp;line=20</code> to begin near a passage. Add <code>&amp;view=showcase</code> for an authored presentation starting point; readers can always switch modes.</p>
       <h3>Keyboard and clipboard</h3>
       <p>Ctrl/Cmd+K opens file search. Arrow keys choose a file and Enter opens it. In the editor, Tab/Shift+Tab indents, Enter continues indentation, and Escape returns focus to the picker. Copy code, selection copy, cut, paste, undo, and redo preserve ordinary source text.</p>
     </section>

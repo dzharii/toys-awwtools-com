@@ -39,8 +39,8 @@ test('stories compose overlays without contaminating clean source', async () => 
     assert.equal(await page.locator('#view-mode').inputValue(), 'showcase');
     assert.equal(await page.locator('.folio-connection').count(), 2);
     assert.ok(await page.locator('.folio-connection-halo').count() >= 2);
-    assert.ok(await page.locator('.folio-note-card').count() >= 1);
-    assert.ok(await page.locator('.folio-value').count() >= 1);
+    assert.ok(await page.locator('.folio-note-pin').count() >= 1);
+    assert.ok(await page.locator('.folio-value-badge').count() >= 1);
     assert.equal(await page.locator('#diagnostics').isVisible(), false);
 
     const text = await page.locator('#editor').textContent();
@@ -59,22 +59,24 @@ test('stories compose overlays without contaminating clean source', async () => 
     await page.locator('#view-mode').selectOption('guided');
     await page.waitForFunction(() => document.querySelector('.folio-tour'));
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('.folio-note-card.is-open'));
+    await page.waitForFunction(() => document.querySelector('.folio-tour-note'));
+    assert.equal(await page.locator('.folio-note-card.is-open').count(), 0, 'guided notes render inside the tour dock');
     await page.setViewportSize({ width: 375, height: 812 });
     await page.waitForFunction(() => {
-      const note=document.querySelector('.folio-note-card.is-open'), tour=document.querySelector('.folio-tour');
+      const note=document.querySelector('.folio-tour-note'), tour=document.querySelector('.folio-tour');
       return note && tour && getComputedStyle(note).display!=='none';
     });
     const bounds = await page.evaluate(() => {
-      const note=document.querySelector('.folio-note-card.is-open').getBoundingClientRect();
+      const note=document.querySelector('.folio-tour-note').getBoundingClientRect();
       const tour=document.querySelector('.folio-tour').getBoundingClientRect();
-      return {noteBottom:note.bottom,tourTop:tour.top};
+      return {noteBottom:note.bottom,tourBottom:tour.bottom};
     });
-    assert.ok(bounds.noteBottom <= bounds.tourTop, 'the note stacks above the mobile tour dock');
+    assert.ok(bounds.noteBottom <= bounds.tourBottom, 'the tour keeps its note inside the mobile dock');
     await page.setViewportSize({ width: 1280, height: 858 });
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll('.folio-connection').length === 1);
-    assert.equal(await page.locator('.folio-note-card.is-open').count(), 0, 'tour-owned notes close with their step');
+    assert.equal(await page.locator('.folio-tour-note').count(), 0, 'tour notes change with their step');
+    assert.equal(await page.locator('.folio-tour-focus-box').count(), 1, 'guided mode has one focus region');
     await page.locator('#view-toggle').click();
     await page.locator('#syntax-profile').selectOption('monochrome');
     const monochrome = await page.locator('.keyword').first().evaluate(node => getComputedStyle(node).color);
@@ -99,6 +101,11 @@ test('stories compose overlays without contaminating clean source', async () => 
     assert.equal(await page.locator('.folio-review-panel h3').textContent(), '1 review note');
     await page.locator('.folio-review-item').click();
     await page.waitForFunction(() => document.querySelector('.folio-note-card.is-open'));
+    assert.ok(await page.locator('.folio-note-card h3').evaluate(node => parseFloat(getComputedStyle(node).fontSize) >= 16));
+    assert.ok(await page.locator('.folio-note-card p').evaluate(node => parseFloat(getComputedStyle(node).fontSize) >= 15));
+    await page.locator('.folio-note-close').click();
+    await page.waitForFunction(() => !document.querySelector('.folio-note-card.is-open'));
+    assert.match(await page.evaluate(() => document.activeElement?.className || ''), /folio-note-pin/);
 
     await page.goto(base + '?id=trick&view=showcase');
     await page.waitForFunction(() => document.querySelector('#status-file')?.textContent === 'trick.c');
@@ -124,6 +131,8 @@ test('stories compose overlays without contaminating clean source', async () => 
     await pin.click();
     await page.waitForFunction(() => document.querySelector('.folio-note-card.is-open'));
     assert.equal(await page.locator('.folio-note-card.is-open').isVisible(), true);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.folio-note-card.is-open'));
     assert.deepEqual(pageErrors, []);
   } finally {
     await browser.close();
@@ -144,6 +153,7 @@ test('guide catalogs the complete effect vocabulary and examples', async () => {
     assert.match(await page.locator('#objects').textContent(), /connection/);
     assert.match(await page.locator('#profiles').textContent(), /Monochrome/);
     assert.equal(await page.getByRole('link', { name: 'Open the event example' }).count(), 1);
+    assert.match(await page.locator('#reference').textContent(), /Viewing modes and layers/);
   } finally {
     await browser.close();
   }
@@ -187,7 +197,9 @@ test('Advent of Code comparison preserves both chapters and explains the delta',
     const context = await browser.newContext();
     await installProjectRoutes(context);
     const page = await context.newPage();
-    await page.goto(base + '?id=aoc-day04&view=guided');
+    const pageErrors=[];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.goto(base + '?id=aoc-day04&view=showcase');
     await page.waitForFunction(() => document.querySelector('#status-file')?.textContent === 'advent-of-code-2026-day04.c');
     const text = await page.locator('#editor').textContent();
     assert.equal((text.match(/int main\(void\)/g) || []).length, 2);
@@ -196,20 +208,83 @@ test('Advent of Code comparison preserves both chapters and explains the delta',
     assert.match(text, /PART 2/);
     assert.doesNotMatch(text, /<anchor|<note|<scope/);
     assert.equal(await page.locator('#diagnostics').isVisible(), false);
+    assert.deepEqual(pageErrors, []);
     assert.equal(await page.locator('.folio-connection').count(), 5);
-    assert.equal(await page.locator('.folio-badge').count(), 2);
+    assert.equal(await page.locator('.folio-badge').count(), 1);
+    assert.equal(await page.locator('.folio-value-badge').count(), 1);
+    assert.ok(await page.locator('.folio-folded-line').count() > 0);
+    const undersized = await page.locator('.folio-note-pin,.folio-connection-label,.folio-attached,.folio-value-badge,.folio-control,.folio-scope-label').evaluateAll(nodes =>
+      nodes.filter(node => node.textContent.trim() && parseFloat(getComputedStyle(node).fontSize) < 12).map(node => node.className));
+    assert.deepEqual(undersized, [], 'overlay text never drops below 12px');
     const labelOverflow = await page.locator('.folio-connection-label,.folio-badge').evaluateAll(nodes =>
       nodes.some(node => { const box=node.getBoundingClientRect(); return box.left < 0 || box.right > innerWidth; }));
     assert.equal(labelOverflow, false, 'floating labels stay inside the visible viewport');
+    const sourceOverlap = await page.locator('.folio-note-pin,.folio-connection-label,.folio-attached,.folio-value-badge,.folio-control').evaluateAll(nodes => {
+      const code=[...document.querySelectorAll('.line-content')]
+        .filter(node => node.textContent.trim() && !node.parentElement.classList.contains('folio-folded-line'))
+        .flatMap(node => [...node.getClientRects()].map(rect => ({line:node.parentElement.dataset.line,text:node.textContent,rect})))
+        .filter(item => item.rect.width && item.rect.height);
+      return nodes.flatMap(node => {
+        const overlay=node.getBoundingClientRect();
+        return code.filter(({rect:source}) => overlay.left < source.right && overlay.right > source.left && overlay.top < source.bottom && overlay.bottom > source.top)
+          .map(({line,text,rect}) => ({node:node.textContent?.trim(),className:node.className,line,source:text,overlay:{left:overlay.left,top:overlay.top,right:overlay.right,bottom:overlay.bottom},code:{left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom}}));
+      });
+    });
+    assert.equal(sourceOverlap.length, 0, 'source glyphs do not sit under opaque annotations: '+JSON.stringify(sourceOverlap));
+    const overlayOverlap = await page.locator('.folio-note-pin,.folio-connection-label,.folio-attached,.folio-value-badge,.folio-control').evaluateAll(nodes => {
+      return nodes.flatMap((node,index) => nodes.slice(index+1).filter(other => {
+        const a=node.getBoundingClientRect(), b=other.getBoundingClientRect();
+        return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      }).map(other => [node.className,other.className]));
+    });
+    assert.deepEqual(overlayOverlap, [], 'annotations do not cover each other');
+    for (const width of [1024, 390]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))));
+      const collisions = await page.locator('.folio-note-pin,.folio-connection-label,.folio-attached,.folio-value-badge,.folio-control').evaluateAll(nodes => {
+        const code=[...document.querySelectorAll('.line-content')]
+          .filter(node => node.textContent.trim() && !node.parentElement.classList.contains('folio-folded-line'))
+          .flatMap(node => [...node.getClientRects()].map(rect=>({rect,line:node.parentElement.dataset.line,text:node.textContent})));
+        const glyphCollision=nodes.flatMap(node => {
+          const overlay=node.getBoundingClientRect();
+          return code.filter(({rect:source}) => overlay.left < source.right && overlay.right > source.left && overlay.top < source.bottom && overlay.bottom > source.top)
+            .map(({line,text,rect})=>({kind:'glyph',node:node.textContent,className:node.className,sourceLine:line,source:text,rect:node.getBoundingClientRect()}));
+        });
+        const annotationCollision=nodes.flatMap((node,index) => nodes.slice(index+1).filter(other => {
+          const a=node.getBoundingClientRect(), b=other.getBoundingClientRect();
+          return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        }).map(other=>({kind:'annotation',node:node.textContent,other:other.textContent})));
+        return [...glyphCollision,...annotationCollision];
+      });
+      assert.deepEqual(collisions, [], 'no source or annotation collision at '+width+'px: '+JSON.stringify(collisions));
+    }
+    await page.setViewportSize({ width: 1280, height: 858 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('.folio-note-card.is-open'));
-    assert.match(await page.locator('.folio-note-card.is-open').textContent(), /brute force/i);
+    await page.locator('#view-toggle').click();
+    await page.locator('#view-mode').selectOption('guided');
+    await page.waitForFunction(() => document.querySelector('.folio-tour'));
     assert.equal(await page.locator('.folio-connection').count(), 1);
+    assert.equal(await page.locator('.folio-tour-focus-box').count(), 1);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.folio-tour-note'));
+    assert.match(await page.locator('.folio-tour-note').textContent(), /teach the prefix/i);
+    assert.equal(await page.locator('.folio-connection').count(), 0);
+    assert.equal(await page.locator('.folio-tour-focus-box').count(), 1);
 
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.folio-note-card.is-open').length === 0);
-    assert.match(await page.locator('.folio-connection-label').textContent(), /Strip newline, append/);
+    await page.waitForFunction(() => document.querySelector('.folio-tour-note')?.textContent.includes('brute force'));
+    assert.equal(await page.locator('.folio-connection').count(), 1);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector('.folio-tour-note') && document.querySelector('.folio-connection-label'));
+    assert.match(await page.locator('.folio-connection-label').textContent(), /Keep bytes/);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.folio-tour-note')?.textContent.includes('Flatten lines'));
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.folio-tour-note')?.textContent.includes('much larger N'));
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('.folio-tour-note')?.textContent.includes('stack'));
+    assert.equal(await page.locator('.folio-connection').count(), 0);
   } finally {
     await browser.close();
   }

@@ -33,7 +33,7 @@ bool /*<anchor id="p1-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, co
       if (target[i] == '?') continue;
 
       if (source[i] == '?') {
-        /*<note ref="wildcard-merge">*/source[i] = target[i];/*</note>*/
+        /*<value ref="wildcard-example">*//*<note ref="wildcard-merge">*/source[i] = target[i];/*</note>*//*</value>*/
         continue;
       }
       return false;
@@ -43,7 +43,7 @@ bool /*<anchor id="p1-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, co
 }
 
 
-/*<scope id="p1-search" label="Brute force: try every candidate width, O(n²)">*/
+/*<scope id="p1-search" label="Part 1: every width, one line at a time">*/
 /*<anchor id="p1-kernel">*/
 // For this line, try every prefix width from 1 through line_len - 1.
 int compute_min_instructions(const char* line) {
@@ -58,7 +58,7 @@ int compute_min_instructions(const char* line) {
     line_len++;
   }
 
-  if (!found_newline) return -1; // error
+  if (/*<note ref="p1-final-line">*/!found_newline/*</note>*/) return -1; // error
 
   char copy[line_len + 1];
 
@@ -75,7 +75,7 @@ int compute_min_instructions(const char* line) {
       }
     }
 
-    if (match) /*<span class="favorite">*/return take/*</span>*/;
+    if (match) /*<span class="underline">*/return take/*</span>*/;
   }
 
   return line_len;
@@ -122,6 +122,7 @@ int main(void) {
  * CR/LF removed, before compute_min_instructions receives it.
  */
 
+/*<fold id="p2-shared-helper" label="Unchanged setup and dirty_eq (same as Part 1)" collapsed="true">*/
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -146,14 +147,15 @@ bool /*<anchor id="p2-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, co
   }
   return true;
 }
+/*</fold>*/
 
 
-/*<scope id="p2-search" label="Same brute-force kernel, now over one source string">*/
+/*<scope id="p2-search" label="Part 2: same kernel, whole input as one string">*/
 /*<anchor id="p2-kernel">*/
 int compute_min_instructions(const char* source) {
   size_t source_len = strlen(source);
 
-  char copy[source_len + 1];
+  char /*<note ref="p2-vla">*//*<anchor id="p2-copy">*/copy[source_len + 1]/*</anchor>*//*</note>*/;
 
   for (size_t take = 1; take < source_len; take++) {
     memcpy(copy, source, take);
@@ -198,7 +200,7 @@ int main(void) {
   while (/*<anchor id="p2-input-line">*/fgets(line, sizeof(line), f)/*</anchor>*/) {
     size_t line_len = strcspn(line, "\r\n");
 
-    char* /*<note ref="p2-memory">*/next = realloc(source, source_len + line_len + 1)/*</note>*/;
+    char* /*<anchor id="p2-append">*//*<note ref="p2-memory">*/next = realloc(source, source_len + line_len + 1)/*</note>*//*</anchor>*/;
 
     if (!next) {
       free(source);

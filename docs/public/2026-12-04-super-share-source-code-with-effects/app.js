@@ -182,7 +182,7 @@ const classes = new Set(Object.values(groups).flat().map(item => item[0]));
 const formatTags = new Set(['span','font','b','strong','i','em','u','s','mark']);
 const structureTags = new Set(['anchor','note','scope','fold','spoiler','value']);
 const tags = new Set([...formatTags,...structureTags]);
-const animatedEffects = new Set(['aurora','scan','pulse','draw','pointer','confetti','bounce','glitch','orbit','sparkle','march','pendulum','fireflies','big-arrow','viewfinder','bulbs','construction','radar','smell','fire','snow','water','ripple','dust']);
+const animatedEffects = new Set(['aurora','scan','pulse','draw','pointer','confetti','bounce','glitch','orbit','sparkle','march','pendulum','fireflies','big-arrow','viewfinder','bulbs','construction','radar','smell','fire','snow','water','ripple']);
 const builtinTypes = /^(?:bool|byte|chan|double|error|float(?:32|64)?|int(?:8|16|32|64)?|long|rune|string|uint(?:8|16|32|64|ptr)?|void)$/;
 const structuralAttributes = new Set(['id','ref','label','title','tone','placement','collapsed']);
 function safeStyle(name, value) {
@@ -316,14 +316,18 @@ function sanitizeDefinition(definition) {
   }
   if (type==='connection' && definition.route && !['direct','left','right','auto'].includes(definition.route))
     return invalid('Connection ['+id+'] has an unsupported route.');
-  if (definition.color && !['mint','blue','amber','red','violet'].includes(definition.color))
-    return invalid('Folio definition ['+id+'] has an unsupported color.');
+  const colors=['mint','blue','amber','red','violet'];
+  if (definition.color && !colors.includes(definition.color)) return invalid('Folio definition ['+id+'] has an unsupported color.');
   if (definition.tone && !['note','explanation','warning','suggestion','bug','praise','design','decision'].includes(String(definition.tone)))
     return invalid('Folio definition ['+id+'] has an unsupported tone.');
+  if (type==='note' && !String(definition.title || '').trim()) return invalid('Note ['+id+'] needs a title.');
+  if (type==='value' && (definition.value===undefined || definition.value===null)) return invalid('Value ['+id+'] needs a value.');
+  if (['badge','callout'].includes(type) && !String(definition.label || '').trim()) return invalid(type+' ['+id+'] needs a label.');
   if (type==='tour' && !Array.isArray(definition.steps)) return invalid('Tour ['+id+'] needs repeated step definitions.');
   if (type==='illustration' && !safeAssetUrl(definition.src)) return invalid('Illustration ['+id+'] needs a safe relative shared asset.');
-  if (type==='portal' && !/^\.?\/?[\w./?&=#%+-]+$/i.test(String(definition.href || '')))
+  if (type==='portal' && !safePortalHref(definition.href || ''))
     return invalid('Portal ['+id+'] needs a safe relative or same-page link.');
+  if (type==='portal' && !String(definition.label || '').trim()) return invalid('Portal ['+id+'] needs a label.');
   if (type==='effect') {
     const names=String(definition.effects || definition.effect || '').split(/[,\s]+/).filter(Boolean);
     if (!names.length || names.some(name=>!classes.has(name))) return invalid('Effect ['+id+'] references an unknown visual effect.');
@@ -414,7 +418,7 @@ function parseSource(source, file, companion) {
       const open = stack.pop();
       pairs.push({open,close:token});
       removed.push(open,token);
-    } else stack.length = 0;
+    }
   }
   removed.sort((a,b)=>a.start-b.start);
   let text = '', from = 0;
@@ -796,7 +800,7 @@ function loadViewSettings() {
     const saved=JSON.parse(localStorage.getItem('source-folio-view') || 'null');
     if (!saved || !viewPresets[saved.mode] || !['minimal','original','monochrome','custom'].includes(saved.profile)) return fallback;
     const customProfile=validateCustomProfile(saved.customProfile || defaultCustomProfile);
-    return {mode:saved.mode,profile:saved.profile,customProfile,layers:{...fallback.layers,...saved.layers}};
+    return {mode:saved.mode,profile:saved.profile,customProfile,layers:{...viewPresets[saved.mode],...saved.layers}};
   } catch { return fallback; }
 }
 function svgNode(tag, attributes={}) {
@@ -807,6 +811,13 @@ function svgNode(tag, attributes={}) {
 function safeAssetUrl(source) {
   if (typeof source !== 'string' || !source || /^(?:[a-z]+:|\/|#)/i.test(source) || source.split('/').includes('..')) return null;
   return './shared/'+source.split('/').map(encodeURIComponent).join('/');
+}
+function safePortalHref(value) {
+  if (typeof value!=='string' || !value.trim() || /^(?:[a-z]+:|\/|#)/i.test(value.trim()) || value.replaceAll('\\','/').split('/').includes('..')) return null;
+  try {
+    const url=new URL(value,location.href);
+    return ['http:','https:'].includes(url.protocol) && url.origin===location.origin ? url.href : null;
+  } catch { return null; }
 }
 
 function editorPage() {
@@ -989,6 +1000,7 @@ function editorPage() {
     for (const segment of editor.querySelectorAll('.is-revealed,.tour-focus')) segment.classList.remove('is-revealed','tour-focus');
     for (const row of editor.children) {
       row.classList.remove('folio-folded-line');
+      row.style.removeProperty('padding-bottom');
       row.removeAttribute('aria-hidden');
       row.inert=false;
     }
@@ -1017,21 +1029,141 @@ function editorPage() {
   }
   function rangeGeometry(key) {
     const segments=[...editor.querySelectorAll('[data-folio-key="'+CSS.escape(key)+'"]')];
-    const viewportRect=viewport.getBoundingClientRect();
+    const overlayRect=folioOverlays.getBoundingClientRect();
     const rects=segments.flatMap(segment=>[...segment.getClientRects()]).filter(rect=>rect.width || rect.height);
     if (!rects.length) return null;
-    const left=Math.min(...rects.map(rect=>rect.left-viewportRect.left+viewport.scrollLeft));
-    const right=Math.max(...rects.map(rect=>rect.right-viewportRect.left+viewport.scrollLeft));
-    const top=Math.min(...rects.map(rect=>rect.top-viewportRect.top+viewport.scrollTop));
-    const bottom=Math.max(...rects.map(rect=>rect.bottom-viewportRect.top+viewport.scrollTop));
+    const left=Math.min(...rects.map(rect=>rect.left-overlayRect.left+viewport.scrollLeft));
+    const right=Math.max(...rects.map(rect=>rect.right-overlayRect.left+viewport.scrollLeft));
+    const top=Math.min(...rects.map(rect=>rect.top-overlayRect.top+viewport.scrollTop));
+    const bottom=Math.max(...rects.map(rect=>rect.bottom-overlayRect.top+viewport.scrollTop));
     return {left,right,top,bottom,width:right-left,height:bottom-top};
   }
-  function definitionMap() { return new Map(model.definitions.filter(definition=>!definition.invalid).map(definition=>[definition.id,definition])); }
+  function lineBandGeometry(object) {
+    const range=rangeGeometry(object?.key);if(!range) return null;
+    const overlayRect=folioOverlays.getBoundingClientRect();
+    const first=lineAt(object.start), last=lineAt(Math.max(object.start,object.end-1));
+    const rows=[];
+    for (let index=first;index<=last;index++) {
+      const row=editor.children[index], content=row?.querySelector('.line-content');
+      if (row && content) {
+        const contentRect=content.getBoundingClientRect(), rowRect=row.getBoundingClientRect();
+        rows.push({
+          left:contentRect.left-overlayRect.left+viewport.scrollLeft,
+          right:contentRect.right-overlayRect.left+viewport.scrollLeft,
+          contentBottom:contentRect.bottom-overlayRect.top+viewport.scrollTop,
+          top:rowRect.top-overlayRect.top+viewport.scrollTop,
+          bottom:rowRect.bottom-overlayRect.top+viewport.scrollTop,
+          height:rowRect.height
+        });
+      }
+    }
+    if (!rows.length) return range;
+    const rangeCenter=range.top+range.height/2;
+    const anchorElement=editor.querySelector('[data-folio-key="'+CSS.escape(object.key)+'"]');
+    const anchorRowElement=anchorElement?.closest('.line');
+    const explicitLine=Number(anchorRowElement?.dataset.line || 0)-1;
+    const directContent=anchorRowElement?.querySelector('.line-content')?.getBoundingClientRect();
+    const visibleRows=[...editor.children].flatMap((row,index)=>{
+      const rect=row.getBoundingClientRect();
+      const content=row.querySelector('.line-content')?.getBoundingClientRect();
+      return rect.height ? [{index,top:rect.top-overlayRect.top+viewport.scrollTop,height:rect.height,contentBottom:(content?.bottom || rect.top)-overlayRect.top+viewport.scrollTop}] : [];
+    });
+    const anchorRow=visibleRows.find(row=>row.index===explicitLine) ||
+      visibleRows.sort((a,b)=>Math.abs(a.top+a.height/2-rangeCenter)-Math.abs(b.top+b.height/2-rangeCenter))[0];
+    return {
+      ...range,
+      lineLeft:Math.min(...rows.map(row=>row.left)),
+      lineRight:Math.max(...rows.map(row=>row.right)),
+      lineContentBottom:rows.at(-1).contentBottom,
+      lineTop:rows[0].top,
+      lineBottom:rows.at(-1).bottom,
+      lineHeight:rows[0].height,
+      anchorLineTop:anchorRow?.top ?? rows[0].top,
+      anchorLineHeight:anchorRow?.height ?? rows[0].height,
+      anchorContentBottom:directContent?directContent.bottom-overlayRect.top+viewport.scrollTop:(anchorRow?.contentBottom ?? range.bottom),
+      anchorLine:anchorRow?.index ?? first,
+      firstLine: first
+    };
+  }
+  function definitionMap() {
+    const definitions=new Map();
+    for (const definition of model.definitions) if (!definition.invalid && !definitions.has(definition.id)) definitions.set(definition.id,definition);
+    return definitions;
+  }
   function anchorMap() { return new Map(model.objects.filter(object=>object.kind==='anchor' && object.start<object.end).map(object=>[object.id,object])); }
   function addOverlayControl(ui, className, text, x, y) {
     const control=element('button','folio-control '+className,text);
     control.style.left=x+'px';control.style.top=y+'px';
     ui.append(control);return control;
+  }
+  function clearOpenNotes() {
+    openNotes.clear();tourOpenNotes.clear();queueOverlays();
+  }
+  function closeLastOpenNote() {
+    const key=[...openNotes].at(-1);
+    if (!key) return false;
+    openNotes.delete(key);queueOverlays();
+    requestAnimationFrame(()=>folioOverlays.querySelector('[data-note-key="'+CSS.escape(key)+'"]')?.focus());
+    return true;
+  }
+  function moveFromCode(node, gutterLeft) {
+    const overlay=node.getBoundingClientRect();
+    const intersects=[...editor.querySelectorAll('.line-content')].some(content=>{
+      const rect=content.getBoundingClientRect();
+      return rect.width && rect.height && overlay.left<rect.right && overlay.right>rect.left && overlay.top<rect.bottom && overlay.bottom>rect.top;
+    });
+    if (intersects) node.style.left=gutterLeft+'px';
+  }
+  function packOverlay(node, ui, minLeft, maxRight) {
+    for (let attempt=0;attempt<8;attempt++) {
+      const current=node.getBoundingClientRect();
+      const collision=[...ui.children].find(other=>{
+        if (other===node || !other.matches('.folio-control,.folio-attached,.folio-value-badge,.folio-connection-label')) return false;
+        const rect=other.getBoundingClientRect();
+        return current.left<rect.right+8 && current.right>rect.left-8 && current.top<rect.bottom+8 && current.bottom>rect.top-8;
+      });
+      if (!collision) break;
+      const rect=collision.getBoundingClientRect();
+      const nextLeft=parseFloat(node.style.left)+rect.right-current.left+8;
+      if (nextLeft+current.width<=maxRight) node.style.left=nextLeft+'px';
+      else {
+        node.style.left=minLeft+'px';
+        node.style.top=(parseFloat(node.style.top)+rect.bottom-current.top+8)+'px';
+      }
+    }
+  }
+  function relayoutCompactOverlays(ui) {
+    if (viewport.clientWidth>630) return;
+    const overlayRect=folioOverlays.getBoundingClientRect();
+    const nodes=[...ui.querySelectorAll('.folio-note-pin,.folio-value-badge,.folio-attached')];
+    for (const node of nodes) {
+      const key=node.dataset.overlayKey, target=editor.querySelector('[data-folio-key="'+CSS.escape(key || '')+'"]');
+      const row=target?.closest('.line'), content=row?.querySelector('.line-content')?.getBoundingClientRect();
+      if (!row || !content) continue;
+      const left=content.left-overlayRect.left+viewport.scrollLeft, top=content.bottom-overlayRect.top+viewport.scrollTop;
+      node.style.left=left+'px';
+      node.style.top=(top+6)+'px';
+      packOverlay(node,ui,12,viewport.scrollLeft+viewport.clientWidth-12);
+    }
+  }
+  function settleConnectionLabel(node, ui, originTop) {
+    const minTop=viewport.scrollTop+8, maxTop=viewport.scrollTop+viewport.clientHeight-48;
+    for (const offset of [0, -42, 42, -84, 84, -126, 126, -168, 168]) {
+      node.style.top=Math.max(minTop,Math.min(maxTop,originTop+offset))+'px';
+      const current=node.getBoundingClientRect();
+      const hitsCode=[...editor.querySelectorAll('.line-content')].some(content=>{
+        if (content.parentElement.classList.contains('folio-folded-line')) return false;
+        const rect=content.getBoundingClientRect();
+        return rect.width && rect.height && current.left<rect.right && current.right>rect.left && current.top<rect.bottom && current.bottom>rect.top;
+      });
+      const hitsUi=[...ui.children].some(other=>{
+        if (other===node || !other.matches('.folio-control,.folio-attached,.folio-value-badge,.folio-connection-label')) return false;
+        const rect=other.getBoundingClientRect();
+        return current.left<rect.right && current.right>rect.left && current.top<rect.bottom && current.bottom>rect.top;
+      });
+      if (!hitsCode && !hitsUi) return;
+    }
+    node.hidden=true;
   }
   function activateTour(definition,index) {
     activeTour=definition;tourIndex=Math.max(0,Math.min(index,(definition.steps?.length || 1)-1));queueOverlays();
@@ -1042,12 +1174,46 @@ function editorPage() {
     }
     if (anchor) {
       const geometry=rangeGeometry(anchor.key);
-      if (geometry) viewport.scrollTo({top:Math.max(0,geometry.top-viewport.clientHeight*.36),behavior:prefersReducedMotion.matches?'auto':'smooth'});
+      if (geometry) viewport.scrollTo({top:Math.max(0,geometry.top-viewport.clientHeight*.25),behavior:prefersReducedMotion.matches?'auto':'smooth'});
     }
   }
   function renderFolioOverlays() {
+    for (const focused of editor.querySelectorAll('.tour-focus')) focused.classList.remove('tour-focus');
+    for (const target of editor.querySelectorAll('.folio-connection-target')) {
+      target.classList.remove('folio-connection-target');
+      target.style.removeProperty('--connection-color');
+    }
+    for (const target of editor.querySelectorAll('.folio-note-target')) target.classList.remove('folio-note-target');
+    for (const row of editor.children) row.style.removeProperty('padding-bottom');
+    for (const object of model.objects.filter(item=>item.kind==='fold')) {
+      const row=editor.children[lineAt(object.start)];
+      if (row) row.style.paddingBottom='44px';
+    }
+    const spacerRight=viewport.scrollLeft+viewport.clientWidth-12, spacerAnchors=anchorMap();
+    const compactOverlay=viewport.clientWidth<=630;
+    const reserveFactSpace=object=>{
+      const band=lineBandGeometry(object);
+      if (band && band.lineRight+260>spacerRight) {
+        const row=editor.children[band.anchorLine];
+        if (row) row.style.paddingBottom=Math.max(parseFloat(row.style.paddingBottom)||0,38)+'px';
+      }
+    };
+    for (const object of model.objects.filter(item=>item.kind==='value')) reserveFactSpace(object);
+    for (const definition of model.definitions.filter(item=>['badge','callout'].includes(item.type) && !item.invalid)) reserveFactSpace(spacerAnchors.get(definition.target));
+    if (compactOverlay) {
+      for (const object of model.objects.filter(item=>item.kind==='note' || item.kind==='value')) {
+        const band=lineBandGeometry(object), row=band&&editor.children[band.anchorLine];
+        if (row) row.style.paddingBottom=Math.max(parseFloat(row.style.paddingBottom)||0,44)+'px';
+      }
+      for (const definition of model.definitions.filter(item=>['badge','callout'].includes(item.type) && !item.invalid)) {
+        const band=lineBandGeometry(spacerAnchors.get(definition.target)), row=band&&editor.children[band.anchorLine];
+        if (row) row.style.paddingBottom=Math.max(parseFloat(row.style.paddingBottom)||0,44)+'px';
+      }
+    }
     folioOverlays.replaceChildren();
     folioOverlays.classList.remove('folio-overlays-has-tour');
+    editor.classList.remove('tour-active');
+    editor.style.removeProperty('--tour-dock-height');
     if (!current || view.mode==='clean') return;
     const width=Math.max(viewport.clientWidth,editor.scrollWidth), height=Math.max(viewport.clientHeight,editor.scrollHeight);
     folioOverlays.style.width=width+'px';folioOverlays.style.height=height+'px';
@@ -1066,7 +1232,7 @@ function editorPage() {
     if (view.mode==='guided' && !activeTour) activeTour=tours[0] || null;
     const activeStep=view.mode==='guided'?activeTour?.steps?.[tourIndex]:null;
     const connections=[...definitions.values()].filter(definition=>definition.type==='connection' &&
-      (view.mode!=='guided' || !activeStep || !activeStep.activate || definition.id===activeStep.activate));
+      (view.mode!=='guided' || (activeStep?.activate && definition.id===activeStep.activate)));
 
     if (view.mode==='review') {
       const review=element('aside','folio-review-panel');
@@ -1087,7 +1253,7 @@ function editorPage() {
     }
 
     if (view.layers.effects) {
-      for (const definition of model.definitions.filter(item=>item.type==='effect')) {
+      for (const definition of model.definitions.filter(item=>item.type==='effect' && !item.invalid)) {
         const target=anchors.get(definition.target);
         if (!target) continue;
         for (const name of String(definition.effects || definition.effect || '').split(/[,\s]+/).filter(name=>classes.has(name))) {
@@ -1099,42 +1265,49 @@ function editorPage() {
     if (view.layers.scopes) {
       for (const object of model.objects.filter(item=>item.kind==='scope')) {
         const box=rangeGeometry(object.key);if(!box) continue;
-        svg.append(svgNode('rect',{x:Math.max(2,box.left-8),y:box.top-3,width:box.width+16,height:box.height+6,rx:'7',class:'folio-scope-box'}));
-        const label=svgNode('text',{x:box.left,y:box.top-7,class:'folio-scope-label'});
+        svg.append(svgNode('rect',{x:Math.max(2,box.left-10),y:box.top-6,width:box.width+20,height:box.height+12,rx:'7',class:'folio-scope-box'}));
+        const labelY=box.bottom>viewport.scrollTop+36 ? Math.max(viewport.scrollTop+18,box.top-10) : box.top-10;
+        const label=svgNode('text',{x:box.left+4,y:labelY,class:'folio-scope-label'});
         label.textContent=object.label || object.title || object.id;svg.append(label);
       }
     }
 
     if (view.layers.connections) {
       for (const definition of connections) {
-        const from=rangeGeometry(anchors.get(definition.from)?.key), to=rangeGeometry(anchors.get(definition.to)?.key);
-        if (!from || !to) continue;
+        const fromObject=anchors.get(definition.from), toObject=anchors.get(definition.to);
+        const from=lineBandGeometry(fromObject), to=lineBandGeometry(toObject);
+        if (!from || !to || !fromObject || !toObject) continue;
         const colorName=colors[definition.color]?definition.color: 'mint', color=colors[colorName];
-        const route=definition.route || 'auto';
+        const route=definition.route==='left'?'right':(definition.route || 'auto');
         let d, startY=from.top+from.height/2, endY=to.top+to.height/2;
-        const top=Math.min(startY,endY), bottom=Math.max(startY,endY), viewportRect=viewport.getBoundingClientRect();
+        const top=Math.min(startY,endY), bottom=Math.max(startY,endY), overlayRect=folioOverlays.getBoundingClientRect();
         const intersectingLines=[...editor.querySelectorAll('.line-content')]
           .map(node=>node.getBoundingClientRect())
-          .filter(rect=>rect.bottom-viewportRect.top+viewport.scrollTop>=top && rect.top-viewportRect.top+viewport.scrollTop<=bottom);
-        const occupiedRight=Math.max(from.right,to.right,...intersectingLines.map(rect=>rect.right-viewportRect.left+viewport.scrollLeft));
-        const occupiedLeft=Math.min(from.left,to.left,...intersectingLines.map(rect=>rect.left-viewportRect.left+viewport.scrollLeft));
+          .filter(rect=>rect.bottom-overlayRect.top+viewport.scrollTop>=top && rect.top-overlayRect.top+viewport.scrollTop<=bottom);
+        const occupiedRight=Math.max(from.lineRight || from.right,to.lineRight || to.right,...intersectingLines.map(rect=>rect.right-overlayRect.left+viewport.scrollLeft));
         const visibleRight=viewport.scrollLeft+viewport.clientWidth-18;
-        const rightLane=Math.min(visibleRight,occupiedRight+56);
-        const leftLane=Math.max(6,occupiedLeft-14);
-        if (route==='direct') d=`M ${from.right} ${startY} L ${to.right} ${endY}`;
-        else if (route==='left' || (route==='auto' && occupiedRight+52>visibleRight)) {
-          d=`M ${from.left} ${startY} C ${leftLane} ${startY}, ${leftLane} ${endY}, ${to.left} ${endY}`;
-        } else {
-          d=`M ${from.right} ${startY} C ${rightLane} ${startY}, ${rightLane} ${endY}, ${to.right} ${endY}`;
-        }
+        const startX=(from.lineRight || from.right)+8, endX=(to.lineRight || to.right)+8;
+        const rightLane=Math.min(width-20,Math.max(visibleRight,occupiedRight+56));
+        d=route==='direct' ? `M ${startX} ${startY} L ${endX} ${endY}` :
+          `M ${startX} ${startY} C ${rightLane} ${startY}, ${rightLane} ${endY}, ${endX} ${endY}`;
         const connectionClass=['folio-connection',definition.style==='invalid'?'is-invalid':''].join(' ');
         svg.append(svgNode('path',{d,class:'folio-connection-halo'}));
         const path=svgNode('path',{d,class:connectionClass,stroke:color,'marker-end':'url(#folio-arrow-'+colorName+')'});
         if (definition.bidirectional==='true' || definition.bidirectional===true) path.setAttribute('marker-start','url(#folio-arrow-'+colorName+')');
         svg.append(path);
+        for (const object of [fromObject,toObject]) {
+          for (const segment of editor.querySelectorAll('[data-folio-key="'+CSS.escape(object.key)+'"]')) {
+            segment.classList.add('folio-connection-target');
+            segment.style.setProperty('--connection-color',color);
+          }
+        }
         if (definition.label) {
           const pill=element('span','folio-connection-label',definition.label);
-          pill.style.left=Math.max(uiViewportLeft,Math.min(width-190,uiViewportRight-190,rightLane-30))+'px';pill.style.top=Math.max(4,(startY+endY)/2-11)+'px';pill.style.color=color;ui.append(pill);
+          const topBound=viewport.scrollTop+20, bottomBound=viewport.scrollTop+viewport.clientHeight-36;
+          const labelTop=Math.max(topBound,Math.min(bottomBound,(startY+endY)/2-12));
+          pill.style.left=Math.max(uiViewportLeft,Math.min(width-260,uiViewportRight-250,rightLane-24))+'px';
+          pill.style.top=labelTop+'px';pill.style.color=color;ui.append(pill);
+          settleConnectionLabel(pill,ui,labelTop);
         }
         if (view.layers.motion && !prefersReducedMotion.matches && /particles|pulse/.test(String(definition.effect || ''))) {
           const count=definition.effect==='pulse'?1:2;
@@ -1148,87 +1321,137 @@ function editorPage() {
 
     if (view.layers.notes) {
       for (const object of model.objects.filter(item=>item.kind==='note')) {
-        const definition=definitions.get(object.ref), box=rangeGeometry(object.key);
-        if (!definition || !box) continue;
-        const pin=addOverlayControl(ui,'folio-note-pin',definition.type==='praise'?'✦':'i',Math.max(uiViewportLeft,Math.min(width-28,uiViewportRight-22,box.right+10)),box.top+24);
+        const definition=definitions.get(object.ref), box=lineBandGeometry(object);
+        if (!definition || !box || (view.mode==='guided' && activeStep?.note===object.ref)) continue;
         const noteOpen=openNotes.has(object.key) || tourOpenNotes.has(object.key);
-        pin.classList.add('tone-'+(definition.tone || definition.type || 'explanation'));
+        const tone=definition.tone || 'explanation';
+        const glyph=({warning:'!',suggestion:'!',bug:'×',praise:'◆',design:'◆',decision:'◆'})[tone] || 'i';
+        const pinX=box.lineRight+12+28<=uiViewportRight?box.lineRight+12:uiViewportLeft+48;
+        const pin=addOverlayControl(ui,'folio-note-pin',glyph,compactOverlay?box.lineLeft:pinX,
+          compactOverlay?box.anchorContentBottom+6:box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2));
+        pin.dataset.noteKey=object.key;
+        pin.dataset.overlayKey=object.key;
+        pin.classList.add('tone-'+tone);
+        if (!compactOverlay) moveFromCode(pin,Math.max(uiViewportLeft,box.lineLeft-36));
+        packOverlay(pin,ui,uiViewportLeft,uiViewportRight);
         pin.setAttribute('aria-expanded',String(noteOpen));
         pin.setAttribute('aria-label',(noteOpen?'Hide ':'Show ')+(definition.title || 'code note'));
         pin.onclick=()=>{
           if (!tourOpenNotes.delete(object.key)) openNotes.has(object.key)?openNotes.delete(object.key):openNotes.add(object.key);
           queueOverlays();
         };
-        const card=element('article','folio-note-card'+(noteOpen?' is-open':''));
-        card.style.left=Math.max(uiViewportLeft,Math.min(width-286,uiViewportRight-270,box.right+32))+'px';card.style.top=box.top+'px';
-        card.append(element('span','folio-note-kicker',(definition.tone || definition.type || 'Note').toString()));
+        for (const segment of editor.querySelectorAll('[data-folio-key="'+CSS.escape(object.key)+'"]')) {
+          segment.classList.toggle('folio-note-target',noteOpen);
+        }
+        if (!noteOpen) continue;
+        const card=element('article','folio-note-card is-open tone-'+tone);
+        const heading=element('span','folio-note-kicker',tone);
+        const close=element('button','folio-note-close','×');
+        close.type='button';close.setAttribute('aria-label','Close '+(definition.title || 'note'));
+        close.onclick=()=>{
+          if (!openNotes.delete(object.key)) tourOpenNotes.delete(object.key);
+          queueOverlays();
+          requestAnimationFrame(()=>folioOverlays.querySelector('[data-note-key="'+CSS.escape(object.key)+'"]')?.focus());
+        };
+        card.append(heading,close);
         card.append(element('h3','',definition.title || 'Code note'));
         if (definition.body) card.append(element('p','',definition.body));
         ui.append(card);
+        if (box.lineRight+24+380<=uiViewportRight) {
+          card.style.left=(box.lineRight+24)+'px';card.style.top=box.top+'px';
+        } else {
+          card.classList.add('is-docked');
+          card.style.left=box.lineLeft+'px';
+          card.style.top=(box.lineContentBottom+14)+'px';
+          const row=editor.children[box.anchorLine];
+          if (row) row.style.paddingBottom=(card.offsetHeight+24)+'px';
+        }
       }
       for (const object of model.objects.filter(item=>item.kind==='value')) {
-        const definition=definitions.get(object.ref), box=rangeGeometry(object.key);
+        const definition=definitions.get(object.ref), box=lineBandGeometry(object);
         if (!definition || !box) continue;
-        const value=element('span','folio-value',(definition.label ? definition.label+': ' : '')+definition.value);
-        value.style.left=Math.max(uiViewportLeft,Math.min(width-190,uiViewportRight-175,box.right+9))+'px';value.style.top=(box.top+48)+'px';ui.append(value);
+        const value=element('span','folio-value-badge',(definition.label ? definition.label+': ' : '')+definition.value);
+        value.dataset.overlayKey=object.key;
+        const inFlow=compactOverlay || box.lineRight+260>uiViewportRight;
+        value.style.left=(inFlow?box.lineLeft:box.lineRight+12)+'px';
+        value.style.top=(inFlow?box.anchorContentBottom+6:box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2))+'px';ui.append(value);
+        packOverlay(value,ui,uiViewportLeft,uiViewportRight);
       }
     }
 
     for (const object of model.objects.filter(item=>item.kind==='fold')) {
-      const box=rangeGeometry(object.key);if(!box) continue;
+      const box=lineBandGeometry(object);if(!box) continue;
       const collapsed=foldStates.has(object.key)?foldStates.get(object.key):object.collapsed==='true';
-      const foldLane=Math.max(18,viewport.scrollLeft+viewport.clientWidth-180);
-      const control=addOverlayControl(ui,'folio-fold-control',(collapsed?'▸ ':'▾ ')+(object.label || object.title || object.id),foldLane,box.top);
+      const control=addOverlayControl(ui,'folio-fold-control',(collapsed?'▸ ':'▾ ')+(object.label || object.title || object.id),box.lineLeft,box.lineContentBottom+8);
       control.setAttribute('aria-expanded',String(!collapsed));
+      packOverlay(control,ui,uiViewportLeft,uiViewportRight);
       control.onclick=()=>{foldStates.set(object.key,!collapsed);applyObjectStates();queueOverlays();};
     }
     for (const object of model.objects.filter(item=>item.kind==='spoiler')) {
-      const box=rangeGeometry(object.key);if(!box) continue;
+      const box=lineBandGeometry(object);if(!box) continue;
       const revealed=revealedSpoilers.has(object.key);
-      const control=addOverlayControl(ui,'folio-spoiler-control',revealed?'Conceal':'Reveal '+(object.label || 'code'),Math.max(uiViewportLeft,Math.min(width-170,uiViewportRight-170,box.right+8)),box.top);
+      const control=addOverlayControl(ui,'folio-spoiler-control',revealed?'Conceal':'Reveal '+(object.label || 'code'),box.lineRight+12,box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2));
       control.setAttribute('aria-pressed',String(revealed));
+      packOverlay(control,ui,uiViewportLeft,uiViewportRight);
       control.onclick=()=>{revealed?revealedSpoilers.delete(object.key):revealedSpoilers.add(object.key);applyObjectStates();queueOverlays();};
     }
 
     if (view.layers.illustrations) {
-      for (const definition of model.definitions.filter(item=>item.type==='illustration')) {
-        const target=anchors.get(definition.target), box=rangeGeometry(target?.key), src=safeAssetUrl(definition.src);
+      for (const definition of model.definitions.filter(item=>item.type==='illustration' && !item.invalid)) {
+        const target=anchors.get(definition.target), box=lineBandGeometry(target), src=safeAssetUrl(definition.src);
         if (!box || !src) continue;
         const figure=element('figure','folio-illustration'), image=element('img');
         image.src=src;image.alt=definition.alt || definition.caption || 'Code illustration';image.loading='lazy';
-        figure.style.left=Math.max(uiViewportLeft,Math.min(width-360,uiViewportRight-340,box.right+32))+'px';figure.style.top=box.top+'px';figure.append(image);
+        figure.style.left=(box.lineRight+24)+'px';figure.style.top=box.top+'px';figure.append(image);
         if (definition.caption) figure.append(element('figcaption','',definition.caption));ui.append(figure);
       }
     }
 
-    for (const definition of model.definitions.filter(item=>['portal','badge','callout'].includes(item.type))) {
-      const target=anchors.get(definition.target), box=rangeGeometry(target?.key);if(!box) continue;
+    for (const definition of model.definitions.filter(item=>['portal','badge','callout'].includes(item.type) && !item.invalid)) {
+      const target=anchors.get(definition.target), box=lineBandGeometry(target);if(!box) continue;
       const node=definition.type==='portal'?element('a','folio-attached folio-portal'):element('span','folio-attached folio-'+definition.type);
+      node.dataset.overlayKey=target.key;
       node.textContent=definition.label || definition.title || definition.type;
-      node.style.left=Math.max(uiViewportLeft,Math.min(width-180,uiViewportRight-175,box.right+10))+'px';node.style.top=box.top+'px';
-      if (definition.type==='portal' && /^\.?\/?[\w./?&=#%+-]+$/i.test(String(definition.href || ''))) {
-        node.href=definition.href;node.rel='noopener';node.target='_blank';
+      const inFlow=['badge','callout'].includes(definition.type) && (compactOverlay || box.lineRight+260>uiViewportRight);
+      node.style.left=(inFlow?box.lineLeft:box.lineRight+12)+'px';
+      node.style.top=(inFlow?box.anchorContentBottom+6:box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2))+'px';
+      if (definition.type==='portal') {
+        const href=safePortalHref(definition.href);
+        if (href) {node.href=href;node.rel='noopener noreferrer';node.target='_blank';}
       }
-      ui.append(node);
+      ui.append(node);packOverlay(node,ui,uiViewportLeft,uiViewportRight);
     }
 
     if (view.mode==='guided' && activeTour?.steps?.length) {
       folioOverlays.classList.add('folio-overlays-has-tour');
       const definition=activeTour;
+      const step=definition.steps[tourIndex];
       const dock=element('nav','folio-tour');
       dock.setAttribute('aria-label',definition.title || 'Guided code tour');
       dock.append(element('strong','',definition.title || 'Guided tour'));
       dock.append(element('span','folio-tour-count',(tourIndex+1)+' of '+definition.steps.length));
-      const copy=element('p','',definition.steps[tourIndex]?.text || 'Follow the highlighted expression.');
+      const copy=element('p','',step?.text || 'Follow the highlighted expression.');
       dock.append(copy);
+      if (step?.note && definitions.has(step.note)) {
+        const note=definitions.get(step.note), noteBox=element('section','folio-tour-note');
+        noteBox.append(element('span','folio-note-kicker',note.tone || 'note'),element('h3','',note.title || step.note));
+        if (note.body) noteBox.append(element('p','',note.body));
+        dock.append(noteBox);
+      }
       const previous=element('button','','Previous'), next=element('button','',tourIndex===definition.steps.length-1?'Restart':'Next');
       previous.disabled=tourIndex===0;
       previous.onclick=()=>activateTour(definition,tourIndex-1);
       next.onclick=()=>activateTour(definition,tourIndex===definition.steps.length-1?0:tourIndex+1);
       dock.append(previous,next);ui.append(dock);
-      const step=definition.steps[tourIndex], focus=anchors.get(step?.focus);
-      if (focus) for (const segment of editor.querySelectorAll('[data-folio-key="'+CSS.escape(focus.key)+'"]')) segment.classList.add('tour-focus');
+      requestAnimationFrame(()=>editor.style.setProperty('--tour-dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px'));
+      editor.classList.add('tour-active');
+      const focus=anchors.get(step?.focus), box=focus?rangeGeometry(focus.key):null;
+      if (box) svg.append(svgNode('rect',{x:box.left-7,y:box.top-4,width:box.width+14,height:box.height+8,rx:'7',class:'folio-tour-focus-box'}));
+    } else {
+      editor.classList.remove('tour-active');
+      editor.style.removeProperty('--tour-dock-height');
     }
+    requestAnimationFrame(()=>relayoutCompactOverlays(ui));
   }
   function snapshot(s=selection()) { return {model,anchor:s?.anchor??0,focus:s?.focus??0}; }
   function replace(from,to,value,after,previous) {
@@ -1295,7 +1518,10 @@ function editorPage() {
     const cmd=e.ctrlKey||e.metaKey, key=e.key.toLowerCase();
     if(cmd && (key==='z'||key==='y')) { e.preventDefault();historyStep(key==='z' && !e.shiftKey);return; }
     if(cmd && key==='a') {e.preventDefault();place(0,model.text.length);return;}
-    if(e.key==='Escape') {$('open').focus();return;}
+    if(e.key==='Escape') {
+      if (closeLastOpenNote()) {e.preventDefault();return;}
+      $('open').focus();return;
+    }
     if(e.key!=='Tab') return;
     e.preventDefault(); const s=selection(); if (!s) return;
     if(!e.shiftKey && s.from===s.to) {selectedReplace('\t');return;}
@@ -1358,7 +1584,10 @@ function editorPage() {
   };
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('.picker')) closePicker();});
   document.querySelector('.picker').addEventListener('focusout',e=>{if(!e.currentTarget.contains(e.relatedTarget)) closePicker();});
-  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPicker();}});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && openNotes.size) {e.preventDefault();closeLastOpenNote();return;}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPicker();}
+  });
   function choose(file) {
     closePicker();
     if(file===current) {++request;dirtyGuardOff();editor.contentEditable='true';editor.focus();return;}
