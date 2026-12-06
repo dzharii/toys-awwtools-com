@@ -11,7 +11,7 @@ export function signal(initialValue) {
       if (Object.is(value, next)) return;
       value = next;
       for (const notify of listeners) {
-        /*<span class="aurora">*/notify(value)/*</span>*/;
+        notify(value);
       }
     },
     subscribe(notify) {

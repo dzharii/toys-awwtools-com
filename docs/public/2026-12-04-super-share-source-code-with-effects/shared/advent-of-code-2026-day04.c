@@ -25,7 +25,7 @@
 #define min(a, b) (((a) > (b)) ? (b) : (a))
 
 
-bool /*<anchor id="p1-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, const char* target, size_t source_count, size_t target_count) {
+bool dirty_eq(char* source, const char* target, size_t source_count, size_t target_count) {
   size_t min_count = min(source_count, target_count);
 
   for (size_t i = 0; i < min_count; i++) {
@@ -33,7 +33,7 @@ bool /*<anchor id="p1-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, co
       if (target[i] == '?') continue;
 
       if (source[i] == '?') {
-        /*<value ref="wildcard-example">*//*<note ref="wildcard-merge">*/source[i] = target[i];/*</note>*//*</value>*/
+        source[i] = target[i];
         continue;
       }
       return false;
@@ -43,8 +43,8 @@ bool /*<anchor id="p1-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, co
 }
 
 
-/*<scope id="p1-search" label="Part 1: every width, one line at a time">*/
-/*<anchor id="p1-kernel">*/
+
+
 // For this line, try every prefix width from 1 through line_len - 1.
 int compute_min_instructions(const char* line) {
   bool found_newline = false;
@@ -58,18 +58,18 @@ int compute_min_instructions(const char* line) {
     line_len++;
   }
 
-  if (/*<note ref="p1-final-line">*/!found_newline/*</note>*/) return -1; // error
+  if (!found_newline) return -1; // error
 
   char copy[line_len + 1];
 
-  for (size_t /*<anchor id="p1-candidate">*/take/*</anchor>*/ = 1; take < line_len; take++) {
+  for (size_t take = 1; take < line_len; take++) {
     memcpy(copy, line, take);
     copy[take] = '\0';
 
     bool match = true;
 
     for (size_t i = take; i < line_len; i += take) {
-      if (/*<note ref="p1-brute-force">*//*<anchor id="p1-chunk-check">*/!dirty_eq(copy, &line[i], take, min(line_len - i, take))/*</anchor>*//*</note>*/) {
+      if (!dirty_eq(copy, &line[i], take, min(line_len - i, take))) {
         match = false;
         break;
       }
@@ -80,8 +80,8 @@ int compute_min_instructions(const char* line) {
 
   return line_len;
 }
-/*</anchor>*/
-/*</scope>*/
+
+
 
 
 int main(void) {
@@ -92,8 +92,8 @@ int main(void) {
 
   int total_instructions = 0;
 
-  while (/*<anchor id="p1-input-line">*/fgets(line, sizeof(line), f)/*</anchor>*/) {
-    int current_instructions = /*<anchor id="p1-call">*/compute_min_instructions(line)/*</anchor>*/;
+  while (fgets(line, sizeof(line), f)) {
+    int current_instructions = compute_min_instructions(line);
 
     if (current_instructions < 0) {
       fprintf(stderr, "line buffer size was too small :(\n");
@@ -122,7 +122,7 @@ int main(void) {
  * CR/LF removed, before compute_min_instructions receives it.
  */
 
-/*<fold id="p2-shared-helper" label="Unchanged setup and dirty_eq (same as Part 1)" collapsed="true">*/
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -131,7 +131,7 @@ int main(void) {
 #define min(a, b) (((a) > (b)) ? (b) : (a))
 
 
-bool /*<anchor id="p2-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, const char* target, size_t source_count, size_t target_count) {
+bool dirty_eq(char* source, const char* target, size_t source_count, size_t target_count) {
   size_t min_count = min(source_count, target_count);
 
   for (size_t i = 0; i < min_count; i++) {
@@ -147,15 +147,15 @@ bool /*<anchor id="p2-wildcard-compare">*/dirty_eq/*</anchor>*/(char* source, co
   }
   return true;
 }
-/*</fold>*/
 
 
-/*<scope id="p2-search" label="Part 2: same kernel, whole input as one string">*/
-/*<anchor id="p2-kernel">*/
+
+
+
 int compute_min_instructions(const char* source) {
   size_t source_len = strlen(source);
 
-  char /*<note ref="p2-vla">*//*<anchor id="p2-copy">*/copy[source_len + 1]/*</anchor>*//*</note>*/;
+  char copy[source_len + 1];
 
   for (size_t take = 1; take < source_len; take++) {
     memcpy(copy, source, take);
@@ -164,7 +164,7 @@ int compute_min_instructions(const char* source) {
     bool match = true;
 
     for (size_t i = take; i < source_len; i += take) {
-      if (/*<note ref="p2-same-kernel">*/!dirty_eq(copy, &source[i], take, min(source_len - i, take))/*</note>*/) {
+      if (!dirty_eq(copy, &source[i], take, min(source_len - i, take))) {
         match = false;
         break;
       }
@@ -175,8 +175,8 @@ int compute_min_instructions(const char* source) {
 
   return source_len;
 }
-/*</anchor>*/
-/*</scope>*/
+
+
 
 
 int main(void) {
@@ -187,7 +187,7 @@ int main(void) {
 
   /* This empty allocation is grown until it owns the complete input. */
   size_t source_len = 0;
-  char* /*<anchor id="p2-buffer">*/source/*</anchor>*/ = malloc(1);
+  char* source = malloc(1);
 
   if (!source) {
     fclose(f);
@@ -196,11 +196,11 @@ int main(void) {
 
   source[0] = '\0';
 
-  /*<scope id="p2-load" label="Changed input model: concatenate lines in memory">*/
-  while (/*<anchor id="p2-input-line">*/fgets(line, sizeof(line), f)/*</anchor>*/) {
+
+  while (fgets(line, sizeof(line), f)) {
     size_t line_len = strcspn(line, "\r\n");
 
-    char* /*<anchor id="p2-append">*//*<note ref="p2-memory">*/next = realloc(source, source_len + line_len + 1)/*</note>*//*</anchor>*/;
+    char* next = realloc(source, source_len + line_len + 1);
 
     if (!next) {
       free(source);
@@ -214,12 +214,12 @@ int main(void) {
     source_len += line_len;
     source[source_len] = '\0';
   }
-  /*</scope>*/
+
 
   fclose(f);
 
   /* The expensive search is unchanged; only the object being searched changed. */
-  int total_instructions = /*<anchor id="p2-call">*/compute_min_instructions(source)/*</anchor>*/;
+  int total_instructions = compute_min_instructions(source);
 
   free(source);
 

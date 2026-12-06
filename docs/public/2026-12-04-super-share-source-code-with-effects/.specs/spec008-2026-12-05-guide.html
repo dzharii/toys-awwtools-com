@@ -1,0 +1,1345 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Source Folio guide redesign specification</title><style>body{background:#181818;color:#d0d4d1;font:17px/1.7 system-ui;max-width:1050px;margin:auto;padding:32px}h1,h2,h3{color:#eeeeeb;line-height:1.3}h1{font-size:36px}h2{font-size:28px}pre{overflow:auto;padding:20px;background:#141615;font:15px/1.6 monospace}code{font-size:.9em}table{border-collapse:collapse;min-width:100%}th,td{border-bottom:1px solid #383e3a;text-align:left;padding:10px;font-size:15px;vertical-align:top}.guide-table{overflow:auto}a{color:#a4d3c6}figure{margin:24px 0}img{display:block;max-width:100%;height:auto}figcaption{margin-bottom:12px;color:#a5aea8}</style><main><h1><strong>Source Folio: Complete guide redesign specification</strong></h1>
+<p><strong>Target:</strong> <code>guide.html</code>, guide-specific portions of <code>style.css</code>, and the guide rendering and interaction logic in <code>app.js</code>.</p>
+<p><strong>Scope:</strong> Information architecture, visual design, typography, layout, editorial content, interactive snippet builder, effect library, technical reference, accessibility, responsive behavior, and implementation acceptance criteria.</p>
+<p>This specification is intended to be given directly to the implementing agent. It defines both what the agent must build and the actual content that must appear on the redesigned page.</p>
+<h1><strong>A00. Assessment of the existing guide</strong></h1>
+<p>I examined the supplied project archive, the guide HTML, stylesheet, JavaScript implementation, existing tests, approved specification, and screenshot.</p>
+<p>The primary problem is not that the guide lacks information. It actually contains a substantial amount of useful technical information. The problem is that the information has almost no effective presentation hierarchy.</p>
+<p>The current page attempts to function simultaneously as a product introduction, user manual, interactive playground, effect catalog, API reference, configuration reference, publishing guide, and implementation changelog. All these purposes have been compressed into a single visually monotonous document.</p>
+<p>Increasing the font size alone will not resolve this.</p>
+<h2><strong>A00.1. Specific problems</strong></h2>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Problem</th><th scope="col">Existing implementation</th><th scope="col">Required direction</th></tr></thead><tbody><tr><td>Page identity</td><td>A large promotional headline</td><td>A recognizable documentation title</td></tr><tr><td>Navigation</td><td>A horizontal row of anchor links</td><td>Persistent documentation navigation</td></tr><tr><td>Body text</td><td>16px with relatively dense paragraphs</td><td>17px with generous line spacing</td></tr><tr><td>Heading hierarchy</td><td>Large H1, tightly tracked H2 headings, inconsistent H3 treatment</td><td>Consistent editorial hierarchy</td></tr><tr><td>Content organization</td><td>Implementation details mixed with introductory instructions</td><td>Progressive disclosure of technical complexity</td></tr><tr><td>Reading width</td><td>Nearly everything constrained to the same central column</td><td>Independent widths for prose, demonstrations and references</td></tr><tr><td>Effect descriptions</td><td>Often abstract or purely decorative</td><td>Specific explanations of when to use an effect</td></tr><tr><td>Effect previews</td><td>Usually an isolated <code>notify(value)</code> expression</td><td>Meaningful source-code examples</td></tr><tr><td>Effect snippets</td><td>12px text with arbitrary wrapping</td><td>Legible, deliberately structured source examples</td></tr><tr><td>Builder</td><td>Dense collection of small controls</td><td>Clearly organized source-formatting workspace</td></tr><tr><td>Visual rhythm</td><td>Repeated paragraphs, headings and identical cards</td><td>Distinct documentation component types</td></tr><tr><td>Accessibility</td><td>Some underlying functionality exists, but documentation is difficult to scan</td><td>Readable defaults and explicit interaction states</td></tr><tr><td>Terminology</td><td>References to retained effects, removed features and migration history</td><td>Current product-oriented language</td></tr></tbody></table></div>
+<p>The existing CSS directly contributes to these problems. For example:</p>
+<pre>.manual {
+    max-width: 1040px;
+}
+
+.sample p {
+    font-size: 14px;
+}
+
+.sample pre {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.sample button {
+    font-size: 13px;
+}
+
+h1 {
+    letter-spacing: -.065em;
+}
+
+h2 {
+    letter-spacing: -.045em;
+}</pre>
+<p>These are particularly poor choices for a technical documentation page whose primary subject is <strong>the readability of source code</strong>.</p>
+<p>The guide should itself demonstrate the same attention to typography, legibility and deliberate emphasis that Source Folio is supposed to provide.</p>
+<h2><strong>A00.2. Product design direction</strong></h2>
+<p>The redesigned guide should resemble a carefully typeset developer handbook combined with an interactive source-code laboratory.</p>
+<p>It must not resemble a marketing landing page, an administrative dashboard, a generic component showcase, or an automatically generated README.</p>
+<p>The intended visual personality is restrained, technical, editorial, precise, and quietly sophisticated.</p>
+<p>The application already possesses a recognizable visual identity: dark neutral surfaces, mint accents, olive comments, amber comment markers, and monospaced source code. Preserve that identity rather than introducing an unrelated design system.</p>
+<p>Proposed desktop composition — schematic, not a screenshotA persistent navigation column, a clear document title, and an immediate explanation through actual source code.</p>
+<h1><strong>B00. Implementation boundaries and mandatory constraints</strong></h1>
+<p>This is a comprehensive redesign of the guide, not another redesign of the entire Source Folio application.</p>
+<p>The reader, parser, effect vocabulary, published source files, clipboard semantics, syntax profiles, and existing editing functionality must remain intact.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">File</th><th scope="col">Required work</th></tr></thead><tbody><tr><td><code>guide.html</code></td><td>Replace the existing content structure and markup comprehensively</td></tr><tr><td><code>style.css</code></td><td>Replace obsolete guide styles with a dedicated, scoped documentation design system</td></tr><tr><td><code>app.js</code></td><td>Refactor guide rendering, effect metadata, preview examples and guide interactions</td></tr><tr><td><code>tests/presentation.test.cjs</code></td><td>Preserve existing tests and add guide-specific regression coverage</td></tr><tr><td><code>index.html</code></td><td>No redesign required</td></tr><tr><td><code>shared/</code></td><td>No modifications required</td></tr><tr><td><code>manifest.txt</code></td><td>No modifications required</td></tr><tr><td>Existing specifications</td><td>Preserve as historical records</td></tr></tbody></table></div>
+<p>The agent must comply with the following implementation constraints:</p>
+<p>- Retain all 32 currently supported effects and their existing class identifiers.</p>
+<p>- Preserve the single-reader architecture.</p>
+<p>- Do not reintroduce removed annotation objects, tours, folds, diagrams, connections, or presentation modes.</p>
+<p>- Do not introduce a frontend framework, build system, external font service, or runtime dependency.</p>
+<p>- Do not duplicate the source parser.</p>
+<p>- Do not implement fake previews that differ from the reader&#x27;s actual rendering.</p>
+<p>- Do not alter the meaning of Copy code, Copy snippet, Raw source, or Copy file link.</p>
+<p>- Do not change reader typography merely to implement guide typography.</p>
+<p>- Preserve existing public fragment identifiers and guide URL parameters.</p>
+<p>The existing approved <code>spec007-2026-12-05.html</code> establishes the functional contract. This new specification supersedes its guide presentation decisions, but not the application&#x27;s functional requirements.</p>
+<h1><strong>C00. Information architecture</strong></h1>
+<p>The guide must have a deliberate reading order. A first-time visitor should understand Source Folio within approximately 30 seconds without reading its complete technical reference.</p>
+<p>An experienced author should be able to open the guide and navigate directly to a specific effect, syntax rule, configuration option, or publishing instruction.</p>
+<h2><strong>C00.1. Required page structure</strong></h2>
+<p>Use the following document order.</p>
+<p><strong>Source Folio guide</strong></p>
+<p>Get started</p>
+<p>01</p>
+<p>Introduction</p>
+<p>02</p>
+<p>Using the reader</p>
+<p>Authoring</p>
+<p>03</p>
+<p>Snippet builder</p>
+<p>04</p>
+<p>Formatting syntax</p>
+<p>05</p>
+<p>Effect library</p>
+<p>Reference</p>
+<p>06</p>
+<p>Syntax profiles</p>
+<p>07</p>
+<p>Publishing and sharing</p>
+<p>08</p>
+<p>Keyboard shortcuts</p>
+<p>Footer</p>
+<p>Project limitations, source attribution and licenses</p>
+<p>The effect library is a major section, not a collection of unrelated page-level sections.</p>
+<p>Its eight effect categories must appear as subordinate H3 headings under the Effect library H2.</p>
+<p>The current implementation generates every effect category as another H2. This is semantically incorrect and contributes to the impression that the guide is a collection of disconnected pages.</p>
+<h2><strong>C00.2. Fragment identifiers</strong></h2>
+<p>Preserve these existing identifiers:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Section</th><th scope="col">Identifier</th></tr></thead><tbody><tr><td>Introduction</td><td><code>#introduction</code> (new)</td></tr><tr><td>Using the reader</td><td><code>#reader</code></td></tr><tr><td>Snippet builder</td><td><code>#builder</code></td></tr><tr><td>Formatting syntax</td><td><code>#syntax</code></td></tr><tr><td>Effect library</td><td><code>#effects</code></td></tr><tr><td>Syntax profiles</td><td><code>#profiles</code></td></tr><tr><td>Publishing and sharing</td><td><code>#sharing</code></td></tr><tr><td>Keyboard shortcuts</td><td><code>#keyboard</code></td></tr></tbody></table></div>
+<p>Preserve all eight existing effect-category identifiers.</p>
+<p>Additionally, assign each effect card an identifier using its existing effect key:</p>
+<pre>#effect-marker
+#effect-underline
+#effect-pencil-circle
+#effect-big-arrow
+#effect-fire</pre>
+<p>Apply this rule to all 32 effects.</p>
+<p>The guide must support direct links to individual effects without losing the ability to select them in the builder using the existing <code>?effect=</code> parameter.</p>
+<h2><strong>C00.3. Content hierarchy</strong></h2>
+<p>The introduction explains the concept.</p>
+<p>The reader section explains how to use published source.</p>
+<p>The builder explains how to create author formatting.</p>
+<p>The formatting reference explains the authoring syntax.</p>
+<p>The effect library shows what is possible.</p>
+<p>The remaining reference sections explain customization, publication and keyboard behavior.</p>
+<p>Do not introduce low-level parser behavior, browser storage keys, legacy modes, or implementation limitations in the introductory paragraphs.</p>
+<p>Place such information in the relevant technical reference sections.</p>
+<h1><strong>D00. Visual design system</strong></h1>
+<p>The agent must implement a dedicated documentation design system scoped to <code>body.guide</code>. Do not continue accumulating overrides on top of the existing generic <code>.manual</code>, <code>.sample</code>, and heading rules.</p>
+<p>Remove obsolete guide declarations and replace them with a coherent set of styles.</p>
+<h2><strong>D00.1. Color palette</strong></h2>
+<p>Use a restrained palette derived from the existing Source Folio reader.</p>
+<p><strong>Page background</strong></p>
+<p>Primary documentation canvas</p>
+<p>\#181818</p>
+<p><strong>Navigation surface</strong></p>
+<p>Sidebar and header</p>
+<p>\#1C1E1D</p>
+<p><strong>Component surface</strong></p>
+<p>Builder and effect card bodies</p>
+<p>\#202321</p>
+<p><strong>Source surface</strong></p>
+<p>Code blocks and effect previews</p>
+<p>\#141615</p>
+<p><strong>Primary text</strong></p>
+<p>Headings and emphasized text</p>
+<p>\#EEEEEB</p>
+<p><strong>Body text</strong></p>
+<p>Documentation paragraphs</p>
+<p>\#D0D4D1</p>
+<p><strong>Secondary text</strong></p>
+<p>Captions, descriptions and metadata</p>
+<p>\#A5AEA8</p>
+<p><strong>Border</strong></p>
+<p>Separators and component outlines</p>
+<p>\#383E3A</p>
+<p><strong>Accent</strong></p>
+<p>Links, focus indicators and primary actions</p>
+<p>\#A4D3C6</p>
+<p><strong>Comment</strong></p>
+<p>Source-code comments</p>
+<p>\#A2AD70</p>
+<p><strong>Warning</strong></p>
+<p>Important technical warnings</p>
+<p>\#E4B572</p>
+<p>Implement these as guide-specific CSS custom properties.</p>
+<pre>body.guide {
+    --guide-bg: #181818;
+    --guide-nav-bg: #1c1e1d;
+    --guide-surface: #202321;
+    --guide-code-bg: #141615;
+
+    --guide-heading: #eeeeeb;
+    --guide-text: #d0d4d1;
+    --guide-muted: #a5aea8;
+
+    --guide-border: #383e3a;
+    --guide-border-strong: #505952;
+
+    --guide-accent: #a4d3c6;
+    --guide-accent-hover: #c6e9de;
+    --guide-active-bg: #293a32;
+
+    --guide-warning: #e4b572;
+    --guide-error: #ef9992;
+
+    --guide-radius: 8px;
+}</pre>
+<p>Do not use gradients for documentation containers. Gradients already belonging to actual source-formatting effects must remain intact.</p>
+<p>Do not make each section a card. Most documentation belongs directly on the page background. Reserve bordered surfaces for interactive controls, source examples, tables where appropriate, and effect cards.</p>
+<h2><strong>D00.2. Typography</strong></h2>
+<p>Use the system sans-serif font stack for documentation and the existing bundled Folio Mono for source code.</p>
+<p>Do not use monospace for navigation links, explanatory paragraphs, ordinary buttons, section titles or form labels.</p>
+<pre>body.guide {
+    font-family:
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        &quot;Segoe UI&quot;,
+        sans-serif;
+
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--guide-text);
+    background: var(--guide-bg);
+}</pre>
+<p>The following values are mandatory design targets, not merely suggestions.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Element</th><th scope="col">Font size</th><th scope="col">Line height</th><th scope="col">Weight</th></tr></thead><tbody><tr><td>Page title H1</td><td>44px</td><td>1.15</td><td>650</td></tr><tr><td>Main section H2</td><td>30px</td><td>1.25</td><td>650</td></tr><tr><td>Subsection H3</td><td>22px</td><td>1.35</td><td>600</td></tr><tr><td>Minor heading H4</td><td>17px</td><td>1.45</td><td>600</td></tr><tr><td>Introductory paragraph</td><td>19px</td><td>1.65</td><td>400</td></tr><tr><td>Body paragraph</td><td>17px</td><td>1.7</td><td>400</td></tr><tr><td>Navigation link</td><td>15px</td><td>1.5</td><td>500</td></tr><tr><td>Navigation group label</td><td>12px</td><td>1.5</td><td>600</td></tr><tr><td>Effect title</td><td>18px</td><td>1.4</td><td>600</td></tr><tr><td>Effect description</td><td>16px</td><td>1.6</td><td>400</td></tr><tr><td>Table content</td><td>15px</td><td>1.6</td><td>400</td></tr><tr><td>Form label</td><td>15px</td><td>1.5</td><td>500</td></tr><tr><td>Form value</td><td>16px</td><td>1.5</td><td>400</td></tr><tr><td>Button</td><td>14px</td><td>1.4</td><td>600</td></tr><tr><td>Supporting caption</td><td>14px</td><td>1.5</td><td>400</td></tr><tr><td>Inline code</td><td>0.9em</td><td>Inherited</td><td>400</td></tr><tr><td>Source example</td><td>16px</td><td>1.65</td><td>400</td></tr><tr><td>Effect preview</td><td>20px</td><td>1.6</td><td>400</td></tr><tr><td>Builder preview</td><td>20px</td><td>1.6</td><td>400</td></tr></tbody></table></div>
+<p>The effect library must no longer use 12px source snippets.</p>
+<p>The introductory heading must no longer use aggressive negative letter spacing. Use <code>-0.025em</code> for H1, <code>-0.015em</code> for H2 and normal tracking for all smaller headings.</p>
+<p>Do not justify paragraphs. Left-align all prose. Do not center-align explanatory content.</p>
+<p>Bold emphasis within paragraphs should identify meaningful concepts, not arbitrary phrases.</p>
+<h2><strong>D00.3. Reading width</strong></h2>
+<p>The current <code>max-width: 1040px</code> treats every type of content as if it has identical layout requirements.</p>
+<p>The new layout must distinguish between the width of the document and the width of prose within that document.</p>
+<pre>.guide-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    max-width: 1600px;
+    margin-inline: auto;
+}
+
+.guide-main {
+    min-width: 0;
+    width: 100%;
+    max-width: 1200px;
+    padding: 48px 48px 96px;
+}
+
+.guide-prose {
+    max-width: 72ch;
+}
+
+.guide-wide {
+    width: 100%;
+    min-width: 0;
+}</pre>
+<p>Ordinary paragraphs should generally remain between 60 and 80 characters per line. The builder, comparison examples, effect gallery and technical tables may use the complete content width.</p>
+<p>Do not apply <code>max-width: 72ch</code> to the entire main element.</p>
+<p>At wide desktop resolutions, the additional available space should benefit the effect previews, builder and tables rather than create excessively long paragraphs.</p>
+<h2><strong>D00.4. Spacing system</strong></h2>
+<p>Use a consistent spacing scale based on multiples of four pixels.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Relationship</th><th scope="col">Spacing</th></tr></thead><tbody><tr><td>Label to associated control</td><td>8px</td></tr><tr><td>Heading to immediately related paragraph</td><td>12px</td></tr><tr><td>Paragraph to paragraph</td><td>16px</td></tr><tr><td>Paragraph to source example</td><td>20px</td></tr><tr><td>Related controls</td><td>12px</td></tr><tr><td>Effect card internal padding</td><td>20px</td></tr><tr><td>Effect card grid gap</td><td>20px</td></tr><tr><td>Major component internal padding</td><td>24px</td></tr><tr><td>Subsection separation</td><td>32px</td></tr><tr><td>Main section separation</td><td>64px</td></tr><tr><td>Section separator to following heading</td><td>40px</td></tr></tbody></table></div>
+<p>Every major section after the introduction must have a subtle horizontal separator.</p>
+<p>Do not introduce ornamental separators between every paragraph.</p>
+<p>Do not create spacing by inserting empty elements, repeated line breaks, nonbreaking spaces or fixed-height placeholders.</p>
+<h2><strong>D00.5. Buttons and form controls</strong></h2>
+<p>Buttons must have explicit visual priority.</p>
+<p><strong>Copy snippet</strong></p>
+<p>Customize</p>
+<p>Reset</p>
+<p>Primary, secondary and tertiary action treatments</p>
+<p>Primary actions use a mint background and dark text. Secondary actions use a neutral surface and visible border. Tertiary actions are plain text buttons with a recognizable hover state.</p>
+<p>All ordinary form controls must have a minimum height of 42px. Buttons should have a minimum height of 40px, increasing to 44px on touch-oriented layouts.</p>
+<p>Checkboxes must have visible labels, clickable label areas and a clearly recognizable checked state. Do not replace them with unnecessarily elaborate custom switches.</p>
+<p>Every interactive element must have a visible keyboard-focus indicator.</p>
+<h1><strong>E00. Header and documentation navigation</strong></h1>
+<h2><strong>E00.1. Header</strong></h2>
+<p>The header must be approximately 60px high.</p>
+<p>Its left side contains the existing Source Folio terminal icon, product name, a subtle separator, and the label <code>Guide</code>.</p>
+<p>Its right side contains <code>Open reader</code>.</p>
+<p>Remove the existing promotional headline from the header area. Do not introduce account controls, ornamental icons, global search or unrelated navigation.</p>
+<p>The header should remain sticky while the document scrolls.</p>
+<p>Use a single document scrolling surface. Do not turn the main content into an independently scrolling application panel.</p>
+<h2><strong>E00.2. Desktop navigation</strong></h2>
+<p>Display the following exact navigation labels in a persistent left sidebar:</p>
+<pre>GET STARTED
+
+Introduction
+Using the reader
+
+AUTHORING
+
+Snippet builder
+Formatting syntax
+Effect library
+
+REFERENCE
+
+Syntax profiles
+Publishing and sharing
+Keyboard shortcuts</pre>
+<p>The sidebar must not resemble a file tree, table of contents generated by Markdown, or application settings panel.</p>
+<p>Each navigation item must occupy a comfortable clickable row. Use approximately 10px vertical and 12px horizontal padding.</p>
+<p>The active navigation item receives a subtle green-tinted background, mint text and a 2px accent indicator on its left edge.</p>
+<p>Implement active-section tracking using <code>IntersectionObserver</code> or an equivalent lightweight mechanism.</p>
+<p>The sidebar must remain sticky below the header. If viewport height is insufficient, the sidebar itself may scroll.</p>
+<p>Clicking a navigation link must update the URL fragment. Merely scrolling through the document must not create browser history entries or continuously overwrite the URL.</p>
+<p>Nested effect-category navigation belongs within the effect library, not in the permanent sidebar.</p>
+<p>The authoritative section ordering is the order defined in C00.1.</p>
+<h2><strong>E00.3. Mobile navigation</strong></h2>
+<p>Below 960px, remove the permanent sidebar and replace it with a compact collapsible navigation component labeled <code>On this page</code>.</p>
+<p>Use the same grouped navigation links.</p>
+<p>Do not replace the sidebar with a horizontally scrolling sequence of eight or more links.</p>
+<p>When a mobile navigation link is selected, collapse the navigation and scroll to the selected section. Ensure the sticky header does not cover the heading.</p>
+<h1><strong>F00. Replacement content: Introduction</strong></h1>
+<p>The following content must replace the existing headline and introductory text.</p>
+<p>Do not paraphrase it into another marketing slogan.</p>
+<h2><strong>F00.1. Page title and opening paragraph</strong></h2>
+<p>The H1 must be:</p>
+<p>Source Folio guide</p>
+<p>The introductory paragraph must read:</p>
+<p>Source Folio is an editable source-code reader with author-controlled formatting. Highlight important expressions, explain unfamiliar code, and share published source without changing the code that readers copy.</p>
+<p>Immediately beneath it, provide two actions: <code>Build a snippet</code>, linking to <code>#builder</code>, and <code>Browse effects</code>, linking to <code>#effects</code>.</p>
+<p>The first is a primary action. The second is secondary.</p>
+<h2><strong>F00.2. How formatting works</strong></h2>
+<p>Use the H3 heading:</p>
+<p>How formatting works</p>
+<p>Use this paragraph:</p>
+<p>Formatting instructions are embedded in source comments. When Source Folio opens a published file, it recognizes supported formatting markers and displays their contents with the requested visual treatment. The markers themselves are removed from the editable source buffer.</p>
+<p>Follow this with a three-stage source demonstration.</p>
+<p>01 · Published source</p>
+<p>02 · Appearance in Source Folio</p>
+<p>03 · Copied source</p>
+<pre>validate(input)</pre>
+<p>The actual published example is:</p>
+<pre>/*&lt;mark&gt;*/validate(input)/*&lt;/mark&gt;*/</pre>
+<p>The clean source is:</p>
+<pre>validate(input)</pre>
+<p>The middle stage must use the application&#x27;s actual author-formatting renderer. Do not implement a separate approximation using manually colored HTML.</p>
+<p>On desktop, these stages may occupy three columns if each source example has sufficient space. Otherwise, use the vertically stacked arrangement illustrated above. The vertical arrangement is preferable to unreadably small source text.</p>
+<p>Follow the example with:</p>
+<p>Readers can turn author formatting off at any time. Syntax highlighting and the complete source remain available. Motion effects are optional and disabled by default.</p>
+<h2><strong>F00.3. Explore an example</strong></h2>
+<p>Add the following subsection:</p>
+<h3><strong>Explore an example</strong></h3>
+<p>Open one of the bundled source files to see how formatting can be used in context.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Example title</th><th scope="col">Description</th><th scope="col">Link</th></tr></thead><tbody><tr><td>Signal processing</td><td>Explore a published JavaScript source file.</td><td><code>./?id=signals</code></td></tr><tr><td>Bitwise expressions</td><td>Examine a compact C example involving bitwise operations.</td><td><code>./?id=trick</code></td></tr><tr><td>Event subscriptions</td><td>Read a TypeScript event-subscription example.</td><td><code>./?id=events</code></td></tr><tr><td>Transformation pipeline</td><td>Explore a source example organized around a sequence of transformations.</td><td><code>./?id=flow-story</code></td></tr><tr><td>Advent of Code comparison</td><td>Compare two original C implementations.</td><td><code>./?id=aoc-day04</code></td></tr></tbody></table></div>
+<p>Render these as restrained linked rows, with title and description aligned on the left and a small directional icon on the right.</p>
+<p>Do not create five large promotional cards. These are entry points into the application, not products for sale.</p>
+<h1><strong>G00. Replacement content: Using the reader</strong></h1>
+<p>The H2 must be <code>Using the reader</code>.</p>
+<p>Opening paragraph:</p>
+<p>The reader displays published source files in an editable workspace. You can inspect the code, change its appearance, make temporary edits, and copy the resulting source.</p>
+<h2><strong>G00.1. Opening a file</strong></h2>
+<p>Use the following content:</p>
+<p>Select the filename in the reader toolbar to open the file picker. Search by filename or publication ID, then select a matching file. You can also open the picker with Ctrl+K or Cmd+K.</p>
+<p>When publication dates are available, recently added files appear first. Successfully loaded files are immediately editable.</p>
+<p>Provide an inline keyboard-shortcut reference rather than another paragraph explaining every key.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Action</th><th scope="col">Shortcut</th></tr></thead><tbody><tr><td>Open file picker</td><td><code>Ctrl/Cmd + K</code></td></tr><tr><td>Navigate results</td><td><code>↑</code> / <code>↓</code></td></tr><tr><td>First or last result</td><td><code>Home</code> / <code>End</code></td></tr><tr><td>Open selected file</td><td><code>Enter</code></td></tr><tr><td>Close picker</td><td><code>Esc</code></td></tr></tbody></table></div>
+<h2><strong>G00.2. Reader settings</strong></h2>
+<p>Use the H3 heading <code>Control the appearance</code>.</p>
+<p>Open Reader settings from the toolbar to choose how source code is displayed. Syntax highlighting, author formatting and animation are independent controls.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Setting</th><th scope="col">Description</th></tr></thead><tbody><tr><td>Syntax profile</td><td>Controls the appearance of language tokens, comments, strings and special symbols.</td></tr><tr><td>Show author formatting</td><td>Enables or disables formatting embedded by the source author.</td></tr><tr><td>Animate effects</td><td>Enables motion in supported author-formatting effects.</td></tr><tr><td>Customize syntax</td><td>Opens the JSON editor for a personalized syntax profile.</td></tr><tr><td>Reset reader</td><td>Restores the default syntax profile, enables author formatting and disables animation.</td></tr></tbody></table></div>
+<p>Follow the table with:</p>
+<p>Minimal Typography is the default syntax profile. Author formatting is enabled by default, while animation is disabled. Your reader preferences are stored in the current browser.</p>
+<p>Turning off author formatting does not hide code, remove syntax highlighting or change the editable source.</p>
+<p>Link the phrase <code>Syntax profiles</code> to <code>#profiles</code>.</p>
+<p>Do not reproduce every reader settings control as a fake interactive widget inside the guide.</p>
+<h2><strong>G00.3. Copying and sharing</strong></h2>
+<p>This distinction is important enough to deserve its own visually separated subsection.</p>
+<h3><strong>Copying and sharing</strong></h3>
+<p>Source Folio distinguishes between the published source file, the editable source in your browser, and a link to the published file.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Action</th><th scope="col">What you receive</th><th scope="col">Includes local edits?</th><th scope="col">Includes formatting markers?</th></tr></thead><tbody><tr><td>Copy code</td><td>Complete editable source buffer</td><td>Yes</td><td>Published markers are removed</td></tr><tr><td>Raw source</td><td>Original published file</td><td>No</td><td>Yes</td></tr><tr><td>Copy file link</td><td>Link to the published file</td><td>No</td><td>Not applicable</td></tr></tbody></table></div>
+<p>Below the table, include:</p>
+<p>Copy code copies the entire current buffer. Ordinary selection copying copies only the selected text. Raw source opens the published file exactly as it was distributed.</p>
+<p>Copy file link shares the published file ID and preserves an existing line parameter. It does not share temporary edits or personal appearance settings.</p>
+<p>Add the following restrained informational note:</p>
+<p><strong>Local changes are temporary.</strong> Editing source in the reader does not modify the published file. The reader is not a source-code hosting or synchronization service.</p>
+<h2><strong>G00.4. Editing source</strong></h2>
+<p>Use the following content:</p>
+<p>Source Folio supports direct text editing, selection, plain-text clipboard operations, indentation, and undo and redo. Author-formatting ranges adjust as their associated source is edited.</p>
+<p>Switching files while the current buffer contains modifications requires confirmation. Closing or leaving the reader with unsaved changes invokes the browser&#x27;s unsaved-change protection.</p>
+<p>If another file cannot be loaded, the reader preserves the previously opened source and its Raw source link.</p>
+<p>Then:</p>
+<p>Source Folio does not execute, compile, debug or upload source code. Review effects and breakpoint symbols are visual annotations, not results produced by analysis tools.</p>
+<h2><strong>G00.5. Source appearance</strong></h2>
+<p>Use the following content:</p>
+<p>The reader uses a bundled monospaced typeface with regular, bold, italic and bold-italic variants. Source text automatically scales between 16px and 27px according to viewport width. Browser zoom remains available.</p>
+<p>Tabs use eight-column stops. The status bar identifies the current file, modification state, caret position, language and character encoding.</p>
+<p>This is the appropriate location for these details. They do not belong in the first paragraph of the reader section.</p>
+<h1><strong>H00. Snippet builder redesign</strong></h1>
+<p>The snippet builder is the most important interactive component in the guide. It must feel like a purposeful authoring tool rather than a collection of small settings.</p>
+<p>The current builder has a roughly equal two-column split, but its controls, preview and generated source have insufficient separation and visual hierarchy.</p>
+<h2><strong>H00.1. Section content</strong></h2>
+<p>H2:</p>
+<p>Snippet builder</p>
+<p>Opening paragraph:</p>
+<p>Create a formatting snippet without writing the comment markers yourself. Choose an effect, enter the source you want to emphasize, and copy the generated snippet into your published file.</p>
+<p>Supporting note:</p>
+<p>The builder uses the same formatting parser as the reader. The preview shows the source that remains after valid formatting markers are removed.</p>
+<h2><strong>H00.2. Desktop composition</strong></h2>
+<p>Builder layout schematic. Visual line wrapping in generated output must never alter the copied snippet.</p>
+<p>Use a two-column layout when the builder itself has at least approximately 840px of available width. Otherwise stack the configuration panel above the result panel.</p>
+<p>Use a 44/56 or 45/55 column ratio. The output area benefits from additional horizontal space.</p>
+<h2><strong>H00.3. Configuration panel</strong></h2>
+<p>Use the heading <code>Configure formatting</code>.</p>
+<p>The configuration controls must appear in the following order:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Label</th><th scope="col">Control</th><th scope="col">Initial value</th></tr></thead><tbody><tr><td>Effect</td><td>Grouped select</td><td>Marker</td></tr><tr><td>Source to emphasize</td><td>Multiline textarea</td><td><code>validate(input)</code></td></tr><tr><td>Comment syntax</td><td>Select</td><td>C-style comments</td></tr><tr><td>Text size</td><td>Select</td><td>Preset size</td></tr><tr><td>Animation cycle</td><td>Select</td><td>Preset timing</td></tr><tr><td>Bold</td><td>Checkbox</td><td>Off</td></tr><tr><td>Italic</td><td>Checkbox</td><td>Off</td></tr><tr><td>Custom text color</td><td>Checkbox with color input</td><td>Off</td></tr></tbody></table></div>
+<p>Place the Effect selector and source textarea on their own full-width rows.</p>
+<p>The textarea must initially occupy approximately 108px of vertical space. Allow vertical resizing.</p>
+<p>Separate the text-size, timing, weight, style and color controls into a group labeled <code>Optional styling</code>.</p>
+<p>The comment syntax selector must use these labels:</p>
+<pre>C-style comments /* */
+HTML comments &lt;!-- --&gt;</pre>
+<p>The text-size selector must contain:</p>
+<pre>Preset size
+85%
+100%
+125%
+150%
+200%</pre>
+<p>The animation-cycle selector must contain:</p>
+<pre>Preset timing
+0.5 seconds
+1 second
+2 seconds
+4 seconds
+6 seconds
+8 seconds</pre>
+<p>For static effects, disable the animation-cycle control and display a short adjacent explanation:</p>
+<p>This effect does not use animation.</p>
+<p>For animated effects:</p>
+<p>Preset timing is recommended. Longer cycles are generally less distracting.</p>
+<p>Do not implement additional style options simply because the parser supports them. The full syntax reference documents advanced authoring.</p>
+<h2><strong>H00.4. Result panel</strong></h2>
+<p>The result panel contains two distinctly labeled source surfaces.</p>
+<h3><strong>Reader preview</strong></h3>
+<p>This is how the selected source appears in the reader.</p>
+<p>Render the existing <code>#live-code</code> using the same formatting and syntax-rendering pipeline as the reader.</p>
+<p>The preview must have:</p>
+<pre>min-height: 120px;
+max-height: 320px;
+overflow: auto;
+font-size: 20px;
+line-height: 1.6;</pre>
+<p>Provide sufficient vertical padding for effects that extend beyond the source baseline.</p>
+<h3><strong>Generated source</strong></h3>
+<p>Paste this snippet into a published source file.</p>
+<p>Display the exact generated snippet in a selectable source block.</p>
+<p>Do not insert newlines, indentation or whitespace for aesthetic reasons if those characters were not generated by <code>buildSnippet()</code>.</p>
+<p>Soft wrapping is acceptable. Altering the copied source is not.</p>
+<p>The generated-source area must use 15px or 16px monospaced text.</p>
+<p>Place <code>Copy snippet</code> directly below or within the source panel&#x27;s action area. Place <code>Reset</code> beside it as a secondary action.</p>
+<h2><strong>H00.5. Preview animation control</strong></h2>
+<p>The existing animation control is located in the effect library, even though it also affects the builder. This is confusing.</p>
+<p>Move the single canonical <code>#guide-animate</code> control into a persistent, clearly discoverable guide control area near the builder and accessible from the library.</p>
+<p>A second visible control may be provided in the library if both controls are synchronized with a single shared state.</p>
+<p>Use the label:</p>
+<p>Animate guide previews</p>
+<p>Supporting text:</p>
+<p>Applies to the snippet builder and effect library. Reader animation settings are independent.</p>
+<p>Animation must remain off by default.</p>
+<p>Do not implement independent animation states for individual effect cards.</p>
+<h2><strong>H00.6. Builder status messages</strong></h2>
+<p>Replace the current messages with this editorially consistent set:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Condition</th><th scope="col">Exact message</th></tr></thead><tbody><tr><td>Valid snippet</td><td>Ready to copy.</td></tr><tr><td>Empty source</td><td>Enter the source you want to emphasize.</td></tr><tr><td>Invalid formatting pair</td><td>The formatting markers cannot surround this passage. Check for an unclosed string or comment. If the passage ends with a line comment, add a newline.</td></tr><tr><td>Successful copy</td><td>Snippet copied.</td></tr><tr><td>Clipboard unavailable</td><td>Automatic copying is unavailable. The snippet is selected; press Ctrl+C or Cmd+C to copy it.</td></tr><tr><td>Reduced motion active</td><td>Your system&#x27;s reduced-motion preference prevents preview animation.</td></tr></tbody></table></div>
+<p>The reduced-motion message is separate from snippet validation.</p>
+<p>Reserve enough space for normal status text so that it does not cause the entire builder to jump vertically after a successful copy. Longer validation errors must be allowed to expand naturally.</p>
+<p>The Copy snippet button must be disabled when the generated snippet is invalid.</p>
+<h2><strong>H00.7. Builder implementation requirements</strong></h2>
+<p>Preserve the existing identifiers used by <code>initBuilder()</code>:</p>
+<pre>builder-form
+preset
+syntax-mode
+passage
+scale
+cycle
+bold
+italic
+use-ink
+ink
+live-code
+generated
+copy-generated
+builder-status</pre>
+<p>Refactor the existing <code>customPassage</code> behavior carefully.</p>
+<p>When the user changes an effect from a gallery card, preserve any passage they have manually entered. If no passage has been edited, load the selected effect&#x27;s default example.</p>
+<p>When Reset is selected, restore the initial control values and passage-edit tracking state.</p>
+<p>Opening <code>guide.html?effect=bug</code> must initialize the builder with the corresponding effect.</p>
+<p>Unknown effect parameters must fall back to Marker.</p>
+<h1><strong>I00. Replacement content: Formatting syntax</strong></h1>
+<p>This section should be written as a language reference, not as a series of paragraphs containing long comma-separated enumerations.</p>
+<p>H2:</p>
+<p>Formatting syntax</p>
+<p>Opening paragraph:</p>
+<p>Source Folio recognizes a restricted set of formatting tags embedded in source comments. These tags describe how a passage should appear without becoming part of the clean source displayed and copied by the reader.</p>
+<h2><strong>I00.1. Basic formatting</strong></h2>
+<p>H3:</p>
+<p>Formatting a passage</p>
+<p>Content:</p>
+<p>Place an opening formatting tag before the source you want to emphasize and a matching closing tag after it. Each tag must occupy its own comment.</p>
+<p>Use this exact example:</p>
+<pre>if (/*&lt;b&gt;*/is_valid(value)/*&lt;/b&gt;*/) {
+    process(value);
+}</pre>
+<p>Then show the actual rendered result and the clean source:</p>
+<pre>if (is_valid(value)) {
+    process(value);
+}</pre>
+<p>Supporting explanation:</p>
+<p>Only the enclosed expression receives bold formatting. The surrounding source remains unchanged.</p>
+<p>Do not use a text paragraph to simulate the result. Render the formatted expression using the actual parser and renderer.</p>
+<h2><strong>I00.2. Comment syntax</strong></h2>
+<p>H3:</p>
+<p>Supported comment forms</p>
+<p>Use two example blocks.</p>
+<p>C-style block comments:</p>
+<pre>/*&lt;span class=&quot;marker&quot;&gt;*/value/*&lt;/span&gt;*/</pre>
+<p>HTML comments:</p>
+<pre>&lt;!--&lt;span class=&quot;marker&quot;&gt;--&gt;value&lt;!--&lt;/span&gt;--&gt;</pre>
+<p>Supporting content:</p>
+<p>Choose a comment form appropriate for the published file. Formatting tags must be contained in their own recognized comments. Ordinary comments remain part of the source.</p>
+<p>Hash-style comments, such as those used by Python and shell scripts, do not support author-formatting tags.</p>
+<p>Do not imply that Source Folio&#x27;s formatting comment syntax works natively in every programming language.</p>
+<h2><strong>I00.3. Supported tags</strong></h2>
+<p>Use the following table as the canonical tag reference.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Tag</th><th scope="col">Accepted attributes</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>b</code></td><td><code>style</code></td><td>Bold text</td></tr><tr><td><code>strong</code></td><td><code>style</code></td><td>Bold text</td></tr><tr><td><code>i</code></td><td><code>style</code></td><td>Italic text</td></tr><tr><td><code>em</code></td><td><code>style</code></td><td>Italic text</td></tr><tr><td><code>u</code></td><td><code>style</code></td><td>Underlined text</td></tr><tr><td><code>s</code></td><td><code>style</code></td><td>Struck-through text</td></tr><tr><td><code>mark</code></td><td><code>style</code></td><td>Highlighted background</td></tr><tr><td><code>font</code></td><td><code>color</code>, <code>size</code>, <code>style</code></td><td>Custom text color and size</td></tr><tr><td><code>span</code></td><td><code>class</code>, <code>style</code></td><td>Named effects and custom styling</td></tr></tbody></table></div>
+<p>Following the table:</p>
+<p>All attributes are optional. Attribute values must be quoted. Closing tags do not accept attributes.</p>
+<h3><strong>Examples</strong></h3>
+<p>Bold:</p>
+<pre>/*&lt;b&gt;*/important_value/*&lt;/b&gt;*/</pre>
+<p>Italic:</p>
+<pre>/*&lt;i&gt;*/estimated_value/*&lt;/i&gt;*/</pre>
+<p>Underline:</p>
+<pre>/*&lt;u&gt;*/initialize()/*&lt;/u&gt;*/</pre>
+<p>Highlight:</p>
+<pre>/*&lt;mark&gt;*/return result;/*&lt;/mark&gt;*/</pre>
+<p>Custom color:</p>
+<pre>/*&lt;font color=&quot;#a4d3c6&quot;&gt;*/value/*&lt;/font&gt;*/</pre>
+<p>Named effect:</p>
+<pre>/*&lt;span class=&quot;warning&quot;&gt;*/index/*&lt;/span&gt;*/</pre>
+<p>Each example should be presented as a compact row with its name, published source and actual formatted result.</p>
+<p>Avoid giving each elementary formatting example a large full-width card.</p>
+<h2><strong>I00.4. Combining formatting</strong></h2>
+<p>H3:</p>
+<p>Combining effects and styles</p>
+<p>Content:</p>
+<p>Multiple supported effect classes can be assigned to a single span. Separate their class names with spaces.</p>
+<pre>/*&lt;span class=&quot;large underline&quot;&gt;*/result/*&lt;/span&gt;*/</pre>
+<p>You can also nest formatting tags when different parts of an expression require different visual treatments.</p>
+<pre>/*&lt;b&gt;*/process(/*&lt;mark&gt;*/input/*&lt;/mark&gt;*/)/*&lt;/b&gt;*/</pre>
+<p>Open and close nested tags in the correct order. The most recently opened tag must be closed first.</p>
+<p>Valid nesting:</p>
+<pre>/*&lt;b&gt;*//*&lt;i&gt;*/value/*&lt;/i&gt;*//*&lt;/b&gt;*/</pre>
+<p>Incorrect nesting:</p>
+<pre>/*&lt;b&gt;*//*&lt;i&gt;*/value/*&lt;/b&gt;*//*&lt;/i&gt;*/</pre>
+<p>Incorrectly nested or unmatched markers are not guaranteed to form the intended formatting range. Unrecognized comments remain visible as source.</p>
+<p>This wording deliberately avoids implying that every malformed surrounding structure causes the parser to reject all otherwise recognizable inner pairs. The existing parser does not implement transactional validation of an entire document.</p>
+<h2><strong>I00.5. Multiline formatting</strong></h2>
+<p>H3:</p>
+<p>Formatting multiple lines</p>
+<p>A formatting range may extend across multiple source lines.</p>
+<pre>/*&lt;span class=&quot;marker&quot;&gt;*/prepare(input);
+validate(input);
+process(input);/*&lt;/span&gt;*/</pre>
+<p>Source Folio preserves the enclosed source text and its line breaks. A multiline range is rendered through the reader&#x27;s line-based source layout.</p>
+<p>Use multiline emphasis sparingly. A short, precise range is usually easier to understand than a heavily formatted block.</p>
+<p>Do not imply that multiline formatting creates a separate annotation container or region.</p>
+<h2><strong>I00.6. Supported style properties</strong></h2>
+<p>H3:</p>
+<p>Custom styles</p>
+<p>The <code>style</code> attribute accepts a restricted set of CSS properties. Arbitrary CSS declarations are not supported.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Property</th><th scope="col">Accepted values</th></tr></thead><tbody><tr><td><code>color</code></td><td>Supported named, hexadecimal, RGB/RGBA or HSL/HSLA colors</td></tr><tr><td><code>background-color</code></td><td>Same supported color formats</td></tr><tr><td><code>font-size</code></td><td><code>0.1em</code> through <code>2em</code>, or <code>small</code>, <code>medium</code>, <code>large</code>, <code>larger</code></td></tr><tr><td><code>font-weight</code></td><td><code>normal</code>, <code>bold</code>, or <code>100</code> through <code>900</code> in increments of 100</td></tr><tr><td><code>font-style</code></td><td><code>normal</code>, <code>italic</code></td></tr><tr><td><code>text-decoration-line</code></td><td><code>underline</code>, <code>overline</code>, <code>line-through</code></td></tr><tr><td><code>text-decoration-color</code></td><td>Supported color values</td></tr><tr><td><code>text-decoration-style</code></td><td><code>solid</code>, <code>double</code>, <code>dotted</code>, <code>dashed</code>, <code>wavy</code></td></tr><tr><td><code>--fx-cycle</code></td><td><code>0.5s</code>, <code>1s</code>, <code>2s</code>, <code>4s</code>, <code>6s</code>, <code>8s</code></td></tr></tbody></table></div>
+<p>Use this example:</p>
+<pre>/*&lt;span style=&quot;color: #e4b572; font-weight: bold&quot;&gt;*/limit/*&lt;/span&gt;*/</pre>
+<p>And this example for animation timing:</p>
+<pre>/*&lt;span class=&quot;pulse&quot; style=&quot;--fx-cycle: 8s&quot;&gt;*/result/*&lt;/span&gt;*/</pre>
+<p>Supporting content:</p>
+<p>Separate multiple style declarations with semicolons. Unsupported properties or values prevent that formatting marker from being recognized.</p>
+<p>Prefer moderate font sizes and restrained colors. Very small text is accepted for compatibility but is generally unsuitable for readable source.</p>
+<h2><strong>I00.7. Font-size reference</strong></h2>
+<p>Replace the existing font-size paragraph with two compact tables.</p>
+<h3><strong>Numeric font sizes</strong></h3>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col"><code>font size</code></th><th scope="col">Relative size</th></tr></thead><tbody><tr><td><code>1</code></td><td>0.75em</td></tr><tr><td><code>2</code></td><td>0.85em</td></tr><tr><td><code>3</code></td><td>1em</td></tr><tr><td><code>4</code></td><td>1.2em</td></tr><tr><td><code>5</code></td><td>1.4em</td></tr><tr><td><code>6</code></td><td>1.7em</td></tr><tr><td><code>7</code></td><td>2em</td></tr></tbody></table></div>
+<h3><strong>Named font sizes</strong></h3>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col"><code>font size</code></th><th scope="col">Relative size</th></tr></thead><tbody><tr><td><code>small</code></td><td>0.85em</td></tr><tr><td><code>medium</code></td><td>1em</td></tr><tr><td><code>large</code></td><td>1.25em</td></tr></tbody></table></div>
+<p>Place these tables side by side where space permits.</p>
+<p>Follow them with:</p>
+<p>The Large type effect also uses 1.25em. Enlarged source may increase the height of the affected editor row.</p>
+<p>Distinguish these explicit <code>font</code> attribute mappings from CSS named-size values accepted through the <code>style</code> attribute.</p>
+<h2><strong>I00.8. Invalid formatting and source integrity</strong></h2>
+<p>H3:</p>
+<p>When a marker is not recognized</p>
+<p>Content:</p>
+<p>Source Folio recognizes only supported tags, attributes, effect classes and style values. Unrecognized marker comments remain part of the visible source.</p>
+<p>Formatting is parsed when a published file is loaded. Typing or pasting marker-like text into an already open editor does not turn it into a formatting instruction.</p>
+<p>Source text is rendered as text, not interpreted as executable HTML.</p>
+<p>The guide must not suggest that Source Folio supports arbitrary HTML, JavaScript embedded in annotations, external stylesheets or unrestricted CSS.</p>
+<h1><strong>J00. Effect library redesign</strong></h1>
+<p>The effect library is currently the longest and most visually repetitive part of the guide.</p>
+<p>Its fundamental problem is that every effect uses almost the same visual presentation and many demonstrate the same meaningless expression. A visitor must read dozens of descriptions before developing any understanding of when an effect would actually be useful.</p>
+<p>The redesigned library must function as a practical reference.</p>
+<h2><strong>J00.1. Section introduction</strong></h2>
+<p>H2:</p>
+<p>Effect library</p>
+<p>Opening paragraph:</p>
+<p>Explore 32 source-formatting effects, from simple highlighting and underlining to review symbols, pointers and optional animation. Each effect can be applied to a specific passage without changing the source that readers copy.</p>
+<p>Supporting paragraph:</p>
+<p>Review symbols, diff styles and breakpoints communicate the author&#x27;s intent. They are not generated by a debugger, profiler, diff engine or code-analysis tool.</p>
+<p>This distinction should be stated once prominently, rather than awkwardly repeated in every review-effect description.</p>
+<h2><strong>J00.2. Library controls</strong></h2>
+<p>The control area must use these labels:</p>
+<pre>Search effects
+Motion
+Animate guide previews
+Surprise me</pre>
+<p>Search placeholder:</p>
+<pre>Search by name, purpose, or class...</pre>
+<p>Motion selector:</p>
+<pre>All effects
+Static effects
+Animated effects</pre>
+<p>Display the result count directly beneath or beside the controls:</p>
+<pre>32 effects</pre>
+<p>When filters are active:</p>
+<pre>7 of 32 effects</pre>
+<p>When no effects match:</p>
+<pre>No matching effects.
+Try a different search or motion filter.</pre>
+<p>Include a <code>Clear filters</code> action in the empty state.</p>
+<p><code>Surprise me</code> should remain a secondary library action. Remove it from the primary guide navigation.</p>
+<p>The motion selector filters effects by their animation capability, not whether preview animation is currently enabled.</p>
+<h2><strong>J00.3. Category navigation</strong></h2>
+<p>Use the existing category names and fragment identifiers.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Category</th><th scope="col">Number of effects</th></tr></thead><tbody><tr><td>Practical</td><td>8</td></tr><tr><td>Expressive</td><td>5</td></tr><tr><td>Code review</td><td>7</td></tr><tr><td>Pointers</td><td>3</td></tr><tr><td>Print and retail</td><td>3</td></tr><tr><td>Signs and early web</td><td>2</td></tr><tr><td>Playful</td><td>3</td></tr><tr><td>Materials and light</td><td>1</td></tr></tbody></table></div>
+<p>Render these as compact text links with a visible active or hover treatment.</p>
+<p>Do not style them as large colored pills or create a second primary navigation system.</p>
+<h2><strong>J00.4. Effect card anatomy</strong></h2>
+<p>Every card must follow the same internal layout.</p>
+<h2><strong>Warning</strong></h2>
+<p>Static</p>
+<p>Mark an expression that requires additional verification.</p>
+<p>Preview</p>
+<p>Effect class</p>
+<p><code>warning</code></p>
+<p>Show syntax</p>
+<p>Customize</p>
+<p>Copy snippet</p>
+<p>The card&#x27;s reading order must be:</p>
+<p>Title, motion classification, description, source preview, effect class, optional expanded syntax, actions.</p>
+<p>The preview must not appear before the card title. A visitor should know what they are looking at before attempting to interpret the effect.</p>
+<p>Motion classification is small secondary text reading <code>Static</code> or <code>Animated</code>. It is not a colored badge.</p>
+<p>Source snippets should be available through a native disclosure element labeled <code>Show syntax</code>, collapsed by default. This significantly reduces the visual clutter caused by 32 continuously visible comment-wrapped source strings.</p>
+<p>Copy snippet must remain available without expanding the disclosure.</p>
+<h2><strong>J00.5. Gallery layout</strong></h2>
+<pre>.gallery-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.effect-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--guide-border);
+    border-radius: var(--guide-radius);
+    background: var(--guide-surface);
+}
+
+.effect-preview {
+    min-height: 120px;
+    padding: 24px 20px;
+    background: var(--guide-code-bg);
+    overflow: auto;
+    font: 20px/1.6 var(--mono);
+}</pre>
+<p>Use two columns only when each card can occupy at least approximately 360px.</p>
+<p>Otherwise use one column.</p>
+<p>Never use three or four columns merely to fit more effects on the screen. The source previews are the central content, not decorative thumbnails.</p>
+<p>Cards within a grid row must have aligned preview surfaces and action areas. Use grid or flex layout rather than truncating descriptions or enforcing a fixed overall card height.</p>
+<p>A preview must preserve the appearance of code. Decorative effects must not obscure adjacent characters.</p>
+<p>For previews involving large type, circles, bulbs, pointers or other extended geometry, provide sufficient reserved space rather than shrinking the code.</p>
+<h2><strong>J00.6. Source snippet rendering</strong></h2>
+<p>The existing implementation creates gallery previews by directly decorating an isolated text node:</p>
+<pre>const spec = {
+    name: &#x27;span&#x27;,
+    classes: [key],
+    style: []
+};
+
+const live = decorate(spec);
+live.textContent = example;</pre>
+<p>This is adequate for a basic isolated demonstration but does not demonstrate how an effect interacts with real syntax highlighting.</p>
+<p>The redesigned guide should generate a source snippet using <code>buildSnippet()</code>, parse it through <code>parseSource()</code>, and render it through <code>renderBuffer()</code>.</p>
+<p>Conceptually:</p>
+<pre>const snippet = buildSnippet(
+    effect.key,
+    effect.example,
+    &#x27;c&#x27;,
+    []
+);
+
+const parsed = parseSource(snippet, &#x27;preview.c&#x27;);
+
+renderBuffer(
+    preview,
+    parsed.text,
+    parsed.ranges,
+    &#x27;preview.c&#x27;
+);</pre>
+<p>Use an appropriate filename for each example where language-specific syntax matters.</p>
+<p>The preview, generated snippet and copied snippet must all represent the same underlying source.</p>
+<p>Disable decorative line numbers specifically in gallery previews if they add unnecessary clutter. Do not modify line-number behavior in the reader.</p>
+<h1><strong>K00. Complete replacement effect-library content</strong></h1>
+<p>The following descriptions and examples are the required editorial content for all 32 effects.</p>
+<p>The agent must not invent replacement descriptions, reuse <code>notify(value)</code> everywhere, or omit effects.</p>
+<p>The underlying class identifiers remain unchanged.</p>
+<p>For every example below, generate the authoring syntax using the established rule:</p>
+<pre>buildSnippet(effectKey, example, &#x27;c&#x27;, [])</pre>
+<p>For example, the Marker card must generate and copy:</p>
+<pre>/*&lt;span class=&quot;marker&quot;&gt;*/validate(input)/*&lt;/span&gt;*/</pre>
+<p>The other cards follow the same exact mechanism.</p>
+<h2><strong>K00.1. Practical</strong></h2>
+<p>Category introduction:</p>
+<p>Everyday formatting for technical explanations, important values, code comparisons and places that deserve closer inspection.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Marker</td><td><code>marker</code></td><td><code>validate(input)</code></td><td>Highlight a key expression with a muted background while preserving the readability of the source.</td></tr><tr><td>Underline</td><td><code>underline</code></td><td><code>parseResponse(data)</code></td><td>Draw attention to a function, identifier or operation without changing its background.</td></tr><tr><td>Warning</td><td><code>warning</code></td><td><code>items[index]</code></td><td>Mark an expression that requires additional verification, such as an unchecked index or an uncertain assumption.</td></tr><tr><td>Strikeout</td><td><code>strike</code></td><td><code>legacyHandler()</code></td><td>Identify obsolete or superseded source while keeping the original text visible and readable.</td></tr><tr><td>Large type</td><td><code>large</code></td><td><code>MAX_RETRIES</code></td><td>Enlarge an important identifier or expression to establish a stronger visual hierarchy.</td></tr><tr><td>Diff addition</td><td><code>added</code></td><td><code>cache.set(key, value)</code></td><td>Identify an addition in an author-prepared code comparison using a green background and side rule.</td></tr><tr><td>Diff removal</td><td><code>removed</code></td><td><code>cache.clear()</code></td><td>Identify source being removed or replaced using a red treatment and strike-through.</td></tr><tr><td>Breakpoint</td><td><code>breakpoint</code></td><td><code>process(request)</code></td><td>Mark a point where the reader should pause and examine the program&#x27;s behavior.</td></tr></tbody></table></div>
+<p>All eight effects are static.</p>
+<p>The Breakpoint card must include this supplementary note:</p>
+<p>Visual annotation only; does not set a debugger breakpoint.</p>
+<p>The two diff cards must include:</p>
+<p>Author-applied comparison marker; does not calculate a diff.</p>
+<h2><strong>K00.2. Expressive</strong></h2>
+<p>Category introduction:</p>
+<p>More pronounced visual emphasis for important expressions, demonstrations and guided explanations. Animated effects remain still until preview animation is enabled.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Motion</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Spotlight</td><td><code>spotlight</code></td><td>Static</td><td><code>result.total</code></td><td>Place a soft area of illumination behind the central expression of an explanation.</td></tr><tr><td>Scanner</td><td><code>scan</code></td><td>Animated</td><td><code>buffer.length</code></td><td>Sweep a restrained band of light over source to draw attention to an inspection or validation step.</td></tr><tr><td>Pulse</td><td><code>pulse</code></td><td>Animated</td><td><code>state.ready</code></td><td>Use a slow, subtle halo to emphasize an important state or condition without moving the source text.</td></tr><tr><td>Pen stroke</td><td><code>draw</code></td><td>Animated</td><td><code>normalize(input)</code></td><td>Emphasize an operation with a hand-drawn underline that gradually extends beneath the source.</td></tr><tr><td>Marching ants</td><td><code>march</code></td><td>Animated</td><td><code>selectedRange</code></td><td>Mark a selected expression with moving dashed boundaries along its top and bottom edges.</td></tr></tbody></table></div>
+<p>The Pulse preview must retain its existing restrained six-second default cycle.</p>
+<p>Do not redesign Pulse into a flashing background or enlarging text animation.</p>
+<p>The Scanner must retain sufficient source-text contrast throughout its animation.</p>
+<h2><strong>K00.3. Code review</strong></h2>
+<p>Category introduction:</p>
+<p>Visual review annotations for communicating suspected problems, confirmed defects, maintenance concerns and possible improvements.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Motion</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Code smell</td><td><code>smell</code></td><td>Animated</td><td><code>mutateGlobalState()</code></td><td>Flag a design or implementation pattern that deserves discussion, without asserting that it is necessarily incorrect.</td></tr><tr><td>Poo code</td><td><code>poop</code></td><td>Static</td><td><code>retryWithSleep()</code></td><td>Informally identify a particularly awkward workaround or implementation that should be reconsidered.</td></tr><tr><td>Confirmed bug</td><td><code>bug</code></td><td>Static</td><td><code>items[count]</code></td><td>Identify a passage associated with a reproduced defect or a known incorrect result.</td></tr><tr><td>Slow path</td><td><code>slow</code></td><td>Static</td><td><code>rows.find(match)</code></td><td>Identify an operation that may be expensive or that deserves performance measurement.</td></tr><tr><td>Technical debt</td><td><code>debt</code></td><td>Static</td><td><code>legacyFallback()</code></td><td>Mark an intentional shortcut, compatibility workaround or maintenance obligation to revisit later.</td></tr><tr><td>Unreachable path</td><td><code>dead</code></td><td>Static</td><td><code>return unreachable;</code></td><td>Identify source that the author believes cannot be reached during execution, while preserving the text&#x27;s readability.</td></tr><tr><td>Refactor idea</td><td><code>idea</code></td><td>Static</td><td><code>extractParser()</code></td><td>Draw attention to an expression or operation that suggests a possible structural improvement.</td></tr></tbody></table></div>
+<p>Do not represent review annotations as automatically detected findings.</p>
+<p>The existing Poo code effect is intentionally informal. Preserve it, but do not allow its visual personality to influence the design of the surrounding documentation.</p>
+<p>The Unreachable path effect must retain its readable source and skull symbol. It must not dim the source into near-invisibility.</p>
+<h2><strong>K00.4. Pointers</strong></h2>
+<p>Category introduction:</p>
+<p>Direct attention to an exact location in the source, such as an entry point, a significant operand or a value that should be inspected.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Motion</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Printer&#x27;s hand</td><td><code>manicule</code></td><td>Static</td><td><code>parseArea(input)</code></td><td>Use a traditional pointing-hand symbol to identify an important entry point or expression.</td></tr><tr><td>Bouncing arrow</td><td><code>big-arrow</code></td><td>Animated</td><td><code>request.timeout</code></td><td>Point toward a specific operand with a large arrow that moves gently without displacing the source text.</td></tr><tr><td>Viewfinder</td><td><code>viewfinder</code></td><td>Animated</td><td><code>response.status</code></td><td>Surround a value with a softly fading inspection frame that keeps the expression continuously readable.</td></tr></tbody></table></div>
+<p>The Bouncing arrow must retain the approved subtle motion rather than bounce the entire source fragment.</p>
+<p>The Viewfinder must fade its frame, not the source text.</p>
+<h2><strong>K00.5. Print and retail</strong></h2>
+<p>Category introduction:</p>
+<p>Formatting inspired by printed annotations, coupons and editorial ribbons, adapted to short passages of source code.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Pencil circle</td><td><code>pencil-circle</code></td><td><code>timeoutMs</code></td><td>Circle a specific value with an irregular red outline, resembling a handwritten review mark.</td></tr><tr><td>Coupon edge</td><td><code>coupon</code></td><td><code>slice(start, end)</code></td><td>Surround a reusable expression with a perforated-looking border that visually separates it from surrounding source.</td></tr><tr><td>Ribbon</td><td><code>ribbon</code></td><td><code>DEFAULT_LIMIT</code></td><td>Give an important constant or short identifier the appearance of a folded editorial ribbon.</td></tr></tbody></table></div>
+<p>All three effects are static.</p>
+<p>The Pencil circle must preserve sufficient padding and line height. Its outline must not cross through the source glyphs or adjacent source lines.</p>
+<h2><strong>K00.6. Signs and early web</strong></h2>
+<p>Category introduction:</p>
+<p>Decorative effects inspired by illuminated signs and early interactive interfaces. These are best reserved for short, deliberately emphasized passages.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Marquee bulbs</td><td><code>bulbs</code></td><td><code>return winner;</code></td><td>Surround a significant result with padded rows of warm lights that fade in staggered groups.</td></tr><tr><td>Radar beacon</td><td><code>radar</code></td><td><code>emit(signal)</code></td><td>Mark the origin of an event or signal with a small beacon and expanding rings.</td></tr></tbody></table></div>
+<p>Both effects are animated.</p>
+<p>Marquee bulbs must remain in their padded upper and lower rails. The animation must not interfere with the source baseline.</p>
+<h2><strong>K00.7. Playful</strong></h2>
+<p>Category introduction:</p>
+<p>Informal visual treatments for demonstrations, tutorials and source examples where a more expressive presentation is appropriate.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Confetti</td><td><code>confetti</code></td><td><code>return success;</code></td><td>Celebrate a successful branch, completed operation or deliberately emphasized result with small animated particles.</td></tr><tr><td>Satellite</td><td><code>orbit</code></td><td><code>currentState</code></td><td>Draw attention to a short expression with a small light that travels around its boundary.</td></tr><tr><td>Sparkle</td><td><code>sparkle</code></td><td><code>optimizedResult</code></td><td>Add a subtle decorative glint to a result or expression that deserves a moment of attention.</td></tr></tbody></table></div>
+<p>All three effects are animated.</p>
+<h2><strong>K00.8. Materials and light</strong></h2>
+<p>Category introduction:</p>
+<p>Material-inspired visual emphasis for passages associated with urgency, heat or intensive activity.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Effect</th><th scope="col">Class</th><th scope="col">Source example</th><th scope="col">Exact description</th></tr></thead><tbody><tr><td>Fire</td><td><code>fire</code></td><td><code>rebuildIndex()</code></td><td>Emphasize a hot path, expensive operation or urgent issue with a warm animated edge beneath the source.</td></tr></tbody></table></div>
+<p>Fire is animated.</p>
+<h2><strong>K00.9. Choosing an effect</strong></h2>
+<p>At the end of the library, add a short editorial section.</p>
+<p>H3:</p>
+<p>Choosing an effect</p>
+<p>Content:</p>
+<p>Start with the simplest effect that communicates your intention. Marker and Underline are appropriate for most technical explanations. Warning and the review symbols introduce more specific meanings.</p>
+<p>Use pointers when the exact location matters. Reserve decorative effects for passages that genuinely benefit from stronger visual emphasis.</p>
+<p>Avoid applying multiple highly expressive effects to the same passage. Formatting should help the reader understand the code, not compete with it.</p>
+<p>Animated effects are optional. A useful annotation should remain understandable when motion is disabled.</p>
+<p>This content establishes a coherent authoring philosophy that the current guide lacks.</p>
+<h1><strong>L00. Replacement content: Syntax profiles</strong></h1>
+<p>H2:</p>
+<p>Syntax profiles</p>
+<p>Opening paragraph:</p>
+<p>Syntax profiles control the appearance of language tokens independently of author formatting. Choose a built-in profile or define your own colors, typography and comment markers using JSON.</p>
+<h2><strong>L00.1. Built-in profiles</strong></h2>
+<p>Replace the existing introductory paragraph about all three profiles with a side-by-side visual comparison.</p>
+<p><strong>Minimal Typography</strong></p>
+<p>Default. Typography distinguishes code structure while color is reserved for comments and special symbols.</p>
+<p><strong>Original color</strong></p>
+<p>Adds restrained colors to language keywords and built-in types.</p>
+<p><strong>Monochrome</strong></p>
+<p>Neutral language tokens with olive comments and amber comment markers retained.</p>
+<p>Use this exact source for all three previews:</p>
+<pre>// TODO: validate the input
+int count = 12;
+if (count &gt; 0) {
+    printf(&quot;Count: %d\n&quot;, count);
+}</pre>
+<p>The preview rendering must use the actual syntax scanner. Scope the profile presentation to each demonstration so that it does not alter the appearance of the entire guide or the active reader profile.</p>
+<h3><strong>Minimal Typography</strong></h3>
+<p>The default profile emphasizes code structure through typography. Keywords and recognized built-in types are bold, strings are italic, ordinary source is neutral, comments are olive green, and important comment markers are amber. Escape sequences, recognized format placeholders and macro symbols receive a restrained accent.</p>
+<h3><strong>Original color</strong></h3>
+<p>Introduces additional color for recognized keywords and built-in types while preserving the reader&#x27;s typography and comment treatments.</p>
+<h3><strong>Monochrome</strong></h3>
+<p>Removes the additional language-token and special-symbol colors. Comments and important comment markers retain their distinct colors.</p>
+<h3><strong>Custom</strong></h3>
+<p>Allows you to define the appearance of supported syntax categories using a validated JSON configuration.</p>
+<h2><strong>L00.2. Creating a custom profile</strong></h2>
+<p>H3:</p>
+<p>Creating a custom profile</p>
+<p>Content:</p>
+<p>Open Reader settings and select Customize syntax. Enter a JSON configuration, then select Apply profile.</p>
+<p>The new configuration replaces the previous custom overrides. Categories that are not specified use the baseline appearance.</p>
+<p>Provide a complete, copyable example.</p>
+<pre>{
+    &quot;name&quot;: &quot;My source reader&quot;,
+    &quot;syntax&quot;: {
+        &quot;default&quot;: {
+            &quot;color&quot;: &quot;#D8D8D8&quot;
+        },
+        &quot;keyword&quot;: {
+            &quot;fontWeight&quot;: &quot;bold&quot;
+        },
+        &quot;builtinType&quot;: {
+            &quot;fontWeight&quot;: &quot;bold&quot;
+        },
+        &quot;comment&quot;: {
+            &quot;color&quot;: &quot;#91A653&quot;
+        },
+        &quot;string&quot;: {
+            &quot;fontStyle&quot;: &quot;italic&quot;
+        },
+        &quot;commentMarker&quot;: {
+            &quot;color&quot;: &quot;#F1CE79&quot;,
+            &quot;fontWeight&quot;: &quot;bold&quot;,
+            &quot;tokens&quot;: [
+                &quot;TODO&quot;,
+                &quot;FIXME&quot;,
+                &quot;XXX&quot;,
+                &quot;NOTE&quot;,
+                &quot;!TODO&quot;,
+                &quot;TODO:&quot;
+            ],
+            &quot;caseSensitive&quot;: true
+        }
+    }
+}</pre>
+<p>The JSON block must have a visible <code>Copy JSON</code> action.</p>
+<p>Supporting content:</p>
+<p>The <code>name</code> property is optional descriptive metadata. The normalized saved configuration contains the syntax rules rather than the profile name.</p>
+<p>Flat category objects are also accepted for compatibility.</p>
+<p>Flat configuration example:</p>
+<pre>{
+    &quot;keyword&quot;: {
+        &quot;color&quot;: &quot;#D9ADCF&quot;,
+        &quot;fontWeight&quot;: &quot;bold&quot;
+    },
+    &quot;string&quot;: {
+        &quot;fontStyle&quot;: &quot;italic&quot;
+    }
+}</pre>
+<p>Select Reset profile to discard the custom configuration and return to Minimal Typography.</p>
+<h2><strong>L00.3. Supported syntax categories</strong></h2>
+<p>H3:</p>
+<p>Syntax categories</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Category</th><th scope="col">Applies to</th></tr></thead><tbody><tr><td><code>default</code></td><td>Ordinary source text and base source background</td></tr><tr><td><code>keyword</code></td><td>Recognized language keywords</td></tr><tr><td><code>builtinType</code></td><td>Recognized built-in type names</td></tr><tr><td><code>comment</code></td><td>Recognized source comments</td></tr><tr><td><code>string</code></td><td>Recognized string and related literal tokens</td></tr><tr><td><code>escapeSequence</code></td><td>Escape sequences in interpreted strings</td></tr><tr><td><code>formatSpecifier</code></td><td>Placeholders in recognized formatting-call arguments</td></tr><tr><td><code>macro</code></td><td>Recognized macro or directive prefixes</td></tr><tr><td><code>commentMarker</code></td><td>Configured literal terms inside comments</td></tr></tbody></table></div>
+<h2><strong>L00.4. Supported profile properties</strong></h2>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">JSON property</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>color</code></td><td>Foreground text color</td></tr><tr><td><code>backgroundColor</code></td><td>Background color</td></tr><tr><td><code>fontWeight</code></td><td>Normal, bold or supported numeric weight</td></tr><tr><td><code>fontStyle</code></td><td>Normal or italic text</td></tr><tr><td><code>textDecorationLine</code></td><td>Underline, overline or line-through</td></tr><tr><td><code>textDecorationColor</code></td><td>Decoration color</td></tr><tr><td><code>textDecorationStyle</code></td><td>Solid, double, dotted, dashed or wavy decoration</td></tr></tbody></table></div>
+<p>Supporting content:</p>
+<p>Profile properties accept the corresponding supported author-style values or <code>inherit</code>. Profile property names use camelCase rather than CSS kebab-case.</p>
+<p>Font size is not part of the profile schema. Use author formatting to enlarge a specific passage.</p>
+<p>Author formatting is applied separately from syntax highlighting and may intentionally override the underlying source appearance.</p>
+<p>Custom profiles affect the reader, not the guide&#x27;s effect previews.</p>
+<h2><strong>L00.5. Custom comment markers</strong></h2>
+<p>H3:</p>
+<p>Custom comment markers</p>
+<p>Content:</p>
+<p>Important terms inside comments can receive a distinct visual treatment. By default, Source Folio recognizes TODO, FIXME and XXX.</p>
+<p>Show the following example with actual comment-marker styling:</p>
+<pre>// TODO: validate the input
+// FIXME: handle empty responses
+// XXX: investigate this behavior</pre>
+<p>Add a <code>tokens</code> array to the <code>commentMarker</code> category to define your own literal terms.</p>
+<pre>{
+    &quot;commentMarker&quot;: {
+        &quot;color&quot;: &quot;#F1CE79&quot;,
+        &quot;fontWeight&quot;: &quot;bold&quot;,
+        &quot;tokens&quot;: [&quot;TODO&quot;, &quot;FIXME&quot;, &quot;NOTE&quot;, &quot;REVIEW&quot;],
+        &quot;caseSensitive&quot;: false
+    }
+}</pre>
+<p>Then show:</p>
+<pre>// TODO: validate the input
+// note: this behavior is intentional
+// REVIEW: check the error handling</pre>
+<p>Supporting content:</p>
+<p>A custom list may contain between 1 and 40 terms. Each term must be nonempty, no longer than 40 characters, and must not contain whitespace, control characters or angle brackets.</p>
+<p>Terms are matched literally. Regular-expression syntax is not interpreted.</p>
+<p>Matching is case-sensitive by default. Setting <code>caseSensitive</code> to <code>false</code> also recognizes lowercase and mixed-case forms.</p>
+<h2><strong>L00.6. Comment marker boundaries</strong></h2>
+<p>Replace the current dense description of punctuation and matching with a reference table.</p>
+<p>With the default <code>TODO</code> marker:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Source text</th><th scope="col">Result</th></tr></thead><tbody><tr><td><code>// TODO</code></td><td>TODO is emphasized</td></tr><tr><td><code>// TODO:</code></td><td>TODO is emphasized; the colon is unchanged</td></tr><tr><td><code>// !TODO</code></td><td>TODO is emphasized; the exclamation mark is unchanged</td></tr><tr><td><code>// TODO!</code></td><td>TODO is emphasized; the exclamation mark is unchanged</td></tr><tr><td><code>// TODO_item</code></td><td>No match</td></tr><tr><td><code>// XTODO</code></td><td>No match</td></tr><tr><td><code>const TODO = 1;</code></td><td>No comment-marker match</td></tr><tr><td><code>&quot;TODO&quot;</code></td><td>No comment-marker match</td></tr></tbody></table></div>
+<p>Supporting content:</p>
+<p>Configured terms can include punctuation. For example, defining <code>TODO:</code> as a term allows the colon to receive the same formatting as the word.</p>
+<p>When multiple configured terms overlap, the longest matching term takes priority.</p>
+<h2><strong>L00.7. Syntax recognition</strong></h2>
+<p>H3:</p>
+<p>How syntax recognition works</p>
+<p>Content:</p>
+<p>Source Folio uses a lightweight scanner adapted from Microlight. It recognizes common language constructs and applies conservative syntax highlighting without requiring a full language grammar.</p>
+<p>Ordinary identifiers, numbers and operators generally remain neutral. Keywords and built-in types are recognized using a shared vocabulary.</p>
+<p>Use a table for extension-dependent behavior.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">File type</th><th scope="col">Additional recognition</th></tr></thead><tbody><tr><td>Python, shell, Ruby, YAML, TOML and conf files</td><td>Hash-style comments</td></tr><tr><td>JavaScript and TypeScript variants</td><td>Regular-expression heuristics</td></tr><tr><td>Go</td><td>Raw backtick strings</td></tr><tr><td>Recognized C and C++ source/header extensions</td><td>Contextual format placeholders</td></tr><tr><td>Go</td><td>Contextual <code>fmt</code> format placeholders</td></tr></tbody></table></div>
+<h3><strong>Format placeholders</strong></h3>
+<p>Format placeholders receive special styling only in recognized formatting-call argument positions.</p>
+<pre>printf(&quot;Value: %d\n&quot;, value);</pre>
+<p>Contrast with:</p>
+<pre>const char *pattern = &quot;%d&quot;;</pre>
+<p>The first example contains a recognized formatting argument. The second is an ordinary string and does not receive contextual format-placeholder highlighting.</p>
+<p>Use the following reference:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">C function</th><th scope="col">Format argument</th></tr></thead><tbody><tr><td><code>printf</code>, <code>vprintf</code></td><td>1</td></tr><tr><td><code>fprintf</code>, <code>vfprintf</code></td><td>2</td></tr><tr><td><code>sprintf</code>, <code>vsprintf</code></td><td>2</td></tr><tr><td><code>snprintf</code>, <code>vsnprintf</code></td><td>3</td></tr></tbody></table></div>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Go function</th><th scope="col">Format argument</th></tr></thead><tbody><tr><td><code>fmt.Printf</code></td><td>1</td></tr><tr><td><code>fmt.Sprintf</code></td><td>1</td></tr><tr><td><code>fmt.Errorf</code></td><td>1</td></tr><tr><td><code>fmt.Fprintf</code></td><td>2</td></tr></tbody></table></div>
+<p>Supporting content:</p>
+<p>Escape sequences are emphasized in interpreted strings. Raw Go backtick strings do not receive escape-sequence highlighting.</p>
+<p>Macro directive prefixes, such as <code>#define</code>, are recognized outside comments and strings.</p>
+<p>Adjacent literal format strings are supported in recognized formatting-call positions. Custom wrappers, imported aliases, macro-generated format strings and complete template-interpolation analysis are outside the scanner&#x27;s contract.</p>
+<h2><strong>L00.8. Readability and accessibility</strong></h2>
+<p>H3:</p>
+<p>Readability and accessibility</p>
+<p>Content:</p>
+<p>When a custom profile is applied, Source Folio checks resolved source colors and reports categories whose text contrast falls below 4.5:1.</p>
+<p>A contrast warning does not discard the profile. It identifies a potential readability problem so that you can adjust the configuration.</p>
+<p>Prefer adequate contrast, moderate font sizes and visual distinctions that do not depend entirely on color.</p>
+<p>Reader and guide animation can be disabled independently. System reduced-motion preferences take precedence. Forced-color mode removes decorative text shadows and uses system colors for supported source treatments.</p>
+<p>Conclude with ordinary text links to the existing W3C contrast, motion and keyboard-focus references.</p>
+<p>Do not describe the application as WCAG-certified. The existing contrast checker is a focused source-readability feature, not a comprehensive accessibility audit.</p>
+<h1><strong>M00. Replacement content: Publishing and sharing</strong></h1>
+<p>H2:</p>
+<p>Publishing and sharing</p>
+<p>Opening paragraph:</p>
+<p>Source Folio is a static web application. Publish the application alongside your source files, register those files in the manifest, and share links directly to the reader.</p>
+<h2><strong>M00.1. Directory structure</strong></h2>
+<p>H3:</p>
+<p>Application files</p>
+<p>Content:</p>
+<p>Keep the application files, bundled fonts, published source files and license notices together.</p>
+<pre>source-folio/
+    index.html
+    guide.html
+    app.js
+    style.css
+    manifest.txt
+    MICROLIGHT-LICENSE.txt
+    fonts/
+        LICENSE.txt
+        mono.woff
+        mono-Bold.woff
+        mono-Oblique.woff
+        mono-BoldOblique.woff
+    shared/
+        signals.js
+        compare.c
+        ...</pre>
+<p>No build step or external runtime dependency is required. The directory can be served by an ordinary static HTTP server or published through GitHub Pages.</p>
+<h2><strong>M00.2. Running locally</strong></h2>
+<p>H3:</p>
+<p>Running the application locally</p>
+<p>Content:</p>
+<p>Serve the application directory over HTTP. Opening <code>index.html</code> directly through a <code>file://</code> URL may prevent the browser from loading the manifest and published source files.</p>
+<p>Provide this practical example:</p>
+<pre>python3 -m http.server 3000</pre>
+<p>Run this command from the application directory if Python 3 is installed. Then open:</p>
+<pre>http://localhost:3000/</pre>
+<p>For the guide, open:</p>
+<pre>http://localhost:3000/guide.html</pre>
+<p>The localhost URLs belong in the local-development instructions only. All application navigation links must remain relative.</p>
+<h2><strong>M00.3. Registering a source file</strong></h2>
+<p>H3:</p>
+<p>Registering a source file</p>
+<p>Content:</p>
+<p>Place a UTF-8 source file inside the <code>shared/</code> directory. Add a corresponding entry to <code>manifest.txt</code> containing a unique publication ID and the filename.</p>
+<p>Example:</p>
+<pre>signals signals.js
+compare compare.c</pre>
+<p>Each entry consists of an ID, whitespace and a filename. An optional publication date may follow the filename, separated by a tab.</p>
+<pre>signals signals.js    2026-12-04
+compare compare.c    2026-12-04</pre>
+<p>Display a short supporting annotation:</p>
+<p>A literal tab separates the filename from its optional date.</p>
+<p>Then provide:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Manifest field</th><th scope="col">Requirement</th></tr></thead><tbody><tr><td>ID</td><td>Unique, nonempty identifier without whitespace</td></tr><tr><td>Filename</td><td>Relative path within <code>shared/</code></td></tr><tr><td>Publication date</td><td>Optional valid date in <code>YYYY-MM-DD</code> format</td></tr><tr><td>Empty lines</td><td>Ignored</td></tr><tr><td>Comment lines</td><td>Lines beginning with <code>#</code>, after optional leading whitespace, are ignored</td></tr></tbody></table></div>
+<p>Supporting content:</p>
+<p>Filenames may contain spaces, URL-special characters and subdirectories. Backslashes, control characters, empty path segments, <code>.</code> and <code>..</code> are not permitted.</p>
+<p>Dated files appear newest first. Undated files appear after dated entries.</p>
+<h2><strong>M00.4. Sharing links</strong></h2>
+<p>H3:</p>
+<p>Linking directly to source</p>
+<p>Content:</p>
+<p>The reader accepts URL parameters that select a published source file, an initial source line or a syntax profile.</p>
+<p>Use a reference table rather than a paragraph containing every parameter.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Parameter</th><th scope="col">Meaning</th><th scope="col">Example</th></tr></thead><tbody><tr><td><code>id</code></td><td>Published file ID; preferred selection method</td><td><code>?id=signals</code></td></tr><tr><td><code>file</code></td><td>Exact manifest filename</td><td><code>?file=signals.js</code></td></tr><tr><td><code>line</code></td><td>One-based initial line</td><td><code>?id=signals&amp;line=12</code></td></tr><tr><td><code>profile</code></td><td>Initial syntax profile</td><td><code>?id=signals&amp;profile=monochrome</code></td></tr></tbody></table></div>
+<p>Supported profile values:</p>
+<pre>minimal
+original
+monochrome
+custom</pre>
+<p>Supporting content:</p>
+<p>When both <code>id</code> and <code>file</code> are present, the ID takes precedence. Line numbers outside the available source range are clamped to the valid range.</p>
+<p>An invalid file selection produces an error while leaving the file picker available.</p>
+<p>Selecting the custom profile through a URL uses the receiving browser&#x27;s saved custom configuration. It does not transmit the sender&#x27;s theme.</p>
+<p>Add a direct-link example:</p>
+<pre>./?id=signals&amp;line=12</pre>
+<p>Then:</p>
+<p>The Copy file link action generates a link using the current published file ID and preserves an existing line parameter. It intentionally excludes local edits and personal display settings.</p>
+<h2><strong>M00.5. Linking to effects</strong></h2>
+<p>H3:</p>
+<p>Linking to a formatting effect</p>
+<p>Content:</p>
+<p>Open the guide with an effect parameter to preselect that effect in the snippet builder.</p>
+<p>Examples:</p>
+<pre>./guide.html?effect=marker
+./guide.html?effect=bug
+./guide.html?effect=pencil-circle</pre>
+<p>Unknown effect names fall back to the default Marker effect.</p>
+<p>Individual effect cards can also be linked through their fragment identifiers.</p>
+<pre>./guide.html#effect-marker
+./guide.html#effect-pencil-circle</pre>
+<p>These fragment links are a new requirement of the guide redesign, not an existing reader capability.</p>
+<h2><strong>M00.6. Compatibility and stored preferences</strong></h2>
+<p>Place this content inside a native disclosure labeled:</p>
+<p>Compatibility and browser storage</p>
+<p>It should be collapsed by default because it concerns implementation and migration history rather than ordinary usage.</p>
+<p>Exact content:</p>
+<p>Reader preferences are stored in the browser using the versioned <code>source-folio-reader</code> localStorage entry.</p>
+<p>Valid settings from the previous <code>source-folio-view</code> entry are migrated. Existing syntax profiles and the old clean-source preference are preserved where applicable. Obsolete presentation layers are discarded, and migrated animation settings begin disabled.</p>
+<p>Invalid or corrupted stored configurations fall back to safe defaults.</p>
+<p>Explicit profile and view URL parameters override the initial reader appearance. Subsequent reader-setting changes are stored in the current browser.</p>
+<p>For backward compatibility, <code>view=clean</code> disables author formatting. Other legacy view values open the same reader with formatting enabled.</p>
+<p>This information must remain available but must not dominate the primary publishing instructions.</p>
+<h1><strong>N00. Replacement content: Keyboard shortcuts</strong></h1>
+<p>H2:</p>
+<p>Keyboard shortcuts</p>
+<p>Opening paragraph:</p>
+<p>The reader supports keyboard navigation, direct editing and standard clipboard operations.</p>
+<p>Use proper <code>&lt;kbd&gt;</code> elements for individual keyboard keys. Do not render every shortcut as an ordinary inline code string.</p>
+<h2><strong>N00.1. Navigation</strong></h2>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Action</th><th scope="col">Shortcut</th></tr></thead><tbody><tr><td>Open file picker</td><td><code>Ctrl/Cmd + K</code></td></tr><tr><td>Navigate picker results</td><td><code>↑</code> / <code>↓</code></td></tr><tr><td>Select first or last result</td><td><code>Home</code> / <code>End</code></td></tr><tr><td>Open selected result</td><td><code>Enter</code></td></tr><tr><td>Close file picker</td><td><code>Esc</code></td></tr><tr><td>Close Reader settings and restore focus</td><td><code>Esc</code></td></tr><tr><td>Move focus from editor to file picker control</td><td><code>Esc</code></td></tr></tbody></table></div>
+<h2><strong>N00.2. Editing</strong></h2>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Action</th><th scope="col">Shortcut</th></tr></thead><tbody><tr><td>Select entire source buffer</td><td><code>Ctrl/Cmd + A</code></td></tr><tr><td>Insert a tab</td><td><code>Tab</code></td></tr><tr><td>Indent selected lines</td><td><code>Tab</code></td></tr><tr><td>Outdent selected lines</td><td><code>Shift + Tab</code></td></tr><tr><td>Insert a new line with continued indentation</td><td><code>Enter</code></td></tr><tr><td>Undo</td><td><code>Ctrl/Cmd + Z</code></td></tr><tr><td>Redo</td><td><code>Ctrl/Cmd + Shift + Z</code> or <code>Ctrl/Cmd + Y</code></td></tr><tr><td>Copy selection</td><td><code>Ctrl/Cmd + C</code></td></tr><tr><td>Cut selection</td><td><code>Ctrl/Cmd + X</code></td></tr><tr><td>Paste plain text</td><td><code>Ctrl/Cmd + V</code></td></tr></tbody></table></div>
+<p>Supporting content:</p>
+<p>Editing history retains up to 200 snapshots. Clipboard operations use plain text, and pasted CRLF or CR line endings are normalized to LF.</p>
+<h2><strong>N00.3. Editing and formatting ranges</strong></h2>
+<p>H3:</p>
+<p>Editing formatted source</p>
+<p>Content:</p>
+<p>Author-formatting ranges move with the source as you edit. A replacement wholly inside an existing formatting range inherits that range&#x27;s formatting. Deleted ranges disappear.</p>
+<p>Typing or pasting a formatting marker does not activate it in the current editor. Markers are recognized when a published source file is loaded.</p>
+<p>Input-method composition is reconciled after completion. Dropping content into the editor is not supported.</p>
+<h2><strong>N00.4. Clipboard fallback</strong></h2>
+<p>H3:</p>
+<p>When automatic copying is unavailable</p>
+<p>Content:</p>
+<p>Source Folio first attempts to copy using the browser&#x27;s Clipboard API, then tries a compatibility fallback.</p>
+<p>If automatic copying is unavailable, the reader or builder selects the relevant source for manual copying, or displays the generated link.</p>
+<p>This content is sufficient. Do not describe temporary textarea implementation details in the ordinary user-facing guide.</p>
+<h1><strong>O00. Footer and product boundaries</strong></h1>
+<p>The current guide repeatedly discusses removed features and historical architecture. These descriptions interrupt the documentation and make the application appear unfinished.</p>
+<p>Consolidate relevant limitations into a brief final section.</p>
+<p>Use the heading:</p>
+<p>About Source Folio</p>
+<p>Exact content:</p>
+<p>Source Folio is a source-code presentation and reading tool. Its formatting system is designed for author-controlled visual emphasis rather than execution, code analysis or structured annotations.</p>
+<p>The application does not provide compilation, debugging, performance profiling, automatic diff generation, source synchronization or arbitrary HTML rendering.</p>
+<p>Published source remains available through Raw source. Temporary reader edits do not modify published files.</p>
+<p>Then provide a restrained footer:</p>
+<pre>Source Folio
+Open reader · Example sources · Third-party licenses</pre>
+<p>The <code>Example sources</code> link should point to <code>./shared/README.txt</code>.</p>
+<p>Provide links to:</p>
+<pre>./MICROLIGHT-LICENSE.txt
+./fonts/LICENSE.txt</pre>
+<p>Use this attribution:</p>
+<p>Syntax recognition is adapted from Microlight, distributed under the MIT license. Bundled font licensing information is included with the application.</p>
+<p>Do not include a large paragraph enumerating every removed feature from previous specifications.</p>
+<p>Do not use terminology such as retained effects, former layers, deleted diagrams, removed tours or migrated objects in the primary guide. Such language belongs in implementation history, except where a concise compatibility explanation remains necessary.</p>
+<h1><strong>P00. Technical implementation requirements</strong></h1>
+<p>This section is intended to prevent the implementing agent from performing a superficial CSS refresh while preserving the underlying structural problems.</p>
+<h2><strong>P00.1. HTML architecture</strong></h2>
+<p>The guide must use semantic HTML with a predictable hierarchy.</p>
+<p>The following is the intended document skeleton:</p>
+<pre>&lt;body class=&quot;guide&quot; data-motion=&quot;off&quot;&gt;
+    &lt;a class=&quot;skip-link&quot; href=&quot;#guide-main&quot;&gt;
+        Skip to guide content
+    &lt;/a&gt;
+
+    &lt;header class=&quot;guide-header&quot;&gt;
+        &lt;!-- Product identity and reader link --&gt;
+    &lt;/header&gt;
+
+    &lt;div class=&quot;guide-layout&quot;&gt;
+        &lt;aside class=&quot;guide-sidebar&quot;&gt;
+            &lt;nav aria-label=&quot;Guide navigation&quot;&gt;
+                &lt;!-- Grouped navigation --&gt;
+            &lt;/nav&gt;
+        &lt;/aside&gt;
+
+        &lt;main id=&quot;guide-main&quot; class=&quot;guide-main&quot;&gt;
+            &lt;section id=&quot;introduction&quot;&gt;
+                &lt;!-- Introduction and example --&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;reader&quot;&gt;
+                &lt;!-- Reader documentation --&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;builder&quot;&gt;
+                &lt;!-- Interactive builder --&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;syntax&quot;&gt;
+                &lt;!-- Formatting reference --&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;effects&quot;&gt;
+                &lt;!-- Library introduction --&gt;
+                &lt;!-- Search and filtering --&gt;
+
+                &lt;div id=&quot;gallery&quot;&gt;
+                    &lt;!-- Dynamically rendered categories --&gt;
+                &lt;/div&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;profiles&quot;&gt;
+                &lt;!-- Syntax profiles --&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;sharing&quot;&gt;
+                &lt;!-- Publishing reference --&gt;
+            &lt;/section&gt;
+
+            &lt;section id=&quot;keyboard&quot;&gt;
+                &lt;!-- Keyboard reference --&gt;
+            &lt;/section&gt;
+
+            &lt;footer class=&quot;guide-footer&quot;&gt;
+                &lt;!-- Product boundaries and licenses --&gt;
+            &lt;/footer&gt;
+        &lt;/main&gt;
+    &lt;/div&gt;
+&lt;/body&gt;</pre>
+<p>This is a structural blueprint. The actual implementation must incorporate all content specified above rather than leaving these explanatory comments as placeholders.</p>
+<p>There must be exactly one H1.</p>
+<p>The primary sections use H2 headings.</p>
+<p>Subsections and effect categories use H3 headings.</p>
+<p>Individual effect cards use H4 headings.</p>
+<p>Do not skip heading levels.</p>
+<h2><strong>P00.2. CSS organization</strong></h2>
+<p>Reorganize guide styling into identifiable sections:</p>
+<pre>/* Guide design tokens */
+
+/* Guide header and navigation */
+
+/* Document typography */
+
+/* Content layout and spacing */
+
+/* Reference tables */
+
+/* Source examples */
+
+/* Snippet builder */
+
+/* Effect library */
+
+/* Profile previews */
+
+/* Keyboard reference */
+
+/* Responsive guide layout */
+
+/* Guide accessibility */</pre>
+<p>All guide-specific rules must be appropriately scoped.</p>
+<p>Incorrect:</p>
+<pre>h2 {
+    font-size: 30px;
+}</pre>
+<p>Correct:</p>
+<pre>.guide-main h2 {
+    font-size: 30px;
+}</pre>
+<p>Incorrect:</p>
+<pre>.settings label {
+    font-size: 15px;
+}</pre>
+<p>Preferred:</p>
+<pre>.guide-builder .builder-label {
+    font-size: 15px;
+}</pre>
+<p>Do not change the global <code>--code-size</code> variable as part of this work.</p>
+<p>Do not introduce a large sequence of increasingly specific overrides to repair problems created by earlier overrides.</p>
+<p>Replace the obsolete guide rules instead.</p>
+<h2><strong>P00.3. Effect metadata</strong></h2>
+<p>The current effect metadata consists principally of arrays containing an effect key, title and description, with source examples stored separately.</p>
+<p>This encourages editorial inconsistency and duplicated lookup logic.</p>
+<p>Consolidate effect presentation metadata into a predictable structure while preserving the existing parser&#x27;s effect-key vocabulary.</p>
+<p>For example:</p>
+<pre>{
+    key: &#x27;warning&#x27;,
+    title: &#x27;Warning&#x27;,
+    description:
+        &#x27;Mark an expression that requires additional verification, &#x27; +
+        &#x27;such as an unchecked index or an uncertain assumption.&#x27;,
+    example: &#x27;items[index]&#x27;,
+    language: &#x27;c&#x27;,
+    keywords: [
+        &#x27;warning&#x27;,
+        &#x27;validation&#x27;,
+        &#x27;bounds&#x27;,
+        &#x27;review&#x27;,
+        &#x27;caution&#x27;
+    ]
+}</pre>
+<p>The canonical animation classification must remain consistent with the existing <code>animatedEffects</code> set.</p>
+<p>Do not duplicate animation capability in separate datasets that may eventually disagree.</p>
+<p>Search must include:</p>
+<pre>Effect title
+Effect class
+Category name
+Description
+Source example
+Search keywords</pre>
+<p>For example, searching <code>performance</code> should find Slow path, and searching <code>highlight</code> should find relevant practical emphasis effects.</p>
+<p>Search queries should continue to support case-insensitive multiword matching.</p>
+<h2><strong>P00.4. Rendering source safely</strong></h2>
+<p>Continue to use <code>textContent</code>, DOM element construction and the existing restricted parser.</p>
+<p>Do not insert generated snippets into <code>innerHTML</code>.</p>
+<p>Do not interpret user-entered builder text as markup.</p>
+<p>Do not use browser HTML parsing as a substitute for the existing formatting grammar.</p>
+<p>Every new guide preview must be derived from actual source and the existing rendering pipeline.</p>
+<p>For profile comparisons, provide scoped presentation styles without introducing a second syntax-tokenization implementation.</p>
+<h2><strong>P00.5. Clipboard consistency</strong></h2>
+<p>Use the existing <code>copyPlain()</code> helper for new copy actions.</p>
+<p>All source blocks that provide a copy action must copy their underlying exact source, not the visually wrapped representation.</p>
+<p>On successful copy, briefly change the action label to <code>Copied</code>.</p>
+<p>On failure, select the relevant source where practical and provide a clear status message.</p>
+<p>The existing gallery copy-error implementation changes the button text to <code>Select snippet to copy</code> but does not actually select the snippet. Correct this behavior during the guide refactor.</p>
+<p>If the source disclosure is collapsed, open it before selecting its contents.</p>
+<h2><strong>P00.6. Fragment navigation</strong></h2>
+<p>Apply a scroll offset that accounts for the sticky header.</p>
+<pre>.guide-main section[id],
+.guide-main article[id],
+.guide-main [data-anchor] {
+    scroll-margin-top: 84px;
+}</pre>
+<p>A direct link to an individual effect card must work after the JavaScript-generated gallery has been rendered.</p>
+<p>If necessary, resolve the initial fragment after gallery initialization.</p>
+<p>If an active search or motion filter hides the requested effect or category, ensure navigation can reveal that destination rather than scrolling to an invisible element.</p>
+<p>The guide must not lose its fragment navigation because JavaScript-generated content is added after the initial document load.</p>
+<h2><strong>P00.7. Source example components</strong></h2>
+<p>Create a consistent reusable source-example presentation structure.</p>
+<p>A source example should consist of an optional header, a source surface and an optional explanation.</p>
+<p>The header may contain a language label, a descriptive label such as <code>Published source</code>, and a copy action.</p>
+<p>The source surface must preserve indentation, characters and line breaks.</p>
+<p>The explanation belongs outside the source surface.</p>
+<p>Do not use inline code styling on entire multiline source blocks.</p>
+<p>Do not use <code>overflow-wrap: anywhere</code> for arbitrary source text unless the source is explicitly being soft-wrapped and the copy operation remains unaffected.</p>
+<h1><strong>Q00. Responsive behavior</strong></h1>
+<p>The guide must not simply shrink the desktop composition until the text becomes difficult to read.</p>
+<p>The layout needs deliberate transitions.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Available width</th><th scope="col">Required composition</th></tr></thead><tbody><tr><td>1440px and above</td><td>Persistent sidebar, spacious main document, two-column gallery, two-column builder</td></tr><tr><td>1280px</td><td>Persistent sidebar, two-column gallery, builder based on available component width</td></tr><tr><td>1024px</td><td>Narrower sidebar, reduced outer padding, gallery and builder based on component width</td></tr><tr><td>Below 960px</td><td>Collapsible navigation, full-width document</td></tr><tr><td>Below approximately 800px of content width</td><td>Single-column effect gallery</td></tr><tr><td>Below approximately 840px of builder width</td><td>Stacked builder</td></tr><tr><td>390px</td><td>Mobile document with 20px outer padding</td></tr><tr><td>320px</td><td>Compact mobile document with 16px outer padding</td></tr></tbody></table></div>
+<p>These breakpoints must be evaluated against the component&#x27;s available width where appropriate. A 1280px viewport with a sidebar does not provide 1280px of space to the builder.</p>
+<p>Use container queries where practical, or derive equivalent viewport breakpoints.</p>
+<p>On mobile:</p>
+<pre>.guide-main {
+    padding-inline: 20px;
+}
+
+.guide-main h1 {
+    font-size: 34px;
+}
+
+.guide-main h2 {
+    font-size: 26px;
+}
+
+.guide-main h3 {
+    font-size: 21px;
+}</pre>
+<p>Body text should remain approximately 16px or 17px. Do not reduce it to 12px or 13px to fit content.</p>
+<h2><strong>Q00.1. Overflow</strong></h2>
+<p>The document itself must never require horizontal scrolling.</p>
+<p>Individual source blocks and technically dense tables may scroll horizontally within their own boundaries.</p>
+<p>Tables should retain sufficient cell padding and font size.</p>
+<p>Long code identifiers may require localized horizontal scrolling. Do not solve this by making source text extremely small or splitting identifiers into arbitrary pieces.</p>
+<h2><strong>Q00.2. Mobile builder</strong></h2>
+<p>The mobile builder must present configuration first, followed immediately by the preview and generated source.</p>
+<p>Do not place the generated source below unrelated explanatory paragraphs.</p>
+<p>The Copy snippet button must remain easy to locate and operate using touch.</p>
+<h2><strong>Q00.3. Mobile gallery</strong></h2>
+<p>Each effect occupies the full available content width.</p>
+<p>Preserve preview typography and internal whitespace.</p>
+<p>If an expression does not fit, permit horizontal scrolling inside the preview. Do not reduce the entire gallery&#x27;s font size.</p>
+<p>The title, description, class identifier and actions must remain visible without horizontal scrolling.</p>
+<h1><strong>R00. Accessibility and motion</strong></h1>
+<p>The redesign must preserve existing accessibility behavior and improve the usability of the guide itself.</p>
+<h2><strong>R00.1. Text and visual contrast</strong></h2>
+<p>Normal documentation text must meet a minimum contrast target of 4.5:1 against its actual background.</p>
+<p>Interactive boundaries, focus indicators and meaningful non-text controls must remain visually recognizable.</p>
+<p>Do not rely on a barely visible dark-gray border to communicate that a field is interactive.</p>
+<p>Disabled controls may be muted, but their labels and explanatory text must remain readable.</p>
+<h2><strong>R00.2. Keyboard interaction</strong></h2>
+<p>All navigation items, buttons, inputs, native disclosures and copy actions must be keyboard accessible.</p>
+<p>Tab order must follow document order.</p>
+<p>The page must include a skip link that becomes visible when focused.</p>
+<p>The active sidebar entry must remain distinguishable from the keyboard-focused entry.</p>
+<p>Do not trap keyboard focus inside the sidebar, builder or gallery.</p>
+<h2><strong>R00.3. Reduced motion</strong></h2>
+<p>Preserve the existing <code>prefers-reduced-motion</code> handling.</p>
+<p>When reduced motion is active, all author-effect animations and transitions must remain disabled regardless of the guide&#x27;s animation checkbox.</p>
+<p>The surrounding documentation itself should have no decorative animations.</p>
+<p>Do not implement animated section entrances, parallax scrolling, continuous navigation transitions or smooth scrolling that ignores reduced-motion preferences.</p>
+<h2><strong>R00.4. Forced colors</strong></h2>
+<p>The new guide-specific palette must not undermine the existing forced-color support.</p>
+<p>Native controls must remain recognizable in forced-color mode.</p>
+<p>Active navigation state and keyboard focus must remain visible.</p>
+<p>Source text must not disappear because a preview depends on a background color that is overridden by system settings.</p>
+<h1><strong>S00. Acceptance criteria and agent verification</strong></h1>
+<p>The agent must not conclude that the implementation is complete merely because the page opens without JavaScript errors.</p>
+<p>This is a visual and editorial redesign. Verification must include both functional behavior and visual inspection.</p>
+<h2><strong>S00.1. Visual acceptance criteria</strong></h2>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">ID</th><th scope="col">Requirement</th></tr></thead><tbody><tr><td>V01</td><td>One consistent page title and recognizable documentation identity</td></tr><tr><td>V02</td><td>Persistent grouped desktop navigation</td></tr><tr><td>V03</td><td>Comfortable paragraph width and readable body typography</td></tr><tr><td>V04</td><td>No source examples displayed at 12px</td></tr><tr><td>V05</td><td>Consistent heading hierarchy and section spacing</td></tr><tr><td>V06</td><td>Clear visual distinction between prose, controls, previews and reference tables</td></tr><tr><td>V07</td><td>Builder controls aligned with readable labels and values</td></tr><tr><td>V08</td><td>Gallery cards consistently structured</td></tr><tr><td>V09</td><td>No effect descriptions truncated to force equal card heights</td></tr><tr><td>V10</td><td>No clipped pointers, circles, enlarged text or decorative preview geometry</td></tr><tr><td>V11</td><td>No whole-document horizontal overflow</td></tr><tr><td>V12</td><td>Legible mobile layout without shrinking desktop content</td></tr><tr><td>V13</td><td>No unrelated gradients, excessive shadows or decorative containers</td></tr><tr><td>V14</td><td>Visual consistency with the original reader&#x27;s dark appearance</td></tr><tr><td>V15</td><td>No obsolete feature-history language in introductory sections</td></tr></tbody></table></div>
+<h2><strong>S00.2. Functional acceptance criteria</strong></h2>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">ID</th><th scope="col">Requirement</th></tr></thead><tbody><tr><td>F01</td><td>All eight published manifest entries remain accessible</td></tr><tr><td>F02</td><td>All 32 existing effects remain supported</td></tr><tr><td>F03</td><td>Every effect has a functioning preview</td></tr><tr><td>F04</td><td>Every effect has a valid copyable authoring snippet</td></tr><tr><td>F05</td><td>Every effect can be selected in the builder</td></tr><tr><td>F06</td><td>User-entered builder passages survive gallery customization</td></tr><tr><td>F07</td><td>Builder validation rejects invalid formatting pairs</td></tr><tr><td>F08</td><td>C-style and HTML comment modes remain supported</td></tr><tr><td>F09</td><td>Effect search operates across the revised metadata</td></tr><tr><td>F10</td><td>Static and animated filters work correctly</td></tr><tr><td>F11</td><td>Surprise me selects only a currently visible effect</td></tr><tr><td>F12</td><td>Empty search state provides a clear recovery action</td></tr><tr><td>F13</td><td>Guide animation remains disabled by default</td></tr><tr><td>F14</td><td>Guide animation remains independent of reader animation</td></tr><tr><td>F15</td><td>System reduced motion takes precedence</td></tr><tr><td>F16</td><td>Existing guide fragment identifiers remain functional</td></tr><tr><td>F17</td><td>New individual effect fragment identifiers work on direct load</td></tr><tr><td>F18</td><td><code>?effect=</code> selects the corresponding builder effect</td></tr><tr><td>F19</td><td>Copy operations preserve exact source</td></tr><tr><td>F20</td><td>Custom syntax configuration and profile behavior remain unchanged</td></tr><tr><td>F21</td><td>Existing source integrity and raw-source tests pass</td></tr><tr><td>F22</td><td>No unexpected browser-console errors</td></tr></tbody></table></div>
+<h2><strong>S00.3. Required screenshot inspection</strong></h2>
+<p>The agent must capture and inspect browser-rendered screenshots at these viewport sizes:</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Viewport</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td>1920 × 1080</td><td>Wide desktop composition</td></tr><tr><td>1440 × 900</td><td>Typical desktop</td></tr><tr><td>1280 × 800</td><td>Smaller desktop</td></tr><tr><td>1024 × 768</td><td>Constrained desktop or tablet landscape</td></tr><tr><td>768 × 1024</td><td>Tablet portrait</td></tr><tr><td>390 × 844</td><td>Typical mobile</td></tr><tr><td>320 × 568</td><td>Small mobile</td></tr></tbody></table></div>
+<p>At a minimum, inspect the introduction, reader documentation, builder, syntax tables, every gallery category, profile comparison, publishing instructions and keyboard tables.</p>
+<p>Do not rely exclusively on a single full-page screenshot. Full-page images compress thousands of vertical pixels into a tiny display, which makes typography, clipping and alignment difficult to evaluate.</p>
+<p>Capture individual sections at their actual viewport scale.</p>
+<p>Also inspect screenshots with guide animation disabled and enabled, system reduced motion active, and browser zoom at 200%.</p>
+<h2><strong>S00.4. Regression testing</strong></h2>
+<p>Preserve the existing Playwright tests in:</p>
+<pre>tests/presentation.test.cjs
+tests/raw-source.test.cjs</pre>
+<p>Add coverage for the redesigned guide.</p>
+<p>Programmatically verify that:</p>
+<pre>document.documentElement.scrollWidth &lt;=
+    window.innerWidth + 1</pre>
+<p>at the required viewport widths.</p>
+<p>Verify that the gallery contains exactly 32 effect cards, each with its corresponding valid key.</p>
+<p>Verify that each generated default example parses successfully and produces the expected clean source.</p>
+<p>Test both clipboard success and clipboard failure behavior.</p>
+<p>Do not remove or weaken existing assertions merely to make the redesigned guide pass.</p>
+<h1><strong>T00. Mandatory implementation sequence</strong></h1>
+<p>The implementation agent must perform the work in this order.</p>
+<div class="guide-table" tabindex="0" role="region" aria-label="Reference table"><table><thead><tr><th scope="col">Stage</th><th scope="col">Work</th></tr></thead><tbody><tr><td>1</td><td>Preserve and verify the existing functional contract</td></tr><tr><td>2</td><td>Replace the document&#x27;s semantic HTML structure</td></tr><tr><td>3</td><td>Implement typography, navigation and layout</td></tr><tr><td>4</td><td>Incorporate the complete replacement editorial content</td></tr><tr><td>5</td><td>Redesign the snippet builder</td></tr><tr><td>6</td><td>Replace effect metadata, examples and gallery rendering</td></tr><tr><td>7</td><td>Implement actual source and profile demonstrations</td></tr><tr><td>8</td><td>Complete responsive and accessibility behavior</td></tr><tr><td>9</td><td>Run functional regression tests</td></tr><tr><td>10</td><td>Capture screenshots and inspect visual quality</td></tr><tr><td>11</td><td>Correct all discovered layout and readability problems</td></tr></tbody></table></div>
+<p>The agent must not start by adjusting a handful of existing font-size declarations.</p>
+<p>It must not retain the existing content verbatim and merely surround it with newly styled cards.</p>
+<p>It must not implement only the desktop version.</p>
+<p>It must not submit an intermediate state as the completed redesign.</p>
+<h1><strong>U00. Definition of completion</strong></h1>
+<p>The redesigned guide is complete when it functions as a coherent developer handbook rather than a vertically accumulated collection of features.</p>
+<p>A first-time visitor must be able to understand what Source Folio does, how author formatting works, what happens when code is copied, and how to create a formatting snippet without reading the complete specification.</p>
+<p>An experienced visitor must be able to locate any supported effect, tag, style property, syntax category, URL parameter or keyboard operation without searching through unrelated paragraphs.</p>
+<p>The guide&#x27;s visual identity must remain recognizably associated with Source Folio, but its presentation must be substantially more disciplined than the current implementation.</p>
+<p>The source itself must remain the dominant visual subject.</p>
+<h2><strong>Final assessment and design decisions</strong></h2>
+<p>The strongest direction for this project is not to make the guide more decorative. It is to make it <strong>more editorially disciplined</strong>.</p>
+<p>Source Folio already has 32 visual effects. Those effects provide more than enough expressive visual material. The surrounding documentation needs to be calm, consistent and highly readable so that the effects themselves receive the attention they deserve.</p>
+<p>The most important changes in this specification are the persistent documentation navigation, separate widths for prose and interactive content, larger typography, meaningful source examples, redesigned builder, consistent effect-card anatomy, and replacement of dense technical paragraphs with precise reference tables.</p>
+<p>I have deliberately selected a single-page documentation architecture, a 17px body-text baseline, a two-column maximum effect gallery, collapsible raw effect snippets and a restrained dark palette. These are proposed design decisions rather than requirements inherited from the existing project.</p>
+<p>I inspected the supplied source archive and existing test definitions, but did not modify the application or execute its browser regression suite. The visual schematics above describe the intended implementation; they are not screenshots of an implemented redesign. The supplied screenshot is also only 256px wide, so exact rendered spacing cannot reliably be measured from that image alone. The typography assessment is grounded primarily in the actual stylesheet.</p>
+<p>The implementing agent should treat the specified content, typography, structure and acceptance criteria as mandatory, not as loose inspiration.</p><h2>Supplied visual schematics</h2><figure><figcaption>Reference diagram 1</figcaption><img alt="Supplied guide redesign schematic 1" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(13%2C%2013%2C%2013)%22%20viewBox%3D%220%200%20720%20443%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%22718%22%20height%3D%22441%22%20rx%3D%228%22%20fill%3D%22%23181818%22%20stroke%3D%22%23444744%22%2F%3E%3Cpath%20d%3D%22M1%209Q1%201%209%201H711Q719%201%20719%209V43H1Z%22%20fill%3D%22%23202221%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2213%22%20width%3D%2218%22%20height%3D%2215%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%238ec5b5%22%2F%3E%3Cpath%20d%3D%22M20%2017L24%2021L20%2025M26%2025H30%22%20stroke%3D%22%238ec5b5%22%20fill%3D%22none%22%2F%3E%3Ctext%20x%3D%2243%22%20y%3D%2225%22%20font-size%3D%2211%22%20font-weight%3D%22600%22%20fill%3D%22%23efefef%22%3ESource%20Folio%3C%2Ftext%3E%3Ctext%20x%3D%22137%22%20y%3D%2225%22%20font-size%3D%2210%22%20fill%3D%22%23919b95%22%3E%2F%20%20Guide%3C%2Ftext%3E%3Ctext%20x%3D%22635%22%20y%3D%2225%22%20font-size%3D%2210%22%20fill%3D%22%23a7d5c6%22%3EOpen%20reader%20%E2%86%97%3C%2Ftext%3E%3Cpath%20d%3D%22M1%2043H719M169%2043V442%22%20stroke%3D%22%23373b38%22%2F%3E%3Cg%20font-size%3D%2210%22%20fill%3D%22%23a6ada8%22%3E%3Ctext%20x%3D%2217%22%20y%3D%2269%22%20font-size%3D%228%22%20font-weight%3D%22600%22%20letter-spacing%3D%221%22%20fill%3D%22%23929a94%22%3EGET%20STARTED%3C%2Ftext%3E%3Crect%20x%3D%229%22%20y%3D%2278%22%20width%3D%22151%22%20height%3D%2224%22%20rx%3D%224%22%20fill%3D%22%23293a32%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2278%22%20width%3D%222%22%20height%3D%2224%22%20fill%3D%22%238ec5b5%22%2F%3E%3Ctext%20x%3D%2218%22%20y%3D%2294%22%20fill%3D%22%23d5eee2%22%3EIntroduction%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22119%22%3EUsing%20the%20reader%3C%2Ftext%3E%3Ctext%20x%3D%2217%22%20y%3D%22153%22%20font-size%3D%228%22%20font-weight%3D%22600%22%20letter-spacing%3D%221%22%20fill%3D%22%23929a94%22%3EAUTHORING%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22176%22%3ESnippet%20builder%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22198%22%3EEffect%20library%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22220%22%3EFormatting%20syntax%3C%2Ftext%3E%3Ctext%20x%3D%2217%22%20y%3D%22255%22%20font-size%3D%228%22%20font-weight%3D%22600%22%20letter-spacing%3D%221%22%20fill%3D%22%23929a94%22%3EREFERENCE%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22278%22%3ESyntax%20profiles%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22300%22%3EPublishing%20and%20sharing%3C%2Ftext%3E%3Ctext%20x%3D%2218%22%20y%3D%22322%22%3EKeyboard%20shortcuts%3C%2Ftext%3E%3C%2Fg%3E%3Ctext%20x%3D%22196%22%20y%3D%2272%22%20font-size%3D%229%22%20fill%3D%22%239faba3%22%3EDOCUMENTATION%3C%2Ftext%3E%3Ctext%20x%3D%22196%22%20y%3D%22102%22%20font-size%3D%2227%22%20font-weight%3D%22600%22%20fill%3D%22%23f0f0ee%22%3ESource%20Folio%20guide%3C%2Ftext%3E%3Ctext%20x%3D%22196%22%20y%3D%22125%22%20font-size%3D%2211%22%20fill%3D%22%23c4cbc5%22%3ERead%2C%20annotate%20and%20share%20source%20code%20without%20changing%3C%2Ftext%3E%3Ctext%20x%3D%22196%22%20y%3D%22141%22%20font-size%3D%2211%22%20fill%3D%22%23c4cbc5%22%3Ethe%20code%20that%20readers%20copy.%3C%2Ftext%3E%3Crect%20x%3D%22196%22%20y%3D%22158%22%20width%3D%22111%22%20height%3D%2227%22%20rx%3D%224%22%20fill%3D%22%23a7d5c6%22%2F%3E%3Ctext%20x%3D%22208%22%20y%3D%22175%22%20font-size%3D%2210%22%20font-weight%3D%22600%22%20fill%3D%22%231a2921%22%3EBuild%20a%20snippet%3C%2Ftext%3E%3Crect%20x%3D%22315%22%20y%3D%22158%22%20width%3D%22110%22%20height%3D%2227%22%20rx%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%234a504b%22%2F%3E%3Ctext%20x%3D%22328%22%20y%3D%22175%22%20font-size%3D%2210%22%20fill%3D%22%23d2d8d3%22%3EBrowse%20effects%3C%2Ftext%3E%3Ctext%20x%3D%22196%22%20y%3D%22215%22%20font-size%3D%2213%22%20font-weight%3D%22600%22%20fill%3D%22%23eceeeb%22%3EHow%20formatting%20works%3C%2Ftext%3E%3Crect%20x%3D%22196%22%20y%3D%22229%22%20width%3D%22499%22%20height%3D%2257%22%20rx%3D%225%22%20fill%3D%22%23121513%22%20stroke%3D%22%233c423e%22%2F%3E%3Ctext%20x%3D%22208%22%20y%3D%22245%22%20font-size%3D%229%22%20fill%3D%22%23a0aaa3%22%3EPublished%20source%3C%2Ftext%3E%3Ctext%20x%3D%22208%22%20y%3D%22268%22%20font-family%3D%22monospace%22%20font-size%3D%2210%22%20fill%3D%22%239cae88%22%3E%2F*%26lt%3Bmark%26gt%3B*%2F%3Ctspan%20fill%3D%22%23e3e6df%22%3Evalidate(input)%3C%2Ftspan%3E%2F*%26lt%3B%2Fmark%26gt%3B*%2F%3C%2Ftext%3E%3Crect%20x%3D%22196%22%20y%3D%22295%22%20width%3D%22499%22%20height%3D%2257%22%20rx%3D%225%22%20fill%3D%22%23121513%22%20stroke%3D%22%233c423e%22%2F%3E%3Ctext%20x%3D%22208%22%20y%3D%22311%22%20font-size%3D%229%22%20fill%3D%22%23a0aaa3%22%3EReader%20appearance%3C%2Ftext%3E%3Crect%20x%3D%22208%22%20y%3D%22323%22%20width%3D%2299%22%20height%3D%2217%22%20rx%3D%222%22%20fill%3D%22%2342492d%22%2F%3E%3Ctext%20x%3D%22211%22%20y%3D%22335%22%20font-family%3D%22monospace%22%20font-size%3D%2210%22%20fill%3D%22%23e2e6db%22%3Evalidate(input)%3C%2Ftext%3E%3Cpath%20d%3D%22M196%20373H695%22%20stroke%3D%22%23373b38%22%2F%3E%3Ctext%20x%3D%22196%22%20y%3D%22402%22%20font-size%3D%2220%22%20font-weight%3D%22600%22%20fill%3D%22%23eceeeb%22%3EUsing%20the%20reader%3C%2Ftext%3E%3Ctext%20x%3D%22196%22%20y%3D%22423%22%20font-size%3D%2211%22%20fill%3D%22%23c4cbc5%22%3EOpen%20a%20published%20file%20and%20start%20reading%20or%20editing.%3C%2Ftext%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 2</figcaption><img alt="Supplied guide redesign schematic 2" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(13%2C%2013%2C%2013)%22%20viewBox%3D%220%200%20430%2053%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Ctext%20x%3D%225%22%20y%3D%2230%22%20font-family%3D%22monospace%22%20font-size%3D%2213%22%20fill%3D%22currentColor%22%3E%3Ctspan%20fill%3D%22%23A2AD70%22%3E%2F*%26lt%3Bmark%26gt%3B*%2F%3C%2Ftspan%3Evalidate(input)%3Ctspan%20fill%3D%22%23A2AD70%22%3E%2F*%26lt%3B%2Fmark%26gt%3B*%2F%3C%2Ftspan%3E%3C%2Ftext%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 3</figcaption><img alt="Supplied guide redesign schematic 3" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(237%2C%20237%2C%20237)%22%20viewBox%3D%220%200%20430%2053%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20x%3D%225%22%20y%3D%2213%22%20width%3D%22145%22%20height%3D%2225%22%20rx%3D%221%22%20fill%3D%22%23515731%22%2F%3E%3Ctext%20x%3D%228%22%20y%3D%2230%22%20font-family%3D%22monospace%22%20font-size%3D%2215%22%20fill%3D%22%23f3f2cd%22%3Evalidate(input)%3C%2Ftext%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 4</figcaption><img alt="Supplied guide redesign schematic 4" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(13%2C%2013%2C%2013)%22%20viewBox%3D%220%200%20700%20478%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%22698%22%20height%3D%22476%22%20rx%3D%227%22%20fill%3D%22%23202321%22%20stroke%3D%22%23454b46%22%2F%3E%3Cpath%20d%3D%22M322%201V477%22%20stroke%3D%22%23454b46%22%2F%3E%3Cg%20fill%3D%22%23e7ece8%22%20font-size%3D%2215%22%20font-weight%3D%22600%22%3E%3Ctext%20x%3D%2220%22%20y%3D%2231%22%3EConfigure%20formatting%3C%2Ftext%3E%3Ctext%20x%3D%22344%22%20y%3D%2231%22%3EResult%3C%2Ftext%3E%3C%2Fg%3E%3Cg%20font-size%3D%2211%22%20fill%3D%22%23b8c3bc%22%3E%3Ctext%20x%3D%2220%22%20y%3D%2259%22%3EEffect%3C%2Ftext%3E%3Ctext%20x%3D%2220%22%20y%3D%22122%22%3ESource%20to%20emphasize%3C%2Ftext%3E%3Ctext%20x%3D%2220%22%20y%3D%22238%22%3EComment%20syntax%3C%2Ftext%3E%3Ctext%20x%3D%2220%22%20y%3D%22329%22%3EText%20size%3C%2Ftext%3E%3Ctext%20x%3D%22168%22%20y%3D%22329%22%3EAnimation%20cycle%3C%2Ftext%3E%3Ctext%20x%3D%22344%22%20y%3D%2264%22%3EReader%20preview%3C%2Ftext%3E%3Ctext%20x%3D%22344%22%20y%3D%22204%22%3EGenerated%20source%3C%2Ftext%3E%3C%2Fg%3E%3Crect%20x%3D%2220%22%20y%3D%2267%22%20width%3D%22282%22%20height%3D%2235%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22130%22%20width%3D%22282%22%20height%3D%2290%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22246%22%20width%3D%22282%22%20height%3D%2235%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%22337%22%20width%3D%22135%22%20height%3D%2235%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Crect%20x%3D%22168%22%20y%3D%22337%22%20width%3D%22134%22%20height%3D%2235%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Crect%20x%3D%22344%22%20y%3D%2275%22%20width%3D%22335%22%20height%3D%22105%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Crect%20x%3D%22344%22%20y%3D%22215%22%20width%3D%22335%22%20height%3D%22133%22%20rx%3D%224%22%20fill%3D%22%23141615%22%20stroke%3D%22%23424b44%22%2F%3E%3Cg%20fill%3D%22%23e2e9e3%22%20font-size%3D%2212%22%3E%3Ctext%20x%3D%2231%22%20y%3D%2289%22%3EMarker%3C%2Ftext%3E%3Ctext%20x%3D%2231%22%20y%3D%22268%22%3EC-style%20comments%20%20%2F*%20*%2F%3C%2Ftext%3E%3Ctext%20x%3D%2231%22%20y%3D%22359%22%3EPreset%20size%3C%2Ftext%3E%3Ctext%20x%3D%22179%22%20y%3D%22359%22%20fill%3D%22%23939c96%22%3ENot%20animated%3C%2Ftext%3E%3C%2Fg%3E%3Cpath%20d%3D%22M284%2080l5%205%205-5M284%20259l5%205%205-5M136%20350l5%205%205-5%22%20stroke%3D%22%23b5c0b8%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%2F%3E%3Ctext%20x%3D%2231%22%20y%3D%22154%22%20font-family%3D%22monospace%22%20font-size%3D%2213%22%20fill%3D%22%23dce2dc%22%3Evalidate(input)%3C%2Ftext%3E%3Crect%20x%3D%2220%22%20y%3D%22296%22%20width%3D%22282%22%20height%3D%221%22%20fill%3D%22%23404640%22%2F%3E%3Ctext%20x%3D%2220%22%20y%3D%22316%22%20font-size%3D%2212%22%20font-weight%3D%22600%22%20fill%3D%22%23dfe5df%22%3EOptional%20styling%3C%2Ftext%3E%3Crect%20x%3D%2220%22%20y%3D%22388%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%2378847b%22%2F%3E%3Ctext%20x%3D%2241%22%20y%3D%22399%22%20font-size%3D%2211%22%20fill%3D%22%23c9d1ca%22%3EBold%3C%2Ftext%3E%3Crect%20x%3D%22108%22%20y%3D%22388%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%2378847b%22%2F%3E%3Ctext%20x%3D%22129%22%20y%3D%22399%22%20font-size%3D%2211%22%20fill%3D%22%23c9d1ca%22%3EItalic%3C%2Ftext%3E%3Crect%20x%3D%2220%22%20y%3D%22419%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%2378847b%22%2F%3E%3Ctext%20x%3D%2241%22%20y%3D%22430%22%20font-size%3D%2211%22%20fill%3D%22%23c9d1ca%22%3ECustom%20text%20color%3C%2Ftext%3E%3Crect%20x%3D%22261%22%20y%3D%22412%22%20width%3D%2241%22%20height%3D%2227%22%20rx%3D%223%22%20fill%3D%22%23a4d3c6%22%20stroke%3D%22%2369796d%22%2F%3E%3Crect%20x%3D%22371%22%20y%3D%22112%22%20width%3D%22150%22%20height%3D%2227%22%20rx%3D%222%22%20fill%3D%22%23515731%22%2F%3E%3Ctext%20x%3D%22376%22%20y%3D%22130%22%20font-family%3D%22monospace%22%20font-size%3D%2215%22%20fill%3D%22%23f3f2cd%22%3Evalidate(input)%3C%2Ftext%3E%3Cg%20font-family%3D%22monospace%22%20font-size%3D%2212%22%3E%3Ctext%20x%3D%22356%22%20y%3D%22240%22%20fill%3D%22%23a2ad70%22%3E%2F*%26lt%3Bspan%20class%3D%22marker%22%26gt%3B*%2F%3C%2Ftext%3E%3Ctext%20x%3D%22356%22%20y%3D%22261%22%20fill%3D%22%23e1e5e0%22%3Evalidate(input)%3C%2Ftext%3E%3Ctext%20x%3D%22356%22%20y%3D%22282%22%20fill%3D%22%23a2ad70%22%3E%2F*%26lt%3B%2Fspan%26gt%3B*%2F%3C%2Ftext%3E%3C%2Fg%3E%3Crect%20x%3D%22344%22%20y%3D%22365%22%20width%3D%22120%22%20height%3D%2234%22%20rx%3D%224%22%20fill%3D%22%23a4d3c6%22%2F%3E%3Ctext%20x%3D%22363%22%20y%3D%22386%22%20font-size%3D%2212%22%20font-weight%3D%22600%22%20fill%3D%22%2317241e%22%3ECopy%20snippet%3C%2Ftext%3E%3Crect%20x%3D%22475%22%20y%3D%22365%22%20width%3D%2266%22%20height%3D%2234%22%20rx%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%2358645b%22%2F%3E%3Ctext%20x%3D%22492%22%20y%3D%22386%22%20font-size%3D%2212%22%20fill%3D%22%23c9d1ca%22%3EReset%3C%2Ftext%3E%3Ctext%20x%3D%22344%22%20y%3D%22431%22%20font-size%3D%2211%22%20fill%3D%22%23a8b3aa%22%3EPaste%20the%20generated%20snippet%20into%20your%20source%20file.%3C%2Ftext%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 5</figcaption><img alt="Supplied guide redesign schematic 5" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(237%2C%20237%2C%20237)%22%20viewBox%3D%220%200%20360%2072%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Ctext%20x%3D%2210%22%20y%3D%2238%22%20font-family%3D%22monospace%22%20font-size%3D%2219%22%20fill%3D%22%23e0e2df%22%3Eitems%5Bindex%5D%3C%2Ftext%3E%3Cpath%20d%3D%22M10%2045q3%20-3%206%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200t6%200%22%20fill%3D%22none%22%20stroke%3D%22%23E4B572%22%20stroke-width%3D%221.7%22%2F%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 6</figcaption><img alt="Supplied guide redesign schematic 6" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(237%2C%20237%2C%20237)%22%20viewBox%3D%220%200%20460%20105%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20font-family%3D%22monospace%22%20font-size%3D%2214%22%20xmlSpace%3D%22preserve%22%3E%3Ctext%20x%3D%224%22%20y%3D%2217%22%3E%3Ctspan%20fill%3D%22%23e5c46e%22%20font-weight%3D%22bold%22%3E%2F%2F%20TODO%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23a2ad70%22%3E%3A%20validate%20the%20input%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2239%22%3E%3Ctspan%20fill%3D%22%23dddddd%22%20font-weight%3D%22bold%22%3Eint%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20count%20%3D%2012%3B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2261%22%3E%3Ctspan%20fill%3D%22%23dddddd%22%20font-weight%3D%22bold%22%3Eif%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20(count%20%26gt%3B%200)%20%7B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2283%22%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20%20%20%20printf(%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%20font-style%3D%22italic%22%3E%22Count%3A%20%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%2378b8aa%22%3E%25d%5Cn%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%20font-style%3D%22italic%22%3E%22%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%2C%20count)%3B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%22103%22%20fill%3D%22%23d9d9d9%22%3E%7D%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 7</figcaption><img alt="Supplied guide redesign schematic 7" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(237%2C%20237%2C%20237)%22%20viewBox%3D%220%200%20460%20105%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20font-family%3D%22monospace%22%20font-size%3D%2214%22%20xmlSpace%3D%22preserve%22%3E%3Ctext%20x%3D%224%22%20y%3D%2217%22%3E%3Ctspan%20fill%3D%22%23e5c46e%22%20font-weight%3D%22bold%22%3E%2F%2F%20TODO%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23a2ad70%22%3E%3A%20validate%20the%20input%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2239%22%3E%3Ctspan%20fill%3D%22%23b4a5e2%22%20font-weight%3D%22bold%22%3Eint%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20count%20%3D%2012%3B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2261%22%3E%3Ctspan%20fill%3D%22%23d9adcf%22%20font-weight%3D%22bold%22%3Eif%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20(count%20%26gt%3B%200)%20%7B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2283%22%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20%20%20%20printf(%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%20font-style%3D%22italic%22%3E%22Count%3A%20%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%2372aabd%22%3E%25d%5Cn%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%20font-style%3D%22italic%22%3E%22%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%2C%20count)%3B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%22103%22%20fill%3D%22%23d9d9d9%22%3E%7D%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"></figure><figure><figcaption>Reference diagram 8</figcaption><img alt="Supplied guide redesign schematic 8" src="data:image/svg+xml;charset=utf-8,%3Csvg%20font-family%3D%22-apple-system-body%2C%20ui-sans-serif%2C%20-apple-system%2C%20system-ui%2C%20%26quot%3BSegoe%20UI%26quot%3B%2C%20Helvetica%2C%20%26quot%3BApple%20Color%20Emoji%26quot%3B%2C%20Arial%2C%20sans-serif%2C%20%26quot%3BSegoe%20UI%20Emoji%26quot%3B%2C%20%26quot%3BSegoe%20UI%20Symbol%26quot%3B%22%20font-weight%3D%22400%22%20data-d-component%3D%22svg%22%20fill%3D%22currentColor%22%20style%3D%22color%3Argb(237%2C%20237%2C%20237)%22%20viewBox%3D%220%200%20460%20105%22%20width%3D%22100%25%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20font-family%3D%22monospace%22%20font-size%3D%2214%22%20xmlSpace%3D%22preserve%22%3E%3Ctext%20x%3D%224%22%20y%3D%2217%22%3E%3Ctspan%20fill%3D%22%23e5c46e%22%20font-weight%3D%22bold%22%3E%2F%2F%20TODO%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23a2ad70%22%3E%3A%20validate%20the%20input%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2239%22%3E%3Ctspan%20fill%3D%22%23dddddd%22%20font-weight%3D%22bold%22%3Eint%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20count%20%3D%2012%3B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2261%22%3E%3Ctspan%20fill%3D%22%23dddddd%22%20font-weight%3D%22bold%22%3Eif%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20(count%20%26gt%3B%200)%20%7B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%2283%22%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%20%20%20%20printf(%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%20font-style%3D%22italic%22%3E%22Count%3A%20%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23dddddd%22%3E%25d%5Cn%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%20font-style%3D%22italic%22%3E%22%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%23d9d9d9%22%3E%2C%20count)%3B%3C%2Ftspan%3E%3C%2Ftext%3E%3Ctext%20x%3D%224%22%20y%3D%22103%22%20fill%3D%22%23d9d9d9%22%3E%7D%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E"></figure></main></html>

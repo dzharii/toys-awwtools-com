@@ -56,7 +56,7 @@ function microlight(text, file = '') {
                 const kind = tokenType >= 7 && tokenType <= 10 ? 'comment'
                   : tokenType === 11 || (tokenType >= 4 && tokenType <= 6) ? 'string'
                   : tokenType === 3 && word && !/^(true|false|nil|null)$/.test(token) ? 'keyword' : '';
-                tokens.push({start, end:pos-1, kind});
+                tokens.push({start, end:pos-1, kind, raw:tokenType===11 && go});
             }
 
             // saving the previous token type
@@ -103,88 +103,61 @@ function microlight(text, file = '') {
     return tokens;
 }
 
-const groups = {
-  "Practical": [
-    ['marker','Marker','An olive wash behind a key value.'],
-    ['box','Outline','A fine mint frame around an expression.'],
-    ['underline','Underline','A crisp line beneath the important call.'],
-    ['warning','Warning','An amber wave for code that deserves a second look.'],
-    ['strike','Strikeout','Cross out an obsolete value while keeping it readable.'],
-    ['muted','Quiet','Turn down surrounding detail.'],
-    ['large','Large type','Enlarge the expression and its editor row.'],
-    ['bracket','Brackets','Mint corner marks frame a token.'],
-    ['added','Diff addition','A green side rule marks a new expression.'],
-    ['removed','Diff removal','A red hatch and strike mark a deleted expression.'],
-    ['breakpoint','Breakpoint','A red breakpoint dot flags a place to pause.']
-  ],
-  "Expressive": [
-    ['spotlight','Spotlight','Light a phrase from the center.'],
-    ['neon','Neon','Give the letters a soft phosphor glow.'],
-    ['glow','Glow','Add a quiet halo without changing the surrounding layout.'],
-    ['aurora','Aurora','Move a cool spectrum through the lettering.'],
-    ['scan','Scanner','Sweep a narrow beam over the expression.'],
-    ['pulse','Pulse','Breathe a halo around an important value.'],
-    ['draw','Pen stroke','Draw and release a hand-marked underline.'],
-    ['carbon','Carbon copy','A dark offset print gives the letters a raised edge.'],
-    ['measure','Measure','A ruled baseline puts small tick marks under a value.'],
-    ['march','Marching ants','A moving dashed line traces the top and bottom edges.']
-  ],
-  "Code review": [
-    ['smell','Code smell','Rising green stink lines flag a suspicious design worth discussing.'],
-    ['poop','Poo code','A small poop badge flags a particularly messy workaround in an informal review.'],
-    ['bug','Confirmed bug','A red bug marks a reproduced defect or a wrong result.'],
-    ['slow','Slow path','A snail marks a costly operation to measure.'],
-    ['fragile','Fragile assumption','An amber fault line underlines code that depends on a brittle assumption.'],
-    ['debt','Technical debt','A folded amber note marks a shortcut to revisit.'],
-    ['dead','Unreachable path','Gray crosshatching identifies a branch you believe can never run.'],
-    ['verified','Verified fix','A green circled check marks a fix you tested.'],
-    ['idea','Refactor idea','A small light bulb flags an alternative worth exploring.'],
-    ['favorite','Elegant solution','A gold star calls out a particularly clear or clever expression.']
-  ],
-  "Pointers": [
-    ['manicule','Printer’s hand','Point to the entry point with an oversized pointing hand from the printed margin.'],
-    ['big-arrow','Bouncing arrow','Use a large moving arrow to pick one operand out of a dense condition.'],
-    ['viewfinder','Viewfinder','Four camera focus corners settle around the exact expression to inspect.']
-  ],
-  "Print and retail": [
-    ['pencil-circle','Pencil circle','A tilted red oval flags a value for review, like a mark on a paper proof.'],
-    ['coupon','Coupon edge','A perforated border sets a reusable fragment apart.'],
-    ['page-peel','Page curl','A folded paper corner marks a line for a second look.'],
-    ['burst','Sale starburst','A jagged sunburst calls out the single result worth noticing.'],
-    ['ribbon','Ribbon','A folded ribbon gives a short identifier the weight of a headline.']
-  ],
-  "Signs and early web": [
-    ['bulbs','Marquee bulbs','Two rows of gold lights chase along the edges of a key result.'],
-    ['construction','Under construction','Moving hazard stripes mark a branch that is still a work in progress.'],
-    ['new-flag','New flag','A small NEW pennant marks the call introduced in this revision.'],
-    ['radar','Radar beacon','Expanding rings draw the eye to the start of a signal or event.']
-  ],
-  "Playful": [
-    ['pointer','Pointer','A small bouncing hand points from above.'],
-    ['confetti','Confetti','Scatter colored paper over a winning branch.'],
-    ['bounce','Hop','Lift a token off its baseline.'],
-    ['glitch','Color split','Briefly separate two colored shadows.'],
-    ['orbit','Satellite','Send a tiny light around the text.'],
-    ['sparkle','Sparkle','Twinkle a pair of little stars.'],
-    ['pendulum','Pendulum','A small bob swings below the marked expression.'],
-    ['fireflies','Fireflies','A pair of warm lights drift over the code.']
-  ],
-  "Materials and light": [
-    ['fire','Fire','A warm edge marks a hot path, an urgent issue, or an expensive operation.'],
-    ['snow','Frost','An icy outline marks immutable, frozen, or inactive code.'],
-    ['water','Water','Small drops suggest leakage, flowing resources, or a continuous stream.'],
-    ['sunlight','Sunlight','A restrained glow celebrates an elegant or illuminating solution.'],
-    ['ripple','Ripple','Concentric pulses show an event propagating to other parts of the system.'],
-    ['dust','Dust','A sparse falling texture marks deprecated or disappearing work.']
-  ]
-};
-const classes = new Set(Object.values(groups).flat().map(item => item[0]));
+const groups = [
+  {name:'Practical', description:'Everyday formatting for technical explanations, important values, code comparisons and places that deserve closer inspection.', effects:[
+    {key:'marker', title:'Marker', example:'validate(input)', description:'Highlight a key expression with a muted background while preserving the readability of the source.', keywords:['highlight','emphasis']},
+    {key:'underline', title:'Underline', example:'parseResponse(data)', description:'Draw attention to a function, identifier or operation without changing its background.', keywords:['highlight','emphasis']},
+    {key:'warning', title:'Warning', example:'items[index]', description:'Mark an expression that requires additional verification, such as an unchecked index or an uncertain assumption.', keywords:['validation','bounds','review','caution']},
+    {key:'strike', title:'Strikeout', example:'legacyHandler()', description:'Identify obsolete or superseded source while keeping the original text visible and readable.', keywords:['deprecated','obsolete']},
+    {key:'large', title:'Large type', example:'MAX_RETRIES', description:'Enlarge an important identifier or expression to establish a stronger visual hierarchy.', keywords:['size','emphasis']},
+    {key:'added', title:'Diff addition', example:'cache.set(key, value)', description:'Identify an addition in an author-prepared code comparison using a green background and side rule.', note:'Author-applied comparison marker; does not calculate a diff.', keywords:['compare','new']},
+    {key:'removed', title:'Diff removal', example:'cache.clear()', description:'Identify source being removed or replaced using a red treatment and strike-through.', note:'Author-applied comparison marker; does not calculate a diff.', keywords:['compare','delete']},
+    {key:'breakpoint', title:'Breakpoint', example:'process(request)', description:"Mark a point where the reader should pause and examine the program's behavior.", note:'Visual annotation only; does not set a debugger breakpoint.', keywords:['pause','inspect']}
+  ]},
+  {name:'Expressive', description:'More pronounced visual emphasis for important expressions, demonstrations and guided explanations. Animated effects remain still until preview animation is enabled.', effects:[
+    {key:'spotlight', title:'Spotlight', example:'result.total', description:'Place a soft area of illumination behind the central expression of an explanation.', keywords:['highlight','focus']},
+    {key:'scan', title:'Scanner', example:'buffer.length', description:'Sweep a restrained band of light over source to draw attention to an inspection or validation step.', keywords:['inspection','validation']},
+    {key:'pulse', title:'Pulse', example:'state.ready', description:'Use a slow, subtle halo to emphasize an important state or condition without moving the source text.', keywords:['halo','state']},
+    {key:'draw', title:'Pen stroke', example:'normalize(input)', description:'Emphasize an operation with a hand-drawn underline that gradually extends beneath the source.', keywords:['underline','handwritten']},
+    {key:'march', title:'Marching ants', example:'selectedRange', description:'Mark a selected expression with moving dashed boundaries along its top and bottom edges.', keywords:['selection','border']}
+  ]},
+  {name:'Code review', description:'Visual review annotations for communicating suspected problems, confirmed defects, maintenance concerns and possible improvements.', effects:[
+    {key:'smell', title:'Code smell', example:'mutateGlobalState()', description:'Flag a design or implementation pattern that deserves discussion, without asserting that it is necessarily incorrect.', keywords:['design','suspicious']},
+    {key:'poop', title:'Poo code', example:'retryWithSleep()', description:'Informally identify a particularly awkward workaround or implementation that should be reconsidered.', keywords:['messy','workaround']},
+    {key:'bug', title:'Confirmed bug', example:'items[count]', description:'Identify a passage associated with a reproduced defect or a known incorrect result.', keywords:['defect','bounds']},
+    {key:'slow', title:'Slow path', example:'rows.find(match)', description:'Identify an operation that may be expensive or that deserves performance measurement.', keywords:['performance','profiling','cost']},
+    {key:'debt', title:'Technical debt', example:'legacyFallback()', description:'Mark an intentional shortcut, compatibility workaround or maintenance obligation to revisit later.', keywords:['maintenance','legacy']},
+    {key:'dead', title:'Unreachable path', example:'return unreachable;', language:'c', description:"Identify source that the author believes cannot be reached during execution, while preserving the text's readability.", keywords:['dead','skull']},
+    {key:'idea', title:'Refactor idea', example:'extractParser()', description:'Draw attention to an expression or operation that suggests a possible structural improvement.', keywords:['refactor','improvement']}
+  ]},
+  {name:'Pointers', description:'Direct attention to an exact location in the source, such as an entry point, a significant operand or a value that should be inspected.', effects:[
+    {key:'manicule', title:"Printer's hand", example:'parseArea(input)', description:'Use a traditional pointing-hand symbol to identify an important entry point or expression.', keywords:['pointer','entry']},
+    {key:'big-arrow', title:'Bouncing arrow', example:'request.timeout', description:'Point toward a specific operand with a large arrow that moves gently without displacing the source text.', keywords:['pointer','operand']},
+    {key:'viewfinder', title:'Viewfinder', example:'response.status', description:'Surround a value with a softly fading inspection frame that keeps the expression continuously readable.', keywords:['inspect','frame']}
+  ]},
+  {name:'Print and retail', description:'Formatting inspired by printed annotations, coupons and editorial ribbons, adapted to short passages of source code.', effects:[
+    {key:'pencil-circle', title:'Pencil circle', example:'timeoutMs', description:'Circle a specific value with an irregular red outline, resembling a handwritten review mark.', keywords:['handwritten','review','circle']},
+    {key:'coupon', title:'Coupon edge', example:'slice(start, end)', description:'Surround a reusable expression with a perforated-looking border that visually separates it from surrounding source.', keywords:['border','reuse']},
+    {key:'ribbon', title:'Ribbon', example:'DEFAULT_LIMIT', description:'Give an important constant or short identifier the appearance of a folded editorial ribbon.', keywords:['constant','headline']}
+  ]},
+  {name:'Signs and early web', description:'Decorative effects inspired by illuminated signs and early interactive interfaces. These are best reserved for short, deliberately emphasized passages.', effects:[
+    {key:'bulbs', title:'Marquee bulbs', example:'return winner;', language:'c', description:'Surround a significant result with padded rows of warm lights that fade in staggered groups.', keywords:['lights','result']},
+    {key:'radar', title:'Radar beacon', example:'emit(signal)', description:'Mark the origin of an event or signal with a small beacon and expanding rings.', keywords:['event','signal']}
+  ]},
+  {name:'Playful', description:'Informal visual treatments for demonstrations, tutorials and source examples where a more expressive presentation is appropriate.', effects:[
+    {key:'confetti', title:'Confetti', example:'return success;', language:'c', description:'Celebrate a successful branch, completed operation or deliberately emphasized result with small animated particles.', keywords:['celebrate','success']},
+    {key:'orbit', title:'Satellite', example:'currentState', description:'Draw attention to a short expression with a small light that travels around its boundary.', keywords:['light','orbit']},
+    {key:'sparkle', title:'Sparkle', example:'optimizedResult', description:'Add a subtle decorative glint to a result or expression that deserves a moment of attention.', keywords:['glint','result']}
+  ]},
+  {name:'Materials and light', description:'Material-inspired visual emphasis for passages associated with urgency, heat or intensive activity.', effects:[
+    {key:'fire', title:'Fire', example:'rebuildIndex()', description:'Emphasize a hot path, expensive operation or urgent issue with a warm animated edge beneath the source.', keywords:['urgent','heat','performance']}
+  ]}
+];
+const effectsByKey = new Map(groups.flatMap(group=>group.effects.map(effect=>[effect.key,effect])));
+const classes = new Set(effectsByKey.keys());
 const formatTags = new Set(['span','font','b','strong','i','em','u','s','mark']);
-const structureTags = new Set(['anchor','note','scope','fold','spoiler','value']);
-const tags = new Set([...formatTags,...structureTags]);
-const animatedEffects = new Set(['aurora','scan','pulse','draw','pointer','confetti','bounce','glitch','orbit','sparkle','march','pendulum','fireflies','big-arrow','viewfinder','bulbs','construction','radar','smell','fire','snow','water','ripple']);
+const animatedEffects = new Set(['scan','pulse','draw','march','smell','big-arrow','viewfinder','bulbs','radar','confetti','orbit','sparkle','fire']);
 const builtinTypes = /^(?:bool|byte|chan|double|error|float(?:32|64)?|int(?:8|16|32|64)?|long|rune|string|uint(?:8|16|32|64|ptr)?|void)$/;
-const structuralAttributes = new Set(['id','ref','label','title','tone','placement','collapsed']);
 function safeStyle(name, value) {
   if (name === '--fx-cycle') return /^(?:0\.5|1|2|4|6|8)s$/.test(value);
   if (['color','background-color','text-decoration-color'].includes(name))
@@ -207,12 +180,10 @@ function marker(token) {
   const tag = /^<(\/?)([a-z]+)((?:\s+[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*>$/i.exec(raw.trim());
   if (!tag) return;
   const name = tag[2].toLowerCase();
-  if (!tags.has(name) || (tag[1] && tag[3].trim())) return;
-  const spec = {name, close: !!tag[1], classes: [], style: [], attrs: {}};
+  if (!formatTags.has(name) || (tag[1] && tag[3].trim())) return;
+  const spec = {name, close: !!tag[1], classes: [], style: []};
   for (const [,key,,value] of tag[3].matchAll(/([\w-]+)\s*=\s*(["'])(.*?)\2/g)) {
-    if (structureTags.has(name) && structuralAttributes.has(key) && !/[\x00-\x1f<>]/.test(value)) {
-      spec.attrs[key] = value;
-    } else if (key === 'class' && name === 'span') {
+    if (key === 'class' && name === 'span') {
       const names = value.trim().split(/\s+/);
       if (!names.every(n => classes.has(n))) return;
       spec.classes.push(...names);
@@ -220,7 +191,7 @@ function marker(token) {
     else if (key === 'size' && name === 'font' && /^(small|medium|large|[1-7])$/.test(value)) {
       const sizes = ['','.75em','.85em','1em','1.2em','1.4em','1.7em','2em'];
       spec.style.push(['font-size',sizes[Number(value)] || ({small:'.85em',medium:'1em',large:'1.25em'})[value]]);
-    } else if (key === 'style' && !structureTags.has(name)) {
+    } else if (key === 'style') {
       for (const declaration of value.split(';').map(v=>v.trim()).filter(Boolean)) {
         const [prop, val, extra] = declaration.split(':').map(v=>v.trim());
         if (!prop || !val || extra !== undefined || !safeStyle(prop,val)) return;
@@ -228,227 +199,38 @@ function marker(token) {
       }
     } else return;
   }
-  if (!spec.close) {
-    if (name === 'anchor' && !spec.attrs.id) return;
-    if ((name === 'note' || name === 'value') && !spec.attrs.ref) return;
-    if ((name === 'scope' || name === 'fold' || name === 'spoiler') && !spec.attrs.id) return;
-    if (!['true','false',undefined].includes(spec.attrs.collapsed)) return;
-  }
   return spec;
 }
 
-function folioValue(raw) {
-  const value = raw.trim();
-  if (!value) return '';
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  if (/^-?\d+(?:\.\d+)?$/.test(value)) return Number(value);
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-    try { return JSON.parse(value.startsWith("'") ? '"'+value.slice(1,-1).replaceAll('"','\\"')+'"' : value); }
-    catch { return value.slice(1,-1); }
-  }
-  return value;
-}
-
-function parseFolioDeclaration(token) {
-  const raw = token.startsWith('/*') && token.endsWith('*/') ? token.slice(2,-2) :
-    token.startsWith('<!--') && token.endsWith('-->') ? token.slice(4,-3) : '';
-  const lines = raw.replace(/\r\n?/g,'\n').trim().split('\n');
-  if (lines[0].trim() !== '@folio') return null;
-  const definitions = [], diagnostics = [];
-  let current, body, bodyIndent = 0;
-  for (let index=1;index<lines.length;index++) {
-    const line=lines[index], trimmed=line.trim();
-    if (body) {
-      const indent=line.length-line.trimStart().length;
-      if (trimmed && indent<=bodyIndent) {
-        body=null;
-        index--;
-        continue;
-      }
-      current[body] += (current[body] ? '\n' : '')+line.slice(bodyIndent+4);
-      continue;
-    }
-    if (!trimmed) continue;
-    const heading=/^\s*\[([\w.-]+)\]\s*:\s*$/.exec(line);
-    if (heading) {
-      current={id:heading[1]};
-      definitions.push(current);
-      continue;
-    }
-    const property=/^(\s+)([\w-]+)\s*:\s*(.*)$/.exec(line);
-    if (!current || !property) {
-      diagnostics.push('Malformed @folio declaration near "'+trimmed.slice(0,40)+'".');
-      return {definitions:[],diagnostics,valid:false};
-    }
-    const [,indent,key,value]=property;
-    if (value === '|') {
-      current[key]=''; body=key; bodyIndent=indent.length;
-    } else if (key === 'step') {
-      const step={};
-      for (const part of value.split(/\s+\|\s+/)) {
-        const pair=/^([\w-]+)\s*=\s*(.*)$/.exec(part);
-        if (pair) step[pair[1]]=folioValue(pair[2]);
-        else step.focus=folioValue(part);
-      }
-      (current.steps ||= []).push(step);
-    } else if (key in current) {
-      if (!Array.isArray(current[key])) current[key]=[current[key]];
-      current[key].push(folioValue(value));
-    } else current[key]=folioValue(value);
-  }
-  for (const definition of definitions) {
-    if (!definition.type) diagnostics.push('Folio definition ['+definition.id+'] needs a type.');
-  }
-  return {definitions,diagnostics,valid:definitions.length>0 && !diagnostics.length};
-}
-
-function sanitizeDefinition(definition) {
-  const types=new Set(['note','value','connection','effect','tour','illustration','portal','badge','callout']);
-  const id=String(definition.id || ''), type=String(definition.type || '');
-  const invalid=message=>({...definition,id,type,invalid:message});
-  if (!types.has(type)) return invalid('Unknown folio definition type "'+type+'".');
-  if (!/^[\w.-]+$/.test(id)) return invalid('Folio definition IDs may contain only letters, numbers, dot, underscore, and hyphen.');
-  if (['connection','effect','illustration','portal','badge','callout'].includes(type)) {
-    const references=type==='connection'?[definition.from,definition.to]:[definition.target];
-    if (references.some(reference=>!reference || !/^[\w.-]+$/.test(String(reference))))
-      return invalid(type+' ['+id+'] needs valid anchor references.');
-  }
-  if (type==='connection' && definition.route && !['direct','left','right','auto'].includes(definition.route))
-    return invalid('Connection ['+id+'] has an unsupported route.');
-  const colors=['mint','blue','amber','red','violet'];
-  if (definition.color && !colors.includes(definition.color)) return invalid('Folio definition ['+id+'] has an unsupported color.');
-  if (definition.tone && !['note','explanation','warning','suggestion','bug','praise','design','decision'].includes(String(definition.tone)))
-    return invalid('Folio definition ['+id+'] has an unsupported tone.');
-  if (type==='note' && !String(definition.title || '').trim()) return invalid('Note ['+id+'] needs a title.');
-  if (type==='value' && (definition.value===undefined || definition.value===null)) return invalid('Value ['+id+'] needs a value.');
-  if (['badge','callout'].includes(type) && !String(definition.label || '').trim()) return invalid(type+' ['+id+'] needs a label.');
-  if (type==='tour' && !Array.isArray(definition.steps)) return invalid('Tour ['+id+'] needs repeated step definitions.');
-  if (type==='illustration' && !safeAssetUrl(definition.src)) return invalid('Illustration ['+id+'] needs a safe relative shared asset.');
-  if (type==='portal' && !safePortalHref(definition.href || ''))
-    return invalid('Portal ['+id+'] needs a safe relative or same-page link.');
-  if (type==='portal' && !String(definition.label || '').trim()) return invalid('Portal ['+id+'] needs a label.');
-  if (type==='effect') {
-    const names=String(definition.effects || definition.effect || '').split(/[,\s]+/).filter(Boolean);
-    if (!names.length || names.some(name=>!classes.has(name))) return invalid('Effect ['+id+'] references an unknown visual effect.');
-  }
-  return {...definition,id,type};
-}
-
-function normalizeCompanion(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
-  const definitions=[];
-  for (const [collection,items] of Object.entries(value)) {
-    const type={notes:'note',values:'value',connections:'connection',effects:'effect',illustrations:'illustration',portals:'portal',tours:'tour',badges:'badge',callouts:'callout'}[collection];
-    if (!type || !items) continue;
-    if (Array.isArray(items)) {
-      for (const item of items) if (item && typeof item==='object') definitions.push({type,...item});
-    } else if (typeof items==='object') {
-      for (const [id,item] of Object.entries(items)) {
-        if (item && typeof item==='object') definitions.push({id,type,...item});
-      }
-    }
-  }
-  return definitions;
-}
-
-function analyzeFolio(model) {
-  const diagnostics=[];
-  const anchors=new Map(), definitions=new Map();
-  for (const definition of model.definitions || []) {
-    if (definition.invalid) {
-      diagnostics.push(definition.invalid);
-      continue;
-    }
-    if (!definition.id || definitions.has(definition.id)) diagnostics.push('Duplicate or missing folio definition ID'+(definition.id?' ['+definition.id+']':'')+'.');
-    else definitions.set(definition.id,definition);
-  }
-  for (const object of model.objects || []) {
-    if (object.start === object.end) {
-      object.state='orphaned';
-      diagnostics.push('The '+object.kind+' target '+(object.id || object.ref || '')+' has been removed or collapsed to an empty range.');
-    } else object.state='valid';
-    if (object.kind === 'anchor') {
-      if (anchors.has(object.id)) diagnostics.push('Duplicate anchor ID ['+object.id+'].');
-      else anchors.set(object.id,object);
-    }
-  }
-  for (const object of model.objects || []) {
-    if ((object.kind==='note' || object.kind==='value') && !definitions.has(object.ref))
-      diagnostics.push('Undefined '+object.kind+' reference ['+object.ref+'].');
-  }
-  for (const definition of model.definitions || []) {
-    if (definition.invalid) continue;
-    if (definition.type==='connection' && (!anchors.has(definition.from) || !anchors.has(definition.to)))
-      diagnostics.push('Connection ['+definition.id+'] must reference two valid anchors.');
-    if (['effect','illustration','portal','badge','callout'].includes(definition.type) && !anchors.has(definition.target))
-      diagnostics.push(definition.type+' ['+definition.id+'] references an unknown target.');
-    if (definition.type==='tour' && !Array.isArray(definition.steps))
-      diagnostics.push('Tour ['+definition.id+'] needs at least one step.');
-    if (definition.type==='tour') {
-      for (const step of definition.steps || []) {
-        if (!step.focus || !anchors.has(step.focus)) diagnostics.push('Tour ['+definition.id+'] references an unknown focus anchor ['+step.focus+'].');
-        if (step.note && !definitions.has(step.note)) diagnostics.push('Tour ['+definition.id+'] references an unknown note ['+step.note+'].');
-        if (step.activate && !definitions.has(step.activate)) diagnostics.push('Tour ['+definition.id+'] activates an unknown object ['+step.activate+'].');
-      }
-    }
-  }
-  model.diagnostics=[...(model.parseDiagnostics||[]),...diagnostics];
-  return model;
-}
-
-function parseSource(source, file, companion) {
-  const stack = [], pairs = [], removed = [], definitions = normalizeCompanion(companion), parseDiagnostics=[];
+function parseSource(source, file) {
+  const stack=[], pairs=[], removed=[];
   for (const token of microlight(source,file)) {
-    if (token.kind !== 'comment') continue;
-    const raw=source.slice(token.start,token.end);
-    const declaration=parseFolioDeclaration(raw);
-    if (declaration) {
-      if (declaration.valid) {
-        definitions.push(...declaration.definitions);
-        removed.push(token);
-      }
-      parseDiagnostics.push(...declaration.diagnostics);
-      continue;
-    }
-    const spec = marker(raw);
+    if (token.kind!=='comment') continue;
+    const spec=marker(source.slice(token.start,token.end));
     if (!spec) continue;
-    if (!spec.close) stack.push({...token, spec});
-    else if (stack.at(-1)?.spec.name === spec.name) {
-      const open = stack.pop();
-      pairs.push({open,close:token});
-      removed.push(open,token);
+    if (!spec.close) stack.push({...token,spec});
+    else if (stack.at(-1)?.spec.name===spec.name) {
+      const open=stack.pop();
+      pairs.push({open,close:token});removed.push(open,token);
     }
   }
   removed.sort((a,b)=>a.start-b.start);
-  let text = '', from = 0;
-  for (const t of removed) {
-    text += source.slice(from,t.start);
-    t.visible = text.length;
-    from = t.end;
+  let text='', from=0;
+  for (const token of removed) {
+    text+=source.slice(from,token.start);token.visible=text.length;from=token.end;
   }
-  text += source.slice(from);
-  const ranges=[], objects=[];
-  for (const {open,close} of pairs.sort((a,b)=>a.open.start-b.open.start)) {
-    const common={start:open.visible,end:close.visible,order:open.start,spec:open.spec};
-    if (formatTags.has(open.spec.name)) ranges.push(common);
-    else objects.push({...common,...open.spec.attrs,kind:open.spec.name,key:'folio-'+objects.length});
-  }
-  return analyzeFolio({text,ranges:ranges.sort((a,b)=>a.order-b.order),objects,definitions:definitions.map(sanitizeDefinition),parseDiagnostics,diagnostics:[]});
+  text+=source.slice(from);
+  const ranges=pairs.sort((a,b)=>a.open.start-b.open.start).map(({open,close})=>({
+    start:open.visible,end:close.visible,order:open.start,spec:open.spec
+  }));
+  return {text,ranges};
 }
-function decorate(spec, range) {
-  const span = document.createElement('span');
-  span.classList.add('annotation','tag-'+spec.name,...spec.classes.map(n=>'fx-'+n));
-  if (range?.key) {
-    span.classList.add('folio-'+range.kind);
-    span.dataset.folioKey=range.key;
-    span.dataset.folioKind=range.kind;
-    if (range.id) span.dataset.folioId=range.id;
-    if (range.ref) span.dataset.folioRef=range.ref;
-  }
+function decorate(spec) {
+  const span=document.createElement('span');
+  span.classList.add('annotation','tag-'+spec.name,...spec.classes.map(name=>'fx-'+name));
   for (const [name,value] of spec.style) {
     span.style.setProperty(name,value);
-    if (name === 'color') span.classList.add('custom-ink');
+    if (name==='color') span.classList.add('custom-ink');
   }
   return span;
 }
@@ -471,30 +253,7 @@ async function copyPlain(text) {
     if (!ok) throw Error('Clipboard unavailable');
   }
 }
-const examples = {
-  smell: 'mutateGlobalState()',
-  poop: 'retryWithSleep()',
-  bug: 'items[count]',
-  slow: 'rows.find(match)',
-  fragile: 'fields[3]',
-  debt: 'legacyFallback()',
-  dead: 'return unreachable;',
-  verified: 'i < count',
-  idea: 'extractParser()',
-  favorite: 'set.has(key)',
-  added: 'cache.set(key, value)',
-  removed: 'cache.clear()',
-  breakpoint: 'dirty_eq(copy, line)',
-  construction: 'return fallback;',
-  bulbs: 'return winner;',
-  manicule: 'parseArea(input)',
-  burst: 'match = true',
-  radar: 'emit(signal)',
-  measure: 'line_len',
-  coupon: 'slice(start, end)',
-  ribbon: 'MAX_RETRIES'
-};
-function exampleFor(key) {return examples[key] || 'notify(value)';}
+function exampleFor(key) {return effectsByKey.get(key)?.example || effectsByKey.get('marker').example;}
 
 function buildSnippet(effect, code, mode, styles) {
   const declarations = styles.map(([property,value])=>property+': '+value).join('; ');
@@ -506,9 +265,9 @@ function buildSnippet(effect, code, mode, styles) {
 function initBuilder() {
   const $ = id => document.getElementById(id);
   const preset=$('preset'), form=$('builder-form'), copy=$('copy-generated');
-  for (const [group,items] of Object.entries(groups)) {
-    const choices=element('optgroup'); choices.label=group;
-    for (const [key,name] of items) choices.append(new Option(name,key));
+  for (const group of groups) {
+    const choices=element('optgroup'); choices.label=group.name;
+    for (const effect of group.effects) choices.append(new Option(effect.title,effect.key));
     preset.append(choices);
   }
   const initial=new URLSearchParams(location.search).get('effect');
@@ -527,70 +286,124 @@ function initBuilder() {
     $('cycle').disabled=!animatedEffects.has(effect);
     if (!$('cycle').disabled && $('cycle').value) styles.push(['--fx-cycle',$('cycle').value]);
     const snippet=buildSnippet(effect,code,mode,styles);
-    const file=mode==='html'?'preview.html':'preview.c';
+    const file=mode==='html'?'preview.html':'preview.'+(effectsByKey.get(effect).language || 'js');
     const {text,ranges}=parseSource(snippet,file);
     const valid=Boolean(code) && text===code && ranges.some(r=>r.start===0 && r.end===code.length);
     $('generated').textContent=code?snippet:'';
     renderBuffer($('live-code'),code,valid?ranges:[],file);
     copy.disabled=!valid;
-    $('builder-status').textContent=valid?'':code?
-      'The markers do not form a pair around this passage. Check for an open string or comment, or add a newline after a line comment.':'Enter some code to generate a snippet.';
+    copy.textContent='Copy snippet';
+    $('cycle-help').textContent=animatedEffects.has(effect)?
+      'Preset timing is recommended. Longer cycles are generally less distracting.':'This effect does not use animation.';
+    $('builder-status').dataset.invalid=String(!valid);
+    $('builder-status').textContent=valid?'Ready to copy.':code?
+      'The formatting markers cannot surround this passage. Check for an unclosed string or comment. If the passage ends with a line comment, add a newline.':'Enter the source you want to emphasize.';
   }
   form.addEventListener('submit',event=>event.preventDefault());
   form.addEventListener('input',event=>{
     if (event.target===$('passage')) customPassage=true;
+    if (event.target===preset && !customPassage) $('passage').value=exampleFor(preset.value);
     if (event.target===$('ink')) $('use-ink').checked=true;
     update();
   });
   form.addEventListener('reset',()=>{customPassage=false;queueMicrotask(update);});
   copy.onclick=async()=>{
-    try {await copyPlain($('generated').textContent);$('builder-status').textContent='Snippet copied.';}
-    catch {$('generated').focus();const r=document.createRange();r.selectNodeContents($('generated'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);$('builder-status').textContent='Snippet selected. Press Ctrl+C or Cmd+C to copy.';}
+    try {
+      await copyPlain($('generated').textContent);
+      $('builder-status').textContent='Snippet copied.';copy.textContent='Copied';
+      setTimeout(()=>copy.textContent='Copy snippet',1800);
+    } catch {
+      selectSource($('generated'));
+      $('builder-status').textContent='Automatic copying is unavailable. The snippet is selected; press Ctrl+C or Cmd+C to copy it.';
+    }
   };
   update();
   return (key,example)=>{
     if (!customPassage) $('passage').value=example;
-    preset.value=key;update();document.getElementById('builder').scrollIntoView({block:'start'});preset.focus({preventScroll:true});
+    preset.value=key;update();location.hash='builder';preset.focus({preventScroll:true});
   };
+}
+
+function selectSource(node) {
+  node.focus({preventScroll:true});
+  const range=document.createRange();range.selectNodeContents(node);
+  const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
 }
 
 function guidePage() {
   const customize = initBuilder();
   const gallery = document.querySelector('#gallery');
+  const animationControls=[document.getElementById('guide-animate'),document.getElementById('guide-animate-library')];
+  for(const control of animationControls)control.onchange=()=>{
+    for(const other of animationControls)other.checked=control.checked;
+    document.body.dataset.motion=control.checked?'on':'off';
+  };
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const showMotionPreference=()=>{
+    document.querySelectorAll('.reduced-motion-message').forEach(node=>node.hidden=!reducedMotion.matches);
+  };
+  reducedMotion.addEventListener('change',showMotionPreference);showMotionPreference();
+  const status=document.getElementById('guide-copy-status');
+  let statusTimer;
+  function copyAction(button, source, disclosure) {
+    const label=button.textContent;
+    button.onclick=async()=>{
+      try {
+        await copyPlain(source.textContent);button.textContent='Copied';
+        setTimeout(()=>button.textContent=label,1800);
+        status.textContent='Copied.';
+      } catch {
+        if(disclosure)disclosure.open=true;
+        selectSource(source);
+        source.scrollIntoView({block:'nearest'});
+        status.textContent='Automatic copying is unavailable. The source is selected; press Ctrl+C or Cmd+C to copy it.';
+      }
+      clearTimeout(statusTimer);statusTimer=setTimeout(()=>status.textContent='',6000);
+    };
+  }
   document.querySelector('#surprise').onclick = () => {
     const cards = [...gallery.querySelectorAll('article:not([hidden])')];
     if (!cards.length) return;
     const chosen = cards[Math.floor(Math.random()*cards.length)];
     chosen.scrollIntoView({block:'center'});
-    chosen.querySelector('button').focus({preventScroll:true});
+    chosen.querySelector('.effect-actions button').focus({preventScroll:true});
   };
-  for (const [name,items] of Object.entries(groups)) {
+  for (const group of groups) {
     const section = element('section'), grid = element('div','gallery-grid');
-    section.id = name.toLowerCase().replaceAll(' ','-'); section.append(element('h2','',name),grid);
-    for (const [key,title,detail] of items) {
-      const card = element('article','sample'), demo = element('div','demo');
-      const spec = {name:'span',classes:[key],style:[]};
-      const live = decorate(spec);
-      demo.append(live);
-      const body = element('div','sample-body');
-      const button = element('button','','Copy snippet');
-      const example=exampleFor(key);
-      live.textContent=example;
+    section.id = group.name.toLowerCase().replaceAll(' ','-');
+    section.className='effect-category';
+    section.append(element('h3','',group.name),element('p','guide-prose',group.description),grid);
+    for (const effect of group.effects) {
+      const {key,title,example,description}=effect;
+      const card = element('article','effect-card');
+      card.id='effect-'+key;card.dataset.effect=key;
       card.dataset.motion=animatedEffects.has(key)?'animated':'still';
-      card.dataset.search=[name,key,title,detail].join(' ').toLowerCase();
+      card.dataset.search=[group.name,key,title,description,example,...effect.keywords].join(' ').toLowerCase();
       const snippet=buildSnippet(key,example,'c',[]);
-      button.setAttribute('aria-label','Copy '+title+' snippet');
-      button.onclick = async () => {
-        try { await copyPlain(snippet); button.textContent = 'Copied'; }
-        catch { button.textContent = 'Select snippet to copy'; }
-        setTimeout(()=>button.textContent='Copy snippet',1800);
-      };
-      const edit=element('button','','Customize');
+      const heading=element('div','effect-heading');
+      heading.append(element('h4','',title),element('span','effect-motion',animatedEffects.has(key)?'Animated':'Static'));
+      const overview=element('div','effect-overview');
+      overview.append(heading,element('p','effect-description',description));
+      const demo=element('div','effect-preview');
+      demo.tabIndex=0;demo.setAttribute('role','region');demo.setAttribute('aria-label',title+' preview');
+      const preview=element('div','source-render');
+      const parsed=parseSource(snippet,'preview.'+(effect.language || 'js'));
+      renderBuffer(preview,parsed.text,parsed.ranges,'preview.'+(effect.language || 'js'));demo.append(preview);
+      const body=element('div','effect-reference');
+      const className=element('p','effect-class','Effect class ');className.append(element('code','',key));
+      const disclosure=element('details','effect-syntax');
+      const source=element('pre','',snippet);source.tabIndex=0;source.setAttribute('aria-label',title+' source snippet');
+      disclosure.append(element('summary','','Show syntax'),source);
+      body.append(className);
+      if(effect.note)body.append(element('p','guide-caption',effect.note));
+      body.append(disclosure);
+      const edit=element('button','guide-button','Customize');
       edit.setAttribute('aria-label','Customize '+title);
       edit.onclick=()=>customize(key,example);
-      const actions=element('div','sample-actions');actions.append(edit,button);
-      body.append(element('h3','',title),element('p','',detail),element('pre','',snippet),actions);
-      card.append(demo,body); grid.append(card);
+      const button=element('button','guide-button primary','Copy snippet');
+      button.setAttribute('aria-label','Copy '+title+' snippet');copyAction(button,source,disclosure);
+      const actions=element('div','effect-actions');actions.append(edit,button);
+      card.append(overview,demo,body,actions); grid.append(card);
     }
     gallery.append(section);
   }
@@ -608,9 +421,69 @@ function guidePage() {
       document.querySelector('.catalog-links a[href="#'+section.id+'"]').hidden=!count;
     }
     document.querySelector('#surprise').disabled=!visible;
-    document.getElementById('matches').textContent=visible ? visible+' effects' : 'No matching effects. Try another search or motion setting.';
+    const filtered=search.value.trim() || motion.value;
+    document.getElementById('matches').textContent=visible?(filtered?visible+' of '+classes.size+' effects':visible+' effects'):'No matching effects.';
+    document.getElementById('gallery-empty').hidden=visible>0;
   }
   search.oninput=motion.onchange=filterGallery;filterGallery();
+  document.getElementById('clear-filters').onclick=()=>{
+    search.value='';motion.value='';filterGallery();search.focus();
+  };
+  for(const node of document.querySelectorAll('[data-source-preview]')) {
+    const source=node.textContent, file=node.dataset.file || 'preview.c';
+    node.tabIndex=0;node.setAttribute('role','region');
+    const previewTitle=node.closest('article')?.querySelector('h4')?.textContent;
+    node.setAttribute('aria-label',previewTitle?previewTitle+' source preview':'Reader appearance');
+    const parsed=parseSource(source,file);
+    const custom=node.closest('figure')?.previousElementSibling;
+    let profile;
+    if(source.includes('// note:') && custom?.querySelector('pre')) {
+      profile=validateCustomProfile(JSON.parse(custom.querySelector('pre').textContent));
+    }
+    renderBuffer(node,parsed.text,parsed.ranges,file,profile);
+    if(profile)for(const marker of node.querySelectorAll('.comment-marker'))marker.style.color=profile.commentMarker.color;
+    const clean=node.parentElement.querySelector('[data-clean-source]');
+    if(clean)clean.textContent=parsed.text;
+  }
+  for(const figure of document.querySelectorAll('.source-example')) {
+    const button=figure.querySelector('[data-copy-source]'), source=figure.querySelector('pre');
+    if(button && source) {
+      if(source.textContent.trimStart().startsWith('{'))button.textContent='Copy JSON';
+      copyAction(button,source);
+    }
+  }
+  const mobileNav=document.querySelector('.guide-mobile-nav');
+  function resolveFragment(force=false) {
+    let id;
+    try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}
+    const target=document.getElementById(id);
+    if(!target || !document.querySelector('#guide-main').contains(target))return;
+    if(target.closest('#gallery') && (target.hidden || target.closest('.effect-category')?.hidden)) {
+      search.value='';motion.value='';filterGallery();
+      force=true;
+    }
+    if(force)target.scrollIntoView({block:'start'});
+  }
+  document.querySelectorAll('.guide-nav-group a,.catalog-links a,.guide-actions a,.skip-link').forEach(link=>{
+    link.addEventListener('click',()=>{
+      mobileNav.open=false;
+      if(link.hash===location.hash)resolveFragment(true);
+    });
+  });
+  window.addEventListener('hashchange',()=>resolveFragment());
+  const sections=[...document.querySelectorAll('.guide-main > section[id]')];
+  function trackSection() {
+    const active=sections.findLast(section=>section.getBoundingClientRect().top<=100) || sections[0];
+    document.querySelectorAll('.guide-nav-group a').forEach(link=>{
+      if(link.hash==='#'+active.id)link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  let trackingFrame=0;
+  window.addEventListener('scroll',()=>{
+    if(!trackingFrame)trackingFrame=requestAnimationFrame(()=>{trackingFrame=0;trackSection();});
+  },{passive:true});
+  trackSection();document.fonts.ready.then(()=>resolveFragment(true));
 }
 
 function parseManifest(text) {
@@ -662,60 +535,161 @@ function moveRanges(ranges, from, to, inserted, preserveEmpty=false) {
   });
 }
 
-function styledTokens(text, file) {
-  const styled=[];
-  const macros=[];
-  if (/\.(?:c|cc|cpp|cxx|h|hh|hpp)$/i.test(file)) {
-    for (const match of text.matchAll(/^[ \t]*#\s*[A-Za-z_]\w*/gm)) {
-      macros.push({start:match.index,end:match.index+match[0].length,kind:'macro'});
-      styled.push(macros.at(-1));
+const defaultCustomProfile={
+  default:{color:'#D8D8D8'},
+  keyword:{fontWeight:'bold'},builtinType:{fontWeight:'bold'},
+  comment:{color:'#91A653'},string:{fontStyle:'italic'},
+  escapeSequence:{color:'#72AABD'},formatSpecifier:{color:'#72AABD'},macro:{color:'#72AABD'},
+  commentMarker:{color:'#F1CE79',fontWeight:'bold',tokens:['TODO','FIXME','XXX'],caseSensitive:true}
+};
+const syntaxClasses={default:'',keyword:'keyword',builtinType:'builtin-type',comment:'comment',string:'string',escapeSequence:'escape',formatSpecifier:'format-specifier',macro:'macro',commentMarker:'comment-marker'};
+const customProperties={color:'color',backgroundColor:'background-color',fontWeight:'font-weight',fontStyle:'font-style',textDecorationLine:'text-decoration-line',textDecorationColor:'text-decoration-color',textDecorationStyle:'text-decoration-style'};
+function validateCustomProfile(value) {
+  if(!value || typeof value!=='object' || Array.isArray(value))throw Error('The custom profile must be a JSON object.');
+  if('syntax' in value) {
+    if(Object.keys(value).some(key=>!['name','syntax'].includes(key)))throw Error('The profile wrapper supports name and syntax only.');
+    if(value.name!==undefined && (typeof value.name!=='string' || !value.name.trim() || value.name.length>80))throw Error('Profile name must be 1-80 characters.');
+    value=value.syntax;
+    if(!value || typeof value!=='object' || Array.isArray(value))throw Error('syntax must be a JSON object.');
+  }
+  const result={};
+  for(const [category,rules] of Object.entries(value)) {
+    if(!Object.hasOwn(syntaxClasses,category))throw Error('Unknown syntax category "'+category+'".');
+    if(!rules || typeof rules!=='object' || Array.isArray(rules))throw Error('Rules for "'+category+'" must be an object.');
+    result[category]={};
+    for(const [property,raw] of Object.entries(rules)) {
+      if(category==='commentMarker' && property==='tokens') {
+        if(!Array.isArray(raw) || !raw.length || raw.length>40 || raw.some(term=>typeof term!=='string' || !term.trim() || term.length>40 || /[\s\x00-\x1f<>]/.test(term)))throw Error('Comment tokens must contain 1-40 nonempty literal terms, at most 40 characters each, without whitespace or angle brackets.');
+        result[category].tokens=[...new Set(raw)];continue;
+      }
+      if(category==='commentMarker' && property==='caseSensitive') {
+        if(typeof raw!=='boolean')throw Error('caseSensitive must be true or false.');
+        result[category].caseSensitive=raw;continue;
+      }
+      const cssProperty=customProperties[property], cssValue=String(raw);
+      if(!cssProperty)throw Error('Unsupported property "'+property+'".');
+      if(cssValue!=='inherit' && !safeStyle(cssProperty,cssValue))throw Error('Invalid '+property+' value for "'+category+'".');
+      result[category][property]=cssValue;
     }
   }
-  for (const token of microlight(text,file)) {
-    if (macros.some(macro=>token.start>=macro.start && token.end<=macro.end)) continue;
-    let kind=token.kind, source=text.slice(token.start,token.end);
-    if (kind==='keyword' && builtinTypes.test(source)) kind='builtin-type';
-    if (!kind) continue;
-    if (kind==='comment') {
-      let offset=0;
-      for (const match of source.matchAll(/\b(?:TODO|FIXME|XXX)\b/g)) {
-        const start=token.start+match.index;
-        if (start>token.start+offset) styled.push({start:token.start+offset,end:start,kind:'comment'});
-        styled.push({start,end:start+match[0].length,kind:'comment-marker'});
-        offset=match.index+match[0].length;
+  return result;
+}
+function loadReaderSettings() {
+  const fallback={version:1,profile:'minimal',formatting:true,motion:false,customProfile:structuredClone(defaultCustomProfile)};
+  try {
+    const current=JSON.parse(localStorage.getItem('source-folio-reader') || 'null');
+    const saved=current || JSON.parse(localStorage.getItem('source-folio-view') || 'null');
+    if(!saved || !['minimal','original','monochrome','custom'].includes(saved.profile))return fallback;
+    const migrated={...fallback,profile:saved.profile,customProfile:validateCustomProfile(saved.customProfile || defaultCustomProfile),
+      formatting:current?typeof saved.formatting==='boolean'?saved.formatting:true:saved.mode!=='clean',
+      motion:current?typeof saved.motion==='boolean'?saved.motion:false:false};
+    if(!current)try{localStorage.setItem('source-folio-reader',JSON.stringify(migrated));}catch{}
+    return migrated;
+  } catch {return fallback;}
+}
+function commentMarkers(source, profile) {
+  const rules=profile?.commentMarker, terms=rules?.tokens || ['TODO','FIXME','XXX'];
+  const escape=term=>term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const alternatives=terms.slice().sort((a,b)=>b.length-a.length).map(term=>escape(term)+'(?![\\p{L}\\p{N}_])').join('|');
+  const pattern=new RegExp('(?<![\\p{L}\\p{N}_])(?:'+alternatives+')',rules?.caseSensitive===false?'giu':'gu');
+  return [...source.matchAll(pattern)];
+}
+function formatStringStarts(text, file, tokens) {
+  const c=/\.(?:c|cc|cpp|cxx|h|hh|hpp)$/i.test(file), go=/\.go$/i.test(file);
+  if(!c && !go)return new Set();
+  const cCalls={printf:0,vprintf:0,fprintf:1,vfprintf:1,sprintf:1,vsprintf:1,snprintf:2,vsnprintf:2};
+  const goCalls={Printf:0,Sprintf:0,Fprintf:1,Errorf:0};
+  const significant=tokens.filter(token=>token.kind!=='comment' && text.slice(token.start,token.end).trim());
+  const stack=[], starts=new Set();
+  for(let index=0;index<significant.length;index++) {
+    const token=significant[index], part=text.slice(token.start,token.end);
+    if(part==='(') {
+      const previous=significant[index-1], name=previous?text.slice(previous.start,previous.end):'';
+      const isCall=/^[A-Za-z_]\w*$/.test(name);
+      const qualified=go && index>=3 && text.slice(significant[index-2].start,significant[index-2].end)==='.' && text.slice(significant[index-3].start,significant[index-3].end)==='fmt';
+      stack.push({close:')',call:isCall,arg:0,format:c?cCalls[name]:qualified?goCalls[name]:undefined});
+    } else if(part==='[' || part==='{')stack.push({close:part==='['?']':'}'});
+    else if(part===stack.at(-1)?.close)stack.pop();
+    else if(part===',' && stack.at(-1)?.call)stack.at(-1).arg++;
+    else if(token.kind==='string') {
+      const call=stack.findLast(item=>item.call);
+      if(call && call.format!==undefined && call.arg===call.format && !token.raw)starts.add(token.start);
+    }
+  }
+  return starts;
+}
+function styledTokens(text, file, profile) {
+  const styled=[], tokens=microlight(text,file), macros=[];
+  const formatStarts=formatStringStarts(text,file,tokens);
+  if(/\.(?:c|cc|cpp|cxx|h|hh|hpp)$/i.test(file)) {
+    for(const match of text.matchAll(/^[ \t]*#\s*[A-Za-z_]\w*/gm)) {
+      const start=match.index, end=start+match[0].length;
+      if(tokens.some(token=>['comment','string'].includes(token.kind) && token.start<end && token.end>start))continue;
+      macros.push({start,end,kind:'macro'});styled.push(macros.at(-1));
+    }
+  }
+  for(const token of tokens) {
+    if(macros.some(macro=>token.start>=macro.start && token.end<=macro.end))continue;
+    let kind=token.kind;
+    const source=text.slice(token.start,token.end);
+    if(kind==='keyword' && builtinTypes.test(source))kind='builtin-type';
+    if(!kind)continue;
+    if(kind==='comment' || kind==='string') {
+      const matches=kind==='comment'?commentMarkers(source,profile):token.raw?[]:[...source.matchAll(/\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}|[0-7]{1,3}|.)/g)];
+      if(kind==='string' && formatStarts.has(token.start)) {
+        const pattern=/\.go$/i.test(file)?/%(?:\[\d+\])?[-+# 0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:\[\d+\])?[vTtbcdoOxXUeEfFgGspq%]/g:
+          /%[-+# 0'"]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|L|z|j|t)?[diuoxXfFeEgGaAcspn%]/g;
+        matches.push(...source.matchAll(pattern));
       }
-      if (token.start+offset<token.end) styled.push({start:token.start+offset,end:token.end,kind:'comment'});
-    } else if (kind==='string') {
-      const matches=[...source.matchAll(/\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|.)/g)];
-      if (/\.(?:c|cc|cpp|cxx|h|hh|hpp|go)$/i.test(file))
-        matches.push(...source.matchAll(/%[-+# 0'"]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|L|z|j|t)?[diuoxXfFeEgGaAcspnqvTt%]/g));
       matches.sort((a,b)=>a.index-b.index || b[0].length-a[0].length);
       let offset=0;
-      for (const match of matches) {
-        if (match.index<offset) continue;
+      for(const match of matches) {
+        if(match.index<offset)continue;
         const start=token.start+match.index;
-        if (start>token.start+offset) styled.push({start:token.start+offset,end:start,kind:'string'});
-        styled.push({start,end:start+match[0].length,kind:match[0].startsWith('\\')?'escape':'format-specifier'});
+        if(match.index>offset)styled.push({start:token.start+offset,end:start,kind});
+        styled.push({start,end:start+match[0].length,kind:kind==='comment'?'comment-marker':match[0].startsWith('\\')?'escape':'format-specifier'});
         offset=match.index+match[0].length;
       }
-      if (token.start+offset<token.end) styled.push({start:token.start+offset,end:token.end,kind:'string'});
+      if(offset<source.length)styled.push({start:token.start+offset,end:token.end,kind});
     } else styled.push({...token,kind});
   }
   return styled.sort((a,b)=>a.start-b.start || b.end-a.end);
 }
-
-function allRanges(model) {
-  return [...model.ranges,...model.objects].sort((a,b)=>a.order-b.order || (b.end-b.start)-(a.end-a.start));
+function profileContrastWarnings(editor) {
+  const rgb=value=>value.match(/[\d.]+/g)?.map(Number);
+  const luminance=channels=>{
+    const linear=channels.slice(0,3).map(value=>{value/=255;return value<=.04045?value/12.92:((value+.055)/1.055)**2.4;});
+    return linear[0]*.2126+linear[1]*.7152+linear[2]*.0722;
+  };
+  const composite=(front,back)=>front.slice(0,3).map((value,index)=>value*(front[3]??1)+back[index]*(1-(front[3]??1)));
+  const background=node=>{
+    const layers=[];
+    for(let parent=node;parent;parent=parent.parentElement)layers.push(rgb(getComputedStyle(parent).backgroundColor));
+    return layers.reverse().reduce((color,layer)=>layer?composite(layer,color):color,[24,24,24]);
+  };
+  const warnings=[];
+  for(const [category,className] of Object.entries(syntaxClasses)) {
+    const outer=element('span',category==='commentMarker'?'comment':'');
+    const probe=element('span',className,'Preview');
+    outer.style.cssText='position:absolute;visibility:hidden;pointer-events:none';outer.append(probe);editor.append(outer);
+    const back=background(probe), ink=rgb(getComputedStyle(probe).color);
+    if(ink) {
+      const a=luminance(composite(ink,back)), b=luminance(back);
+      const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      if(ratio<4.5)warnings.push(category+' '+ratio.toFixed(2)+':1');
+    }
+    outer.remove();
+  }
+  return warnings;
 }
-
-function renderBuffer(editor, text, ranges, file, objects=[]) {
+function renderBuffer(editor, text, ranges, file, profile) {
   const boundaries = new Set([0,text.length]), starts = [0], opens = new Map(), closes = new Map();
-  const styled = styledTokens(text,file);
+  const styled = styledTokens(text,file,profile);
   for (const t of styled) { boundaries.add(t.start); boundaries.add(t.end); }
   for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n',index+1)) {
     boundaries.add(index); boundaries.add(index+1); starts.push(index+1);
   }
-  for (const r of [...ranges,...objects]) {
+  for (const r of ranges) {
     if (r.start===r.end) continue;
     for (const [map,pos] of [[opens,r.start],[closes,r.end]]) {
       boundaries.add(pos);
@@ -749,7 +723,13 @@ function renderBuffer(editor, text, ranges, file, objects=[]) {
     if (newParents) { mountActive(); newParents=false; }
     while (styled[tokenIndex]?.end <= pos) tokenIndex++;
     const token = styled[tokenIndex];
-    if (token && token.start <= pos && pos < token.end) parent.append(element('span',token.kind.replaceAll('_','-'),part));
+    if (token && token.start <= pos && pos < token.end) {
+      const span=element('span',token.kind,part);
+      if (token.kind==='comment-marker' || token.kind==='escape' || token.kind==='format-specifier') {
+        const outer=element('span',token.kind==='comment-marker'?'comment':'string');
+        outer.append(span);parent.append(outer);
+      } else parent.append(span);
+    }
     else parent.append(document.createTextNode(part));
   }
   if (!content.textContent) content.append(element('br'));
@@ -757,79 +737,21 @@ function renderBuffer(editor, text, ranges, file, objects=[]) {
   editor.replaceChildren(fragment);
   return starts;
 }
-const viewPresets = {
-  clean: {notes:false,connections:false,scopes:false,illustrations:false,effects:false,motion:false},
-  reading: {notes:true,connections:false,scopes:true,illustrations:true,effects:false,motion:false},
-  review: {notes:true,connections:false,scopes:true,illustrations:true,effects:false,motion:false},
-  diagram: {notes:false,connections:true,scopes:true,illustrations:true,effects:false,motion:false},
-  showcase: {notes:true,connections:true,scopes:true,illustrations:true,effects:true,motion:true},
-  guided: {notes:true,connections:true,scopes:true,illustrations:true,effects:true,motion:false}
-};
-const defaultCustomProfile={
-  keyword:{fontWeight:'bold'},
-  builtinType:{fontWeight:'bold'},
-  comment:{color:'#91A653'},
-  string:{fontStyle:'italic'},
-  escapeSequence:{color:'#72AABD'},
-  formatSpecifier:{color:'#72AABD'},
-  macro:{color:'#72AABD'},
-  commentMarker:{color:'#F1CE79',fontWeight:'bold'}
-};
-const syntaxClasses={keyword:'keyword',builtinType:'builtin-type',comment:'comment',string:'string',escapeSequence:'escape',formatSpecifier:'format-specifier',macro:'macro',commentMarker:'comment-marker'};
-const customProperties={color:'color',backgroundColor:'background-color',fontWeight:'font-weight',fontStyle:'font-style',textDecorationLine:'text-decoration-line',textDecorationColor:'text-decoration-color',textDecorationStyle:'text-decoration-style'};
-function validateCustomProfile(value) {
-  if (!value || typeof value!=='object' || Array.isArray(value)) throw Error('The custom profile must be a JSON object.');
-  const result={};
-  for (const [category,rules] of Object.entries(value)) {
-    if (!syntaxClasses[category]) throw Error('Unknown syntax category "'+category+'".');
-    if (!rules || typeof rules!=='object' || Array.isArray(rules)) throw Error('Rules for "'+category+'" must be an object.');
-    result[category]={};
-    for (const [property,raw] of Object.entries(rules)) {
-      const cssProperty=customProperties[property];
-      if (!cssProperty) throw Error('Unsupported property "'+property+'".');
-      const cssValue=String(raw);
-      if (cssValue!=='inherit' && !safeStyle(cssProperty,cssValue)) throw Error('Invalid '+property+' value for "'+category+'".');
-      result[category][property]=cssValue;
-    }
-  }
-  return result;
-}
-function loadViewSettings() {
-  const fallback={mode:'reading',profile:'minimal',customProfile:structuredClone(defaultCustomProfile),layers:{...viewPresets.reading}};
-  try {
-    const saved=JSON.parse(localStorage.getItem('source-folio-view') || 'null');
-    if (!saved || !viewPresets[saved.mode] || !['minimal','original','monochrome','custom'].includes(saved.profile)) return fallback;
-    const customProfile=validateCustomProfile(saved.customProfile || defaultCustomProfile);
-    return {mode:saved.mode,profile:saved.profile,customProfile,layers:{...viewPresets[saved.mode],...saved.layers}};
-  } catch { return fallback; }
-}
-function svgNode(tag, attributes={}) {
-  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
-  for (const [name,value] of Object.entries(attributes)) node.setAttribute(name,value);
-  return node;
-}
-function safeAssetUrl(source) {
-  if (typeof source !== 'string' || !source || /^(?:[a-z]+:|\/|#)/i.test(source) || source.split('/').includes('..')) return null;
-  return './shared/'+source.split('/').map(encodeURIComponent).join('/');
-}
-function safePortalHref(value) {
-  if (typeof value!=='string' || !value.trim() || /^(?:[a-z]+:|\/|#)/i.test(value.trim()) || value.replaceAll('\\','/').split('/').includes('..')) return null;
-  try {
-    const url=new URL(value,location.href);
-    return ['http:','https:'].includes(url.protocol) && url.origin===location.origin ? url.href : null;
-  } catch { return null; }
-}
-
 function editorPage() {
   const $ = id => document.getElementById(id);
-  const editor=$('editor'), viewport=$('viewport'), block=$('block'), folioOverlays=$('folio-overlays');
-  let files=[], current, original='', model={text:'',ranges:[],objects:[],definitions:[],diagnostics:[]}, starts=[0];
+  const editor=$('editor'), viewport=$('viewport'), block=$('block'), toolbar=document.querySelector('.toolbar');
+  let files=[], current, original='', model={text:'',ranges:[]}, starts=[0];
   let past=[], future=[], composing=false, dirty=false, request=0;
-  let options=[], active=0, pending=null, timer, frame=0;
-  let view=loadViewSettings();
-  const foldStates=new Map(), revealedSpoilers=new Set(), openNotes=new Set(), tourOpenNotes=new Set();
-  let tourIndex=0, activeTour=null, overlayFrame=0;
-  const prefersReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let options=[], active=0, pending=null, timer, frame=0, headerFrame=0;
+  let view=loadReaderSettings();
+  function updateHeader() {
+    const progress=Math.min(1,Math.max(0,viewport.scrollTop)/96);
+    toolbar.style.setProperty('--header-collapse',String(progress));
+  }
+  function queueHeader() {
+    if(headerFrame)return;
+    headerFrame=requestAnimationFrame(()=>{headerFrame=0;updateHeader();});
+  }
   const announce = (msg,persistent=false) => {
     clearTimeout(timer); $('notice').textContent=msg; $('notice').hidden=!msg;
     if (msg && !persistent) timer=setTimeout(()=>{$('notice').hidden=true;},2400);
@@ -885,12 +807,6 @@ function editorPage() {
     block.hidden=true; editor.classList.remove('block-active');
     if (!s || composing) return;
     const line=lineAt(s.focus);
-    if (focused && editor.children[line]?.classList.contains('folio-folded-line')) {
-      let visible=line-1;
-      while (visible>=0 && editor.children[visible]?.classList.contains('folio-folded-line')) visible--;
-      if (visible>=0) place(Math.max(starts[visible],(starts[visible+1] ?? model.text.length)-1));
-      return;
-    }
     const prefix=model.text.slice(starts[line],s.focus);
     let col=0; for (const c of prefix) col=c==='\t'?col+8-col%8:col+1;
     $('position').textContent='Ln '+(line+1)+', Col '+(col+1);
@@ -915,12 +831,8 @@ function editorPage() {
     block.hidden=false; editor.classList.add('block-active');
   }
   function queueCaret() { cancelAnimationFrame(frame); frame=requestAnimationFrame(()=>updateCaret()); }
-  function queueOverlays() {
-    cancelAnimationFrame(overlayFrame);
-    overlayFrame=requestAnimationFrame(renderFolioOverlays);
-  }
   function saveView() {
-    try { localStorage.setItem('source-folio-view',JSON.stringify(view)); } catch {}
+    try { localStorage.setItem('source-folio-reader',JSON.stringify(view)); } catch {}
   }
   function applyCustomProfileStyles() {
     let style=document.getElementById('custom-syntax-profile');
@@ -929,537 +841,67 @@ function editorPage() {
     }
     while (style.sheet.cssRules.length) style.sheet.deleteRule(0);
     for (const [category,rules] of Object.entries(view.customProfile || {})) {
-      const declarations=Object.entries(rules).map(([property,value])=>customProperties[property]+':'+value).join(';');
-      style.sheet.insertRule('html[data-syntax-profile="custom"] .'+syntaxClasses[category]+'{'+declarations+'}',0);
+      let declarations=Object.entries(rules).filter(([property])=>customProperties[property]).map(([property,value])=>customProperties[property]+':'+value).join(';');
+      if(category==='default' && rules.backgroundColor && rules.backgroundColor!=='inherit')declarations+=';--source-paper:'+rules.backgroundColor;
+      style.sheet.insertRule('html[data-syntax-profile="custom"] #editor'+(category==='default'?'':' .'+syntaxClasses[category])+'{'+declarations+'}',0);
     }
   }
   function syncViewControls() {
     document.documentElement.dataset.syntaxProfile=view.profile;
-    editor.dataset.presentationMode=view.mode;
-    editor.dataset.motion=view.layers.motion?'on':'off';
-    $('view-mode').value=view.mode;
+    editor.dataset.motion=view.motion?'on':'off';
     $('syntax-profile').value=view.profile;
+    $('show-formatting').checked=view.formatting;
+    $('animate-effects').checked=view.motion;
     applyCustomProfileStyles();
-    for (const control of document.querySelectorAll('[data-layer]')) control.checked=Boolean(view.layers[control.dataset.layer]);
   }
-  function setViewMode(mode) {
-    if (!viewPresets[mode]) return;
-    if (mode!=='guided') tourOpenNotes.clear();
-    view={...view,mode,layers:{...view.layers,...viewPresets[mode]}};
-    syncViewControls();saveView();paint();queueOverlays();
-  }
-  function applyView() { syncViewControls();saveView();paint();queueOverlays(); }
-  $('view-toggle').onclick=()=> {
+  function applyView() {const selected=selection();syncViewControls();saveView();paint();if(selected)place(selected.anchor,selected.focus);queueCaret();}
+  $('view-toggle').onclick=()=>{
     $('view-panel').hidden=!$('view-panel').hidden;
     $('view-toggle').setAttribute('aria-expanded',String(!$('view-panel').hidden));
   };
   document.addEventListener('pointerdown',event=>{
-    if (!event.target.closest('.view-control')) {
-      $('view-panel').hidden=true;
-      $('view-toggle').setAttribute('aria-expanded','false');
+    if(!event.target.closest('.view-control')) {
+      $('view-panel').hidden=true;$('view-toggle').setAttribute('aria-expanded','false');
     }
   });
-  $('view-mode').onchange=event=>setViewMode(event.target.value);
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && !$('view-panel').hidden) {
+      $('view-panel').hidden=true;$('view-toggle').setAttribute('aria-expanded','false');$('view-toggle').focus();
+    }
+  });
   $('syntax-profile').onchange=event=>{view.profile=event.target.value;applyView();};
+  $('show-formatting').onchange=event=>{view.formatting=event.target.checked;applyView();};
+  $('animate-effects').onchange=event=>{view.motion=event.target.checked;applyView();};
   $('customize-profile').onclick=()=>{
-    const editor=$('profile-editor');
-    editor.hidden=!editor.hidden;
-    if (!editor.hidden) {
-      $('profile-json').value=JSON.stringify(view.customProfile, null, 2);
-      $('profile-error').textContent='';
-      $('profile-json').focus();
+    $('profile-editor').hidden=!$('profile-editor').hidden;
+    if(!$('profile-editor').hidden) {
+      $('profile-json').value=JSON.stringify({syntax:view.customProfile},null,2);$('profile-json').focus();
     }
   };
   $('apply-profile').onclick=()=>{
     try {
-      const customProfile=validateCustomProfile(JSON.parse($('profile-json').value));
-      view={...view,profile:'custom',customProfile};$('profile-error').textContent='Custom profile applied.';applyView();
-    } catch (error) {
-      $('profile-error').textContent=error.message;
-    }
+      view={...view,profile:'custom',customProfile:validateCustomProfile(JSON.parse($('profile-json').value))};
+      applyView();
+      const warnings=profileContrastWarnings(editor);
+      $('profile-error').textContent='Custom profile applied.'+(warnings.length?' Low contrast: '+warnings.join(', ')+'. Aim for at least 4.5:1.':'');
+    } catch(error) {$('profile-error').textContent=error.message;}
   };
   $('reset-profile').onclick=()=>{
     view={...view,profile:'minimal',customProfile:structuredClone(defaultCustomProfile)};
-    $('profile-json').value=JSON.stringify(view.customProfile, null, 2);$('profile-error').textContent='Custom profile reset.';applyView();
+    $('profile-json').value=JSON.stringify({syntax:view.customProfile},null,2);
+    $('profile-error').textContent='Custom profile reset.';applyView();
   };
-  for (const control of document.querySelectorAll('[data-layer]')) control.onchange=()=>{
-    view.layers[control.dataset.layer]=control.checked;applyView();
-  };
-  $('reset-view').onclick=()=>{view={...view,mode:'reading',profile:'minimal',layers:{...viewPresets.reading}};applyView();};
+  $('reset-view').onclick=()=>{view={...view,profile:'minimal',formatting:true,motion:false};applyView();};
   syncViewControls();
-
-  function visibleFormattingRanges() {
-    return view.mode==='clean' ? [] : model.ranges;
-  }
   function paint() {
-    starts=renderBuffer(editor,model.text,visibleFormattingRanges(),current?.file||'',model.objects);
-    editor.classList.toggle('has-folio',model.objects.some(x=>['note','scope','fold','spoiler','value','anchor'].includes(x.kind)));
-    trackChanges();applyObjectStates();queueOverlays();updateDiagnostics();
-  }
-  function applyObjectStates() {
-    for (const segment of editor.querySelectorAll('.is-revealed,.tour-focus')) segment.classList.remove('is-revealed','tour-focus');
-    for (const row of editor.children) {
-      row.classList.remove('folio-folded-line');
-      row.style.removeProperty('padding-bottom');
-      row.removeAttribute('aria-hidden');
-      row.inert=false;
-    }
-    if (view.mode==='clean') return;
-    for (const object of model.objects) {
-      const segments=editor.querySelectorAll('[data-folio-key="'+CSS.escape(object.key)+'"]');
-      if (object.kind==='spoiler' && revealedSpoilers.has(object.key)) for (const segment of segments) segment.classList.add('is-revealed');
-      if (object.kind==='fold') {
-        const collapsed=foldStates.has(object.key) ? foldStates.get(object.key) : object.collapsed==='true';
-        if (collapsed) for (let line=lineAt(object.start)+1;line<=lineAt(Math.max(object.start,object.end-1));line++) {
-          const row=editor.children[line];
-          if (row) {
-            row.classList.add('folio-folded-line');
-            row.setAttribute('aria-hidden','true');
-            row.inert=true;
-          }
-        }
-      }
-    }
-  }
-  function updateDiagnostics() {
-    const control=$('diagnostics'), count=model.diagnostics?.length || 0;
-    control.hidden=!count;
-    control.textContent=count ? count+' annotation '+(count===1?'warning':'warnings') : '';
-    control.onclick=()=>announce(model.diagnostics.join(' '),true);
-  }
-  function rangeGeometry(key) {
-    const segments=[...editor.querySelectorAll('[data-folio-key="'+CSS.escape(key)+'"]')];
-    const overlayRect=folioOverlays.getBoundingClientRect();
-    const rects=segments.flatMap(segment=>[...segment.getClientRects()]).filter(rect=>rect.width || rect.height);
-    if (!rects.length) return null;
-    const left=Math.min(...rects.map(rect=>rect.left-overlayRect.left+viewport.scrollLeft));
-    const right=Math.max(...rects.map(rect=>rect.right-overlayRect.left+viewport.scrollLeft));
-    const top=Math.min(...rects.map(rect=>rect.top-overlayRect.top+viewport.scrollTop));
-    const bottom=Math.max(...rects.map(rect=>rect.bottom-overlayRect.top+viewport.scrollTop));
-    return {left,right,top,bottom,width:right-left,height:bottom-top};
-  }
-  function lineBandGeometry(object) {
-    const range=rangeGeometry(object?.key);if(!range) return null;
-    const overlayRect=folioOverlays.getBoundingClientRect();
-    const first=lineAt(object.start), last=lineAt(Math.max(object.start,object.end-1));
-    const rows=[];
-    for (let index=first;index<=last;index++) {
-      const row=editor.children[index], content=row?.querySelector('.line-content');
-      if (row && content) {
-        const contentRect=content.getBoundingClientRect(), rowRect=row.getBoundingClientRect();
-        rows.push({
-          left:contentRect.left-overlayRect.left+viewport.scrollLeft,
-          right:contentRect.right-overlayRect.left+viewport.scrollLeft,
-          contentBottom:contentRect.bottom-overlayRect.top+viewport.scrollTop,
-          top:rowRect.top-overlayRect.top+viewport.scrollTop,
-          bottom:rowRect.bottom-overlayRect.top+viewport.scrollTop,
-          height:rowRect.height
-        });
-      }
-    }
-    if (!rows.length) return range;
-    const rangeCenter=range.top+range.height/2;
-    const anchorElement=editor.querySelector('[data-folio-key="'+CSS.escape(object.key)+'"]');
-    const anchorRowElement=anchorElement?.closest('.line');
-    const explicitLine=Number(anchorRowElement?.dataset.line || 0)-1;
-    const directContent=anchorRowElement?.querySelector('.line-content')?.getBoundingClientRect();
-    const visibleRows=[...editor.children].flatMap((row,index)=>{
-      const rect=row.getBoundingClientRect();
-      const content=row.querySelector('.line-content')?.getBoundingClientRect();
-      return rect.height ? [{index,top:rect.top-overlayRect.top+viewport.scrollTop,height:rect.height,contentBottom:(content?.bottom || rect.top)-overlayRect.top+viewport.scrollTop}] : [];
-    });
-    const anchorRow=visibleRows.find(row=>row.index===explicitLine) ||
-      visibleRows.sort((a,b)=>Math.abs(a.top+a.height/2-rangeCenter)-Math.abs(b.top+b.height/2-rangeCenter))[0];
-    return {
-      ...range,
-      lineLeft:Math.min(...rows.map(row=>row.left)),
-      lineRight:Math.max(...rows.map(row=>row.right)),
-      lineContentBottom:rows.at(-1).contentBottom,
-      lineTop:rows[0].top,
-      lineBottom:rows.at(-1).bottom,
-      lineHeight:rows[0].height,
-      anchorLineTop:anchorRow?.top ?? rows[0].top,
-      anchorLineHeight:anchorRow?.height ?? rows[0].height,
-      anchorContentBottom:directContent?directContent.bottom-overlayRect.top+viewport.scrollTop:(anchorRow?.contentBottom ?? range.bottom),
-      anchorLine:anchorRow?.index ?? first,
-      firstLine: first
-    };
-  }
-  function definitionMap() {
-    const definitions=new Map();
-    for (const definition of model.definitions) if (!definition.invalid && !definitions.has(definition.id)) definitions.set(definition.id,definition);
-    return definitions;
-  }
-  function anchorMap() { return new Map(model.objects.filter(object=>object.kind==='anchor' && object.start<object.end).map(object=>[object.id,object])); }
-  function addOverlayControl(ui, className, text, x, y) {
-    const control=element('button','folio-control '+className,text);
-    control.style.left=x+'px';control.style.top=y+'px';
-    ui.append(control);return control;
-  }
-  function clearOpenNotes() {
-    openNotes.clear();tourOpenNotes.clear();queueOverlays();
-  }
-  function closeLastOpenNote() {
-    const key=[...openNotes].at(-1);
-    if (!key) return false;
-    openNotes.delete(key);queueOverlays();
-    requestAnimationFrame(()=>folioOverlays.querySelector('[data-note-key="'+CSS.escape(key)+'"]')?.focus());
-    return true;
-  }
-  function moveFromCode(node, gutterLeft) {
-    const overlay=node.getBoundingClientRect();
-    const intersects=[...editor.querySelectorAll('.line-content')].some(content=>{
-      const rect=content.getBoundingClientRect();
-      return rect.width && rect.height && overlay.left<rect.right && overlay.right>rect.left && overlay.top<rect.bottom && overlay.bottom>rect.top;
-    });
-    if (intersects) node.style.left=gutterLeft+'px';
-  }
-  function packOverlay(node, ui, minLeft, maxRight) {
-    for (let attempt=0;attempt<8;attempt++) {
-      const current=node.getBoundingClientRect();
-      const collision=[...ui.children].find(other=>{
-        if (other===node || !other.matches('.folio-control,.folio-attached,.folio-value-badge,.folio-connection-label')) return false;
-        const rect=other.getBoundingClientRect();
-        return current.left<rect.right+8 && current.right>rect.left-8 && current.top<rect.bottom+8 && current.bottom>rect.top-8;
-      });
-      if (!collision) break;
-      const rect=collision.getBoundingClientRect();
-      const nextLeft=parseFloat(node.style.left)+rect.right-current.left+8;
-      if (nextLeft+current.width<=maxRight) node.style.left=nextLeft+'px';
-      else {
-        node.style.left=minLeft+'px';
-        node.style.top=(parseFloat(node.style.top)+rect.bottom-current.top+8)+'px';
-      }
-    }
-  }
-  function relayoutCompactOverlays(ui) {
-    if (viewport.clientWidth>630) return;
-    const overlayRect=folioOverlays.getBoundingClientRect();
-    const nodes=[...ui.querySelectorAll('.folio-note-pin,.folio-value-badge,.folio-attached')];
-    for (const node of nodes) {
-      const key=node.dataset.overlayKey, target=editor.querySelector('[data-folio-key="'+CSS.escape(key || '')+'"]');
-      const row=target?.closest('.line'), content=row?.querySelector('.line-content')?.getBoundingClientRect();
-      if (!row || !content) continue;
-      const left=content.left-overlayRect.left+viewport.scrollLeft, top=content.bottom-overlayRect.top+viewport.scrollTop;
-      node.style.left=left+'px';
-      node.style.top=(top+6)+'px';
-      packOverlay(node,ui,12,viewport.scrollLeft+viewport.clientWidth-12);
-    }
-  }
-  function settleConnectionLabel(node, ui, originTop) {
-    const minTop=viewport.scrollTop+8, maxTop=viewport.scrollTop+viewport.clientHeight-48;
-    for (const offset of [0, -42, 42, -84, 84, -126, 126, -168, 168]) {
-      node.style.top=Math.max(minTop,Math.min(maxTop,originTop+offset))+'px';
-      const current=node.getBoundingClientRect();
-      const hitsCode=[...editor.querySelectorAll('.line-content')].some(content=>{
-        if (content.parentElement.classList.contains('folio-folded-line')) return false;
-        const rect=content.getBoundingClientRect();
-        return rect.width && rect.height && current.left<rect.right && current.right>rect.left && current.top<rect.bottom && current.bottom>rect.top;
-      });
-      const hitsUi=[...ui.children].some(other=>{
-        if (other===node || !other.matches('.folio-control,.folio-attached,.folio-value-badge,.folio-connection-label')) return false;
-        const rect=other.getBoundingClientRect();
-        return current.left<rect.right && current.right>rect.left && current.top<rect.bottom && current.bottom>rect.top;
-      });
-      if (!hitsCode && !hitsUi) return;
-    }
-    node.hidden=true;
-  }
-  function activateTour(definition,index) {
-    activeTour=definition;tourIndex=Math.max(0,Math.min(index,(definition.steps?.length || 1)-1));queueOverlays();
-    tourOpenNotes.clear();
-    const step=definition.steps?.[tourIndex], anchor=anchorMap().get(step?.focus);
-    if (step?.note) {
-      for (const object of model.objects.filter(item=>item.kind==='note' && item.ref===step.note)) tourOpenNotes.add(object.key);
-    }
-    if (anchor) {
-      const geometry=rangeGeometry(anchor.key);
-      if (geometry) viewport.scrollTo({top:Math.max(0,geometry.top-viewport.clientHeight*.25),behavior:prefersReducedMotion.matches?'auto':'smooth'});
-    }
-  }
-  function renderFolioOverlays() {
-    for (const focused of editor.querySelectorAll('.tour-focus')) focused.classList.remove('tour-focus');
-    for (const target of editor.querySelectorAll('.folio-connection-target')) {
-      target.classList.remove('folio-connection-target');
-      target.style.removeProperty('--connection-color');
-    }
-    for (const target of editor.querySelectorAll('.folio-note-target')) target.classList.remove('folio-note-target');
-    for (const row of editor.children) row.style.removeProperty('padding-bottom');
-    for (const object of model.objects.filter(item=>item.kind==='fold')) {
-      const row=editor.children[lineAt(object.start)];
-      if (row) row.style.paddingBottom='44px';
-    }
-    const spacerRight=viewport.scrollLeft+viewport.clientWidth-12, spacerAnchors=anchorMap();
-    const compactOverlay=viewport.clientWidth<=630;
-    const reserveFactSpace=object=>{
-      const band=lineBandGeometry(object);
-      if (band && band.lineRight+260>spacerRight) {
-        const row=editor.children[band.anchorLine];
-        if (row) row.style.paddingBottom=Math.max(parseFloat(row.style.paddingBottom)||0,38)+'px';
-      }
-    };
-    for (const object of model.objects.filter(item=>item.kind==='value')) reserveFactSpace(object);
-    for (const definition of model.definitions.filter(item=>['badge','callout'].includes(item.type) && !item.invalid)) reserveFactSpace(spacerAnchors.get(definition.target));
-    if (compactOverlay) {
-      for (const object of model.objects.filter(item=>item.kind==='note' || item.kind==='value')) {
-        const band=lineBandGeometry(object), row=band&&editor.children[band.anchorLine];
-        if (row) row.style.paddingBottom=Math.max(parseFloat(row.style.paddingBottom)||0,44)+'px';
-      }
-      for (const definition of model.definitions.filter(item=>['badge','callout'].includes(item.type) && !item.invalid)) {
-        const band=lineBandGeometry(spacerAnchors.get(definition.target)), row=band&&editor.children[band.anchorLine];
-        if (row) row.style.paddingBottom=Math.max(parseFloat(row.style.paddingBottom)||0,44)+'px';
-      }
-    }
-    folioOverlays.replaceChildren();
-    folioOverlays.classList.remove('folio-overlays-has-tour');
-    editor.classList.remove('tour-active');
-    editor.style.removeProperty('--tour-dock-height');
-    if (!current || view.mode==='clean') return;
-    const width=Math.max(viewport.clientWidth,editor.scrollWidth), height=Math.max(viewport.clientHeight,editor.scrollHeight);
-    folioOverlays.style.width=width+'px';folioOverlays.style.height=height+'px';
-    const svg=svgNode('svg',{class:'folio-svg',width,height,'aria-hidden':'true'});
-    const defs=svgNode('defs');
-    const colors={mint:'#82c9b5',blue:'#7ea8e8',amber:'#ddb36a',red:'#e98a83',violet:'#b59be2'};
-    for (const [name,color] of Object.entries(colors)) {
-      const marker=svgNode('marker',{id:'folio-arrow-'+name,viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'5',markerHeight:'5',orient:'auto-start-reverse'});
-      marker.append(svgNode('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:color}));defs.append(marker);
-    }
-    svg.append(defs);folioOverlays.append(svg);
-    const ui=element('div','folio-ui');folioOverlays.append(ui);
-    const uiViewportLeft=viewport.scrollLeft+12, uiViewportRight=viewport.scrollLeft+viewport.clientWidth-12;
-    const definitions=definitionMap(), anchors=anchorMap();
-    const tours=[...definitions.values()].filter(definition=>definition.type==='tour');
-    if (view.mode==='guided' && !activeTour) activeTour=tours[0] || null;
-    const activeStep=view.mode==='guided'?activeTour?.steps?.[tourIndex]:null;
-    const connections=[...definitions.values()].filter(definition=>definition.type==='connection' &&
-      (view.mode!=='guided' || (activeStep?.activate && definition.id===activeStep.activate)));
-
-    if (view.mode==='review') {
-      const review=element('aside','folio-review-panel');
-      review.setAttribute('aria-label','Code review annotations');
-      const notes=model.objects.filter(object=>object.kind==='note' && definitions.has(object.ref));
-      review.append(element('h3','',notes.length+' review '+(notes.length===1?'note':'notes')));
-      for (const object of notes) {
-        const definition=definitions.get(object.ref), item=element('button','folio-review-item');
-        item.append(element('strong','',definition.title || object.ref),element('span','',definition.tone || definition.type || 'note'),element('small','','Line '+(lineAt(object.start)+1)));
-        item.onclick=()=>{
-          openNotes.add(object.key);renderFolioOverlays();
-          const geometry=rangeGeometry(object.key);
-          if (geometry) viewport.scrollTo({top:Math.max(0,geometry.top-viewport.clientHeight*.35),behavior:prefersReducedMotion.matches?'auto':'smooth'});
-        };
-        review.append(item);
-      }
-      ui.append(review);
-    }
-
-    if (view.layers.effects) {
-      for (const definition of model.definitions.filter(item=>item.type==='effect' && !item.invalid)) {
-        const target=anchors.get(definition.target);
-        if (!target) continue;
-        for (const name of String(definition.effects || definition.effect || '').split(/[,\s]+/).filter(name=>classes.has(name))) {
-          for (const segment of editor.querySelectorAll('[data-folio-key="'+CSS.escape(target.key)+'"]')) segment.classList.add('fx-'+name);
-        }
-      }
-    }
-
-    if (view.layers.scopes) {
-      for (const object of model.objects.filter(item=>item.kind==='scope')) {
-        const box=rangeGeometry(object.key);if(!box) continue;
-        svg.append(svgNode('rect',{x:Math.max(2,box.left-10),y:box.top-6,width:box.width+20,height:box.height+12,rx:'7',class:'folio-scope-box'}));
-        const labelY=box.bottom>viewport.scrollTop+36 ? Math.max(viewport.scrollTop+18,box.top-10) : box.top-10;
-        const label=svgNode('text',{x:box.left+4,y:labelY,class:'folio-scope-label'});
-        label.textContent=object.label || object.title || object.id;svg.append(label);
-      }
-    }
-
-    if (view.layers.connections) {
-      for (const definition of connections) {
-        const fromObject=anchors.get(definition.from), toObject=anchors.get(definition.to);
-        const from=lineBandGeometry(fromObject), to=lineBandGeometry(toObject);
-        if (!from || !to || !fromObject || !toObject) continue;
-        const colorName=colors[definition.color]?definition.color: 'mint', color=colors[colorName];
-        const route=definition.route==='left'?'right':(definition.route || 'auto');
-        let d, startY=from.top+from.height/2, endY=to.top+to.height/2;
-        const top=Math.min(startY,endY), bottom=Math.max(startY,endY), overlayRect=folioOverlays.getBoundingClientRect();
-        const intersectingLines=[...editor.querySelectorAll('.line-content')]
-          .map(node=>node.getBoundingClientRect())
-          .filter(rect=>rect.bottom-overlayRect.top+viewport.scrollTop>=top && rect.top-overlayRect.top+viewport.scrollTop<=bottom);
-        const occupiedRight=Math.max(from.lineRight || from.right,to.lineRight || to.right,...intersectingLines.map(rect=>rect.right-overlayRect.left+viewport.scrollLeft));
-        const visibleRight=viewport.scrollLeft+viewport.clientWidth-18;
-        const startX=(from.lineRight || from.right)+8, endX=(to.lineRight || to.right)+8;
-        const rightLane=Math.min(width-20,Math.max(visibleRight,occupiedRight+56));
-        d=route==='direct' ? `M ${startX} ${startY} L ${endX} ${endY}` :
-          `M ${startX} ${startY} C ${rightLane} ${startY}, ${rightLane} ${endY}, ${endX} ${endY}`;
-        const connectionClass=['folio-connection',definition.style==='invalid'?'is-invalid':''].join(' ');
-        svg.append(svgNode('path',{d,class:'folio-connection-halo'}));
-        const path=svgNode('path',{d,class:connectionClass,stroke:color,'marker-end':'url(#folio-arrow-'+colorName+')'});
-        if (definition.bidirectional==='true' || definition.bidirectional===true) path.setAttribute('marker-start','url(#folio-arrow-'+colorName+')');
-        svg.append(path);
-        for (const object of [fromObject,toObject]) {
-          for (const segment of editor.querySelectorAll('[data-folio-key="'+CSS.escape(object.key)+'"]')) {
-            segment.classList.add('folio-connection-target');
-            segment.style.setProperty('--connection-color',color);
-          }
-        }
-        if (definition.label) {
-          const pill=element('span','folio-connection-label',definition.label);
-          const topBound=viewport.scrollTop+20, bottomBound=viewport.scrollTop+viewport.clientHeight-36;
-          const labelTop=Math.max(topBound,Math.min(bottomBound,(startY+endY)/2-12));
-          pill.style.left=Math.max(uiViewportLeft,Math.min(width-260,uiViewportRight-250,rightLane-24))+'px';
-          pill.style.top=labelTop+'px';pill.style.color=color;ui.append(pill);
-          settleConnectionLabel(pill,ui,labelTop);
-        }
-        if (view.layers.motion && !prefersReducedMotion.matches && /particles|pulse/.test(String(definition.effect || ''))) {
-          const count=definition.effect==='pulse'?1:2;
-          for (let index=0;index<count;index++) {
-            const particle=svgNode('circle',{r:definition.effect==='pulse'?'4':'2.7',fill:color,class:'folio-particle'});
-            const motion=svgNode('animateMotion',{dur:(index+3)+'s',repeatCount:'indefinite',begin:(-index*1.3)+'s',path:d});particle.append(motion);svg.append(particle);
-          }
-        }
-      }
-    }
-
-    if (view.layers.notes) {
-      for (const object of model.objects.filter(item=>item.kind==='note')) {
-        const definition=definitions.get(object.ref), box=lineBandGeometry(object);
-        if (!definition || !box || (view.mode==='guided' && activeStep?.note===object.ref)) continue;
-        const noteOpen=openNotes.has(object.key) || tourOpenNotes.has(object.key);
-        const tone=definition.tone || 'explanation';
-        const glyph=({warning:'!',suggestion:'!',bug:'×',praise:'◆',design:'◆',decision:'◆'})[tone] || 'i';
-        const pinX=box.lineRight+12+28<=uiViewportRight?box.lineRight+12:uiViewportLeft+48;
-        const pin=addOverlayControl(ui,'folio-note-pin',glyph,compactOverlay?box.lineLeft:pinX,
-          compactOverlay?box.anchorContentBottom+6:box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2));
-        pin.dataset.noteKey=object.key;
-        pin.dataset.overlayKey=object.key;
-        pin.classList.add('tone-'+tone);
-        if (!compactOverlay) moveFromCode(pin,Math.max(uiViewportLeft,box.lineLeft-36));
-        packOverlay(pin,ui,uiViewportLeft,uiViewportRight);
-        pin.setAttribute('aria-expanded',String(noteOpen));
-        pin.setAttribute('aria-label',(noteOpen?'Hide ':'Show ')+(definition.title || 'code note'));
-        pin.onclick=()=>{
-          if (!tourOpenNotes.delete(object.key)) openNotes.has(object.key)?openNotes.delete(object.key):openNotes.add(object.key);
-          queueOverlays();
-        };
-        for (const segment of editor.querySelectorAll('[data-folio-key="'+CSS.escape(object.key)+'"]')) {
-          segment.classList.toggle('folio-note-target',noteOpen);
-        }
-        if (!noteOpen) continue;
-        const card=element('article','folio-note-card is-open tone-'+tone);
-        const heading=element('span','folio-note-kicker',tone);
-        const close=element('button','folio-note-close','×');
-        close.type='button';close.setAttribute('aria-label','Close '+(definition.title || 'note'));
-        close.onclick=()=>{
-          if (!openNotes.delete(object.key)) tourOpenNotes.delete(object.key);
-          queueOverlays();
-          requestAnimationFrame(()=>folioOverlays.querySelector('[data-note-key="'+CSS.escape(object.key)+'"]')?.focus());
-        };
-        card.append(heading,close);
-        card.append(element('h3','',definition.title || 'Code note'));
-        if (definition.body) card.append(element('p','',definition.body));
-        ui.append(card);
-        if (box.lineRight+24+380<=uiViewportRight) {
-          card.style.left=(box.lineRight+24)+'px';card.style.top=box.top+'px';
-        } else {
-          card.classList.add('is-docked');
-          card.style.left=box.lineLeft+'px';
-          card.style.top=(box.lineContentBottom+14)+'px';
-          const row=editor.children[box.anchorLine];
-          if (row) row.style.paddingBottom=(card.offsetHeight+24)+'px';
-        }
-      }
-      for (const object of model.objects.filter(item=>item.kind==='value')) {
-        const definition=definitions.get(object.ref), box=lineBandGeometry(object);
-        if (!definition || !box) continue;
-        const value=element('span','folio-value-badge',(definition.label ? definition.label+': ' : '')+definition.value);
-        value.dataset.overlayKey=object.key;
-        const inFlow=compactOverlay || box.lineRight+260>uiViewportRight;
-        value.style.left=(inFlow?box.lineLeft:box.lineRight+12)+'px';
-        value.style.top=(inFlow?box.anchorContentBottom+6:box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2))+'px';ui.append(value);
-        packOverlay(value,ui,uiViewportLeft,uiViewportRight);
-      }
-    }
-
-    for (const object of model.objects.filter(item=>item.kind==='fold')) {
-      const box=lineBandGeometry(object);if(!box) continue;
-      const collapsed=foldStates.has(object.key)?foldStates.get(object.key):object.collapsed==='true';
-      const control=addOverlayControl(ui,'folio-fold-control',(collapsed?'▸ ':'▾ ')+(object.label || object.title || object.id),box.lineLeft,box.lineContentBottom+8);
-      control.setAttribute('aria-expanded',String(!collapsed));
-      packOverlay(control,ui,uiViewportLeft,uiViewportRight);
-      control.onclick=()=>{foldStates.set(object.key,!collapsed);applyObjectStates();queueOverlays();};
-    }
-    for (const object of model.objects.filter(item=>item.kind==='spoiler')) {
-      const box=lineBandGeometry(object);if(!box) continue;
-      const revealed=revealedSpoilers.has(object.key);
-      const control=addOverlayControl(ui,'folio-spoiler-control',revealed?'Conceal':'Reveal '+(object.label || 'code'),box.lineRight+12,box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2));
-      control.setAttribute('aria-pressed',String(revealed));
-      packOverlay(control,ui,uiViewportLeft,uiViewportRight);
-      control.onclick=()=>{revealed?revealedSpoilers.delete(object.key):revealedSpoilers.add(object.key);applyObjectStates();queueOverlays();};
-    }
-
-    if (view.layers.illustrations) {
-      for (const definition of model.definitions.filter(item=>item.type==='illustration' && !item.invalid)) {
-        const target=anchors.get(definition.target), box=lineBandGeometry(target), src=safeAssetUrl(definition.src);
-        if (!box || !src) continue;
-        const figure=element('figure','folio-illustration'), image=element('img');
-        image.src=src;image.alt=definition.alt || definition.caption || 'Code illustration';image.loading='lazy';
-        figure.style.left=(box.lineRight+24)+'px';figure.style.top=box.top+'px';figure.append(image);
-        if (definition.caption) figure.append(element('figcaption','',definition.caption));ui.append(figure);
-      }
-    }
-
-    for (const definition of model.definitions.filter(item=>['portal','badge','callout'].includes(item.type) && !item.invalid)) {
-      const target=anchors.get(definition.target), box=lineBandGeometry(target);if(!box) continue;
-      const node=definition.type==='portal'?element('a','folio-attached folio-portal'):element('span','folio-attached folio-'+definition.type);
-      node.dataset.overlayKey=target.key;
-      node.textContent=definition.label || definition.title || definition.type;
-      const inFlow=['badge','callout'].includes(definition.type) && (compactOverlay || box.lineRight+260>uiViewportRight);
-      node.style.left=(inFlow?box.lineLeft:box.lineRight+12)+'px';
-      node.style.top=(inFlow?box.anchorContentBottom+6:box.anchorLineTop+Math.max(0,(box.anchorLineHeight-28)/2))+'px';
-      if (definition.type==='portal') {
-        const href=safePortalHref(definition.href);
-        if (href) {node.href=href;node.rel='noopener noreferrer';node.target='_blank';}
-      }
-      ui.append(node);packOverlay(node,ui,uiViewportLeft,uiViewportRight);
-    }
-
-    if (view.mode==='guided' && activeTour?.steps?.length) {
-      folioOverlays.classList.add('folio-overlays-has-tour');
-      const definition=activeTour;
-      const step=definition.steps[tourIndex];
-      const dock=element('nav','folio-tour');
-      dock.setAttribute('aria-label',definition.title || 'Guided code tour');
-      dock.append(element('strong','',definition.title || 'Guided tour'));
-      dock.append(element('span','folio-tour-count',(tourIndex+1)+' of '+definition.steps.length));
-      const copy=element('p','',step?.text || 'Follow the highlighted expression.');
-      dock.append(copy);
-      if (step?.note && definitions.has(step.note)) {
-        const note=definitions.get(step.note), noteBox=element('section','folio-tour-note');
-        noteBox.append(element('span','folio-note-kicker',note.tone || 'note'),element('h3','',note.title || step.note));
-        if (note.body) noteBox.append(element('p','',note.body));
-        dock.append(noteBox);
-      }
-      const previous=element('button','','Previous'), next=element('button','',tourIndex===definition.steps.length-1?'Restart':'Next');
-      previous.disabled=tourIndex===0;
-      previous.onclick=()=>activateTour(definition,tourIndex-1);
-      next.onclick=()=>activateTour(definition,tourIndex===definition.steps.length-1?0:tourIndex+1);
-      dock.append(previous,next);ui.append(dock);
-      requestAnimationFrame(()=>editor.style.setProperty('--tour-dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px'));
-      editor.classList.add('tour-active');
-      const focus=anchors.get(step?.focus), box=focus?rangeGeometry(focus.key):null;
-      if (box) svg.append(svgNode('rect',{x:box.left-7,y:box.top-4,width:box.width+14,height:box.height+8,rx:'7',class:'folio-tour-focus-box'}));
-    } else {
-      editor.classList.remove('tour-active');
-      editor.style.removeProperty('--tour-dock-height');
-    }
-    requestAnimationFrame(()=>relayoutCompactOverlays(ui));
+    starts=renderBuffer(editor,model.text,view.formatting?model.ranges:[],current?.file||'',view.profile==='custom'?view.customProfile:undefined);
+    trackChanges();
   }
   function snapshot(s=selection()) { return {model,anchor:s?.anchor??0,focus:s?.focus??0}; }
   function replace(from,to,value,after,previous) {
     value=value.replace(/\r\n?/g,'\n');
     past.push(previous||snapshot()); if(past.length>200) past.shift(); future=[];
-    const movedObjects=moveRanges(model.objects,from,to,value.length,true);
-    model={...model,text:model.text.slice(0,from)+value+model.text.slice(to),ranges:moveRanges(model.ranges,from,to,value.length),objects:movedObjects};
-    analyzeFolio(model);
+    model={...model,text:model.text.slice(0,from)+value+model.text.slice(to),ranges:moveRanges(model.ranges,from,to,value.length)};
     paint(); const destination=after??[from+value.length,from+value.length];
     place(...destination); updateCaret(true);
   }
@@ -1519,7 +961,6 @@ function editorPage() {
     if(cmd && (key==='z'||key==='y')) { e.preventDefault();historyStep(key==='z' && !e.shiftKey);return; }
     if(cmd && key==='a') {e.preventDefault();place(0,model.text.length);return;}
     if(e.key==='Escape') {
-      if (closeLastOpenNote()) {e.preventDefault();return;}
       $('open').focus();return;
     }
     if(e.key!=='Tab') return;
@@ -1527,27 +968,26 @@ function editorPage() {
     if(!e.shiftKey && s.from===s.to) {selectedReplace('\t');return;}
     const begin=starts[lineAt(s.from)], last=lineAt(Math.max(s.from,s.to-1));
     const end=starts[last+1]===undefined?model.text.length:starts[last+1]-1;
-    let text=model.text, ranges=model.ranges, objects=model.objects;
+    let text=model.text, ranges=model.ranges;
     for (let line=last;line>=lineAt(begin);line--) {
       const pos=starts[line];
       const remove=e.shiftKey ? (/^(?:\t| {1,8})/.exec(text.slice(pos))?.[0].length||0) : 0;
       const insert=e.shiftKey?'':'\t';
       if (!remove && !insert) continue;
       ranges=moveRanges(ranges,pos,pos+remove,insert.length);
-      objects=moveRanges(objects,pos,pos+remove,insert.length,true);
       text=text.slice(0,pos)+insert+text.slice(pos+remove);
     }
     if (text===model.text) return;
     past.push(snapshot(s)); if (past.length>200) past.shift(); future=[];
     const delta=text.length-model.text.length;
-    model={...model,text,ranges,objects};analyzeFolio(model);paint();
+    model={...model,text,ranges};paint();
     if(s.from===s.to) place(Math.max(begin,s.from+delta));
     else place(begin,end+delta);
     updateCaret(true);
   });
   document.addEventListener('selectionchange',queueCaret);
   for(const event of ['focus','blur']) editor.addEventListener(event,queueCaret);
-  window.addEventListener('resize',()=>{queueCaret();queueOverlays();}); document.fonts.ready.then(()=>{queueCaret();queueOverlays();});
+  window.addEventListener('resize',queueCaret);document.fonts.ready.then(queueCaret);
 
   function closePicker(focus=false) {
     $('panel').hidden=true;$('open').setAttribute('aria-expanded','false');$('query').setAttribute('aria-expanded','false');
@@ -1585,7 +1025,6 @@ function editorPage() {
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('.picker')) closePicker();});
   document.querySelector('.picker').addEventListener('focusout',e=>{if(!e.currentTarget.contains(e.relatedTarget)) closePicker();});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && openNotes.size) {e.preventDefault();closeLastOpenNote();return;}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPicker();}
   });
   function choose(file) {
@@ -1607,24 +1046,8 @@ function editorPage() {
       if(!response.ok) throw Error('Could not load '+item.file+' (HTTP '+response.status+').');
       const source=await response.text();
       if(serial!==request) return;
-      let companion=null, companionWarning='';
-      try {
-        const metadata=await fetch('./shared/'+path+'.folio.json');
-        if (metadata.ok) {
-          try { companion=JSON.parse(await metadata.text()); }
-          catch { companionWarning='Companion folio metadata is not valid JSON.'; }
-        }
-      } catch (error) {
-        if (!error.message?.includes('404')) companionWarning='Companion folio metadata could not be read: '+error.message;
-      }
-      if(serial!==request) return;
-      const parsed=parseSource(source.replace(/\r\n?/g,'\n'),item.file,companion);
-      if (companionWarning) {
-        parsed.parseDiagnostics.push(companionWarning);
-        analyzeFolio(parsed);
-      }
+      const parsed=parseSource(source.replace(/\r\n?/g,'\n'),item.file);
       current=item;model=parsed;original=parsed.text;past=[];future=[];
-      foldStates.clear();revealedSpoilers.clear();openNotes.clear();tourOpenNotes.clear();activeTour=null;tourIndex=0;
       paint();
       editor.contentEditable='true';$('filename').textContent=item.file;displayAddedDate($('selected-date'),item.added);$('status-file').textContent=item.file;
       $('raw-source').href='./shared/'+path;$('raw-source').hidden=false;
@@ -1632,15 +1055,14 @@ function editorPage() {
       $('language').textContent=({go:'Go',c:'C',js:'JavaScript',ts:'TypeScript',py:'Python',html:'HTML',css:'CSS',md:'Markdown',rs:'Rust',cpp:'C++'})[ext] || ext;
       document.title=item.file+' | Source Folio';
       const url=new URL(location.href), requested=initial?Number(url.searchParams.get('line')):0;
-      const showcase=initial && !url.searchParams.has('line') && !url.searchParams.has('id') && !url.searchParams.has('file') && item.file==='flow-story.js';
       const line=Math.min(starts.length,Math.max(1,Math.trunc(requested)||1));
-      const caret=showcase?Math.min(line+2,starts.length):line;
+      const caret=line;
       if (!initial) { url.searchParams.delete('file');url.searchParams.set('id',item.id); }
       if(!initial) url.searchParams.delete('line');
       history.replaceState(null,'',url);
       await document.fonts.ready;if(serial!==request) return;
       editor.focus({preventScroll:true});place(starts[caret-1]);
-      viewport.scrollTop=line===1?0:editor.children[line-1].offsetTop-12;viewport.scrollLeft=0;updateCaret();
+      viewport.scrollTop=line===1?0:editor.children[line-1].offsetTop-12;viewport.scrollLeft=0;updateHeader();updateCaret();
     } catch(error) {
       if(serial!==request) return;
       editor.contentEditable=current?'true':'false';announce(error.message,true);$('open').focus();
@@ -1653,7 +1075,8 @@ function editorPage() {
   };
   $('share').onclick=async()=>{
     if(!current) return;
-    const url=new URL(location.href);url.searchParams.set('id',current.id);
+    const url=new URL(location.href);url.search='';url.searchParams.set('id',current.id);
+    const line=new URL(location.href).searchParams.get('line');if(line)url.searchParams.set('line',line);
     try {await copyPlain(url.href);announce('File link copied');} catch {announce(url.href,true);}
   };
   async function init() {
@@ -1661,9 +1084,9 @@ function editorPage() {
       const r=await fetch('./manifest.txt');if(!r.ok) throw Error('Could not load manifest.txt (HTTP '+r.status+').');
       files=parseManifest(await r.text());if(!files.length) throw Error('No files listed in manifest.txt.');
       const params=new URL(location.href).searchParams;
-      const requestedMode=params.get('view'), requestedProfile=params.get('profile');
-      if (requestedMode && viewPresets[requestedMode]) view.mode=requestedMode,view.layers={...view.layers,...viewPresets[requestedMode]};
-      if (requestedProfile && ['minimal','original','monochrome','custom'].includes(requestedProfile)) view.profile=requestedProfile;
+      const requestedProfile=params.get('profile');
+      if(['minimal','original','monochrome','custom'].includes(requestedProfile))view.profile=requestedProfile;
+      if(params.has('view'))view.formatting=params.get('view')!=='clean';
       syncViewControls();
       const id=params.get('id'), file=params.get('file');
       const entry=id!==null?files.find(x=>x.id===id):file!==null?files.find(x=>x.file===file):files[0];
@@ -1671,9 +1094,7 @@ function editorPage() {
       await load(entry,true);
     } catch(error) {announce(error.message,true);}
   }
-  window.addEventListener('scroll',queueOverlays,true);
-  viewport.addEventListener('scroll',queueOverlays,{passive:true});
-  prefersReducedMotion.addEventListener?.('change',queueOverlays);
+  viewport.addEventListener('scroll',()=>{queueHeader();queueCaret();},{passive:true});
   init();
 }
 if (document.querySelector('#editor')) editorPage();

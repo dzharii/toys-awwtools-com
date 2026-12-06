@@ -1,4 +1,4 @@
-/*<span class="muted">*/console.log('Hello, World!');/*</span>*/
+console.log('Hello, World!');
 
 const data1 =
 `#...#
@@ -27,8 +27,8 @@ try {
 }
 
 
-(/*<span class="box">*/function solve(data, countSquares, onResult)/*</span>*/ {
-    if (!data) /*<span class="fragile">*/throw "invalid_data_empty"/*</span>*/;
+(function solve(data, countSquares, onResult) {
+    if (!data) throw "invalid_data_empty";
 
     let map = data.split(/\r?\n/).map(row => row.split(''));
     // console.log(JSON.stringify(map));
@@ -58,14 +58,14 @@ function countSquares(map, row, col) {
 	      && exists(row + delta, col)
 	      && exists(row + delta, col + delta);
 
-	if (!exist) /*<span class="fragile">*/break/*</span>*/;
+	if (!exist) break;
 
 	const found =
 	      (map[row][col + delta] === '#')
 	      + (map[row + delta][col] === '#')
               + (map[row + delta][col + delta] === '#');
 	// console.log(`Found ${found}; delta = ${delta}; map[+delta][+delta] = ${map[row + delta][col + delta]}`);
-	if (/*<span class="verified">*/found == 3/*</span>*/) /*<span class="burst">*/count++/*</span>*/;
+	if (found == 3) count++;
     }
 
     return count;

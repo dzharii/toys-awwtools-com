@@ -18,7 +18,7 @@ bool repeating(const char *line, size_t line_len, size_t take) {
     const char *copy = line;
     bool match = true;
     for (size_t i = take; i < line_len; i += take) {
-        if (/*<font size="large">*/!dirty_eq(copy, &line[i], take, min(line_len - i, take))/* </font>*/) {
+        if (/*<font style="font-size: 1.25em">*/!dirty_eq(copy, &line[i], take, min(line_len - i, take))/*</font>*/) {
             match = /*<span class="marker">*/false/*</span>*/;
             break;
         }
