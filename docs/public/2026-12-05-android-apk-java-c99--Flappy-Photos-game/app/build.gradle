@@ -1,0 +1,71 @@
+plugins {
+    id "com.android.application"
+}
+
+def signingPropertiesFile = System.getenv("FLAPPY_PHOTOS_SIGNING_PROPERTIES")
+        ? file(System.getenv("FLAPPY_PHOTOS_SIGNING_PROPERTIES"))
+        : new File(
+                System.getProperty("user.home"),
+                ".local/share/flappy-photos-signing/release-signing.properties"
+        )
+def signingProperties = new Properties()
+if (signingPropertiesFile.exists()) {
+    signingProperties.load(signingPropertiesFile.newDataInputStream())
+}
+
+android {
+    namespace "com.dzharii.flappyc"
+    compileSdk 34
+    ndkVersion "30.0.16248370"
+
+    defaultConfig {
+        applicationId "com.dzharii.flappyc"
+        minSdk 34
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+
+        externalNativeBuild {
+            cmake {
+                abiFilters "arm64-v8a", "x86_64"
+            }
+
+            signingConfigs {
+                release {
+                    if (!signingProperties.isEmpty()) {
+                        storeFile file(signingProperties["storeFile"])
+                        storePassword signingProperties["storePassword"]
+                        keyAlias signingProperties["keyAlias"]
+                        keyPassword signingProperties["keyPassword"]
+                    }
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = false
+    }
+
+    buildTypes {
+        release {
+            if (!signingProperties.isEmpty()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file("src/main/cpp/CMakeLists.txt")
+            version "3.22.1"
+        }
+    }
+}
