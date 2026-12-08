@@ -2,14 +2,38 @@ Source Folio examples
 =====================
 
 One immediately editable reader, 32 comment-authored effects, reader-owned
-syntax profiles, and clean source copying. There are no relationship canvases,
-hidden code sections, note/badge objects, tours or companion metadata.
+syntax profiles, scratch authoring, side comments, formatted downloads and clean source copying.
+There are no relationship canvases,
+hidden code sections, badge objects, tours or companion metadata files.
 The detailed publishing guide and effect builder live in ../guide.html.
 
-The seven source examples retain their clean code after removal of the
-former structural presentation markers and trailing-whitespace cleanup.
+The seven original source examples retain their clean code after removal of the
+former structural presentation markers and trailing-whitespace cleanup. The eighth
+source example adds a UI-annotated PowerShell explanation.
 The explanations below preserve the useful context from that metadata without
 introducing another annotation system.
+
+advent-of-code-2026-day07-part1.ps1
+--------------------------------
+
+Problem: https://adventofcode.com/2026/day/7
+The supplied PowerShell solution is preserved, with original explanatory
+comments and ASCII diagrams. Its large puzzle input is replaced by six invented
+constraints; no puzzle prose or personal input is reproduced.
+
+Read top to bottom: sentence-to-equation translation, the shared X/Y augmented
+matrix, partial pivoting, normalization, elimination, consistency and uniqueness.
+Marker connects the key equations and elimination update; Underline connects
+the shared constants and pivot map. Warnings mark the unary-comma array trap,
+floating-point tolerance, free columns and contradictions. Nested emphasis on 2
+explains the midpoint coefficient; Ribbon marks the final SHOVEL result.
+
+Run with PowerShell 7: pwsh -NoProfile -File advent-of-code-2026-day07-part1.ps1
+Expected: SHOVEL = 10 14, four resolved locations and two unresolved locations.
+U and V deliberately remain unanchored; their relationship alone is not unique.
+Location print order can vary because hashtable enumeration is not ordered.
+Native <# ... #> comments retain executable PowerShell. All visual annotations
+were applied through the editor UI and the Save download is the shared source.
 
 advent-of-code-2026-day04.c
 -------------------------
@@ -67,8 +91,8 @@ annotation example still demonstrates additions, warnings, debt and Big arrow.
 Authoring and reader behavior
 ----------------------------
 
-Use paired b/strong, i/em, u, s, mark, font or span tags inside C-style or HTML
-comments. Only validated pairs are removed from displayed/copied source.
+Use paired b/strong, i/em, u, s, mark, font or span tags inside C-style, HTML,
+or native PowerShell comments. Only validated pairs are removed from displayed/copied source.
 Unknown or unmatched markers stay literal. Typed/pasted markers in an open
 editor remain ordinary text. See the guide for the exact 32 effect names and
 allowlisted colors/sizes/weights/decorations/cycles.
@@ -80,9 +104,19 @@ terms; contrast warnings help identify unreadable combinations. Motion is off
 by default and operating-system reduced motion always wins.
 
 The reader loads manifest.txt and UTF-8 source only. No server-side component,
-build, save/upload, execution, debugger, real diff or companion JSON is required.
+build, upload, execution, debugger, real diff or companion JSON is required.
 Copy code includes local edits; Raw source and shared links refer to published
-files. Undo/redo, indentation, plain-text paste and unsaved-change guards remain.
+files. New starts a named empty/pasted scratch document; optional explicit import
+recognizes existing formatting comments. Copy formatted and Save retain those
+comments. Save downloads locally, never uploads. Undo/redo, indentation,
+plain-text paste and unsaved-change guards cover text and formatting.
+Select text and choose Comment for an anchored side note; cards track edits and
+stack without collisions. Save/Copy formatted preserve notes in a native-comment
+footer, not a companion file. Clean copying excludes it. Reimport explicitly with
+New; stale or invalid metadata stays literal. Notes also participate in history
+and unsaved-change guards. Wrap is a reader preference, not a source edit.
+Numbers stay in a separate gutter. On narrow screens, use the outer horizontal
+scrollbar or Comments in the status bar to reach the side rail without covering code.
 
 Font notices: ../fonts/LICENSE.txt.
 Microlight MIT notice: ../MICROLIGHT-LICENSE.txt.

@@ -7,8 +7,49 @@
 <a class="guide-link" href="./guide.html" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true" class="icon"><path d="M10 5c-2-1.7-5-2-8-1v12c3-1 6-.7 8 1 2-1.7 5-2 8-1V4c-3-1-6-.7-8 1v12"/></svg><span>Guide</span></a>
 <button id="share" class="icon-btn" aria-label="Copy file link" title="Copy file link"><svg viewBox="0 0 20 20" aria-hidden="true" class="icon"><path d="m8 12 4-4 M8.5 6.5l2-2a4 4 0 0 1 5.7 5.7l-2 2 M11.5 13.5l-2 2a4 4 0 0 1-5.7-5.7l2-2"/></svg></button>
 <button id="copy" class="copy-btn" aria-label="Copy code"><svg viewBox="0 0 20 20" aria-hidden="true" class="icon"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M13 7V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg><span>Copy code</span></button></nav></header>
-<div class="notice" id="notice" role="status" hidden></div>
+<div class="editing-bar" role="toolbar" aria-label="Source editing and export">
+<select id="edit-mode" aria-label="Editing mode"><option value="edit">Edit</option><option value="view">View</option></select>
+<button id="new-document" title="Start a named local scratch document">New</button>
+<button id="format-selection" aria-label="Effects" aria-haspopup="dialog" aria-controls="effect-picker" aria-expanded="false" title="Format selection" disabled>Effects <kbd class="shortcut-hint" aria-hidden="true"></kbd> <span aria-hidden="true">&#8964;</span></button>
+<button id="add-comment" title="Comment on selection (Ctrl or Command + Alt + M)" disabled>Comment</button>
+<label class="wrap-control" title="Wrap long source lines without changing the saved code"><input type="checkbox" id="word-wrap"> Wrap</label>
+<div class="history-actions"><button id="undo" aria-label="Undo edit" title="Undo (Ctrl or Command + Z)" disabled>&#8630;</button><button id="redo" aria-label="Redo edit" title="Redo (Ctrl or Command + Shift + Z)" disabled>&#8631;</button></div>
+<span id="editing-hint">Select text to add effects</span>
+<div class="export-actions"><button id="show-source" aria-expanded="false" aria-controls="source-output" title="Preview source with formatting comments" disabled>Source</button><button id="copy-formatted" title="Copy edited source with formatting comments" disabled>Copy formatted</button><button id="save-source" class="save-btn" title="Download source with formatting comments (Ctrl or Command + S)" disabled>Save</button></div>
+</div>
 <div class="notice" id="guard" hidden><span id="guard-text"></span><button id="keep">Keep editing</button><button id="discard">Discard changes</button></div>
-<main id="viewport" aria-label="Editor workspace"><div id="editor" role="textbox" aria-label="Source code" aria-multiline="true" contenteditable="false" spellcheck="false" autocapitalize="off" autocorrect="off"></div><i id="block" hidden></i></main>
-<footer class="status"><strong id="status-file">Source Folio</strong><a id="raw-source" target="_blank" rel="noopener" title="Open the published source file, including formatting markers" hidden>Raw source</a><span id="modified"></span><span class="spacer"></span><span id="position"></span><span id="language"></span><span id="encoding">UTF-8</span></footer>
+<main id="document-workspace" aria-label="Editor workspace">
+<div id="line-gutter" aria-hidden="true"><div id="gutter-lines"></div></div>
+<div id="workspace-track" role="region" aria-label="Code and side comments" tabindex="0"><div id="document-layout">
+<div id="viewport"><div id="editor" role="textbox" aria-label="Source code" aria-multiline="true" aria-readonly="true" tabindex="0" contenteditable="false" spellcheck="false" autocapitalize="off" autocorrect="off"></div><div id="selection-layer" aria-hidden="true"></div><i id="block" hidden></i></div>
+<aside id="comment-rail" aria-label="Side comments" tabindex="0" hidden><div id="comment-plane"></div></aside>
+<svg id="comment-connectors" aria-hidden="true"></svg>
+</div></div>
+</main>
+<button id="selection-tools" class="selection-tools" aria-label="Format selected text" aria-haspopup="dialog" aria-controls="effect-picker" hidden>Effects <kbd class="shortcut-hint" aria-hidden="true"></kbd> <span aria-hidden="true">&#8964;</span></button>
+<div id="selection-warning" class="selection-tools selection-warning" role="status" aria-atomic="true" hidden></div>
+<section id="effect-picker" role="dialog" aria-labelledby="effect-picker-title" hidden>
+<div class="effect-picker-heading"><strong id="effect-picker-title">Format selection</strong><button id="close-effects" aria-label="Close effects" title="Close (Escape)">&times;</button></div>
+<p id="effect-selection-summary"></p>
+<input id="effect-query" type="search" role="combobox" aria-label="Search effects" aria-autocomplete="list" aria-expanded="false" aria-controls="effect-options" aria-describedby="effect-help effect-message" autocomplete="off" spellcheck="false" placeholder="Search for effects">
+<p id="effect-help">Add an effect, or clear formatting. Your code stays unchanged.</p>
+<div id="effect-options" role="listbox" aria-label="Formatting effects"></div>
+<p id="effect-message" role="status" aria-live="polite"></p>
+</section>
+<section id="source-output" aria-labelledby="source-output-title" hidden><div class="source-output-heading"><strong id="source-output-title">Source with formatting</strong><span>Comments preserve effects when reopened in Source Folio.</span><button id="close-source" aria-label="Close generated source">&times;</button></div><p id="source-error" role="status" hidden></p><textarea id="formatted-source" readonly spellcheck="false" aria-label="Source with formatting comments"></textarea></section>
+<dialog id="new-document-dialog" aria-labelledby="new-document-title"><form id="new-document-form">
+<div class="source-output-heading"><strong id="new-document-title">New scratch document</strong><button id="cancel-new-document" type="button" aria-label="Cancel new document">&times;</button></div>
+<p>Paste your source, or leave it empty and start writing. Everything stays in this browser until you download it.</p>
+<label for="new-filename">Filename</label><input id="new-filename" name="filename" value="untitled.js" required autocomplete="off" spellcheck="false" aria-describedby="new-filename-help">
+<p id="new-filename-help">Use a filename with an extension, such as example.js or solution.ps1. No folder paths.</p>
+<label for="new-source">Source code (optional)</label><textarea id="new-source" name="source" rows="12" spellcheck="false" placeholder="Paste source code here..."></textarea>
+<label class="import-formatting"><input id="import-formatting" type="checkbox"> Recognize existing formatting comments in this pasted source</label>
+<p id="new-document-error" role="status"></p><div class="new-document-actions"><button type="submit">Create document</button><button id="cancel-new-document-bottom" type="button">Cancel</button></div>
+</form></dialog>
+<dialog id="comment-dialog" aria-labelledby="comment-dialog-title"><form id="comment-form">
+<h2 id="comment-dialog-title">Comment on selection</h2><p id="comment-quote"></p>
+<label for="comment-text">Comment</label><textarea id="comment-text" rows="5" maxlength="4000" required placeholder="Explain why this passage matters..."></textarea>
+<p id="comment-error" role="status"></p><div class="new-document-actions"><button type="submit">Save comment</button><button id="cancel-comment" type="button">Cancel</button></div>
+</form></dialog>
+<footer class="status"><strong id="status-file">Source Folio</strong><a id="raw-source" target="_blank" rel="noopener" title="Open the published source file, including formatting markers" hidden>Raw source</a><button id="reveal-comments" title="Show the side comment rail" hidden></button><span id="modified"></span><span class="spacer status-message"><span id="notice" role="status" hidden></span></span><span id="position"></span><span id="language"></span><span id="encoding">UTF-8</span></footer>
 </body></html>

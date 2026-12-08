@@ -5,6 +5,7 @@
  */
 const keyword = /^(a(bstract|lias|nd|rguments|rray|s(m|sert)?|uto)|b(ase|egin|ool(ean)?|reak|yte)|c(ase|atch|har|hecked|lass|lone|ompl|onst|ontinue)|de(bugger|cimal|clare|f(ault|er)?|init|l(egate|ete)?)|do|double|e(cho|ls?if|lse(if)?|nd|nsure|num|vent|x(cept|ec|p(licit|ort)|te(nds|nsion|rn)))|f(allthrough|alse|inal(ly)?|ixed|loat|or(each)?|riend|rom|unc(tion)?)|global|goto|guard|i(f|mp(lements|licit|ort)|n(it|clude(_once)?|line|out|stanceof|t(erface|ernal)?)?|s)|l(ambda|et|ock|ong)|m(icrolight|odule|utable)|NaN|n(amespace|ative|ext|ew|il|ot|ull)|o(bject|perator|r|ut|verride)|p(ackage|arams|rivate|rotected|rotocol|ublic)|r(aise|e(adonly|do|f|gister|peat|quire(_once)?|scue|strict|try|turn))|s(byte|ealed|elf|hort|igned|izeof|tatic|tring|truct|ubscript|uper|ynchronized|witch)|t(emplate|hen|his|hrows?|ransient|rue|ry|ype(alias|def|id|name|of))|u(n(checked|def(ined)?|ion|less|signed|til)|se|sing)|v(ar|irtual|oid|olatile)|w(char_t|hen|here|hile|ith)|xor|yield)$/;
 function microlight(text, file = '') {
+    if(/\.ps(?:1|m1|d1)$/i.test(file))return powershellTokens(text);
     const tokens = [];
     const hashComments = /\.(py|sh|rb|ya?ml|toml|conf)$/i.test(file);
     const javascript = /\.[cm]?[jt]sx?$/i.test(file);
@@ -103,6 +104,48 @@ function microlight(text, file = '') {
     return tokens;
 }
 
+function powershellTokens(text) {
+  const tokens=[];
+  let pos=0;
+  while(pos<text.length) {
+    const start=pos;
+    let kind='', raw=false, match;
+    if(text.startsWith('<#',pos)) {
+      kind='comment';pos+=2;
+      let depth=1;
+      while(pos<text.length && depth) {
+        if(text.startsWith('<#',pos)) {depth++;pos+=2;}
+        else if(text.startsWith('#>',pos)) {depth--;pos+=2;}
+        else pos++;
+      }
+    } else if(text[pos]==='#') {
+      kind='comment';
+      const end=text.indexOf('\n',pos);pos=end<0?text.length:end;
+    } else if((match=/^@(["'])\r?\n/.exec(text.slice(pos)))) {
+      kind='string';raw=match[1]==="'";
+      const close=new RegExp('^'+match[1]+'@','gm');close.lastIndex=pos+match[0].length;
+      const end=close.exec(text);pos=end?end.index+2:text.length;
+    } else if(text[pos]==='"' || text[pos]==="'") {
+      kind='string';
+      const quote=text[pos++];raw=quote==="'";
+      while(pos<text.length) {
+        if(quote==='"' && text[pos]==='`')pos=Math.min(text.length,pos+2);
+        else if(text[pos]===quote) {
+          pos++;
+          if(text[pos]===quote)pos++;
+          else break;
+        } else pos++;
+      }
+    } else if((match=/^(?:\s+|\$(?:\{[^}]*\}|[\p{ID_Continue}?:^]+)|-[a-zA-Z]+|[\p{ID_Start}_][\p{ID_Continue}_-]*|(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)[lLdDfF]?|::|\?\?=|\?\?|\?\.|\+\+|--|\.\.|[-+*/%]=|@[({]|`[\s\S])/u.exec(text.slice(pos)))) {
+      const part=match[0];
+      if(keyword.test(part.toLowerCase()) || /^-[a-z]+$/i.test(part) || /^\$(?:true|false|null)$/i.test(part))kind='keyword';
+      pos+=part.length;
+    } else pos++;
+    tokens.push({start,end:pos,kind,raw});
+  }
+  return tokens;
+}
+
 const groups = [
   {name:'Practical', description:'Everyday formatting for technical explanations, important values, code comparisons and places that deserve closer inspection.', effects:[
     {key:'marker', title:'Marker', example:'validate(input)', description:'Highlight a key expression with a muted background while preserving the readability of the source.', keywords:['highlight','emphasis']},
@@ -176,6 +219,7 @@ function safeStyle(name, value) {
 }
 function marker(token) {
   const raw = token.startsWith('/*') && token.endsWith('*/') ? token.slice(2,-2) :
+    token.startsWith('<#') && token.endsWith('#>') ? token.slice(2,-2) :
     token.startsWith('<!--') && token.endsWith('-->') ? token.slice(4,-3) : '';
   const tag = /^<(\/?)([a-z]+)((?:\s+[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*>$/i.exec(raw.trim());
   if (!tag) return;
@@ -202,7 +246,7 @@ function marker(token) {
   return spec;
 }
 
-function parseSource(source, file) {
+function parseFormatting(source, file) {
   const stack=[], pairs=[], removed=[];
   for (const token of microlight(source,file)) {
     if (token.kind!=='comment') continue;
@@ -225,9 +269,50 @@ function parseSource(source, file) {
   }));
   return {text,ranges};
 }
-function decorate(spec) {
+function commentFingerprint(text) {
+  let hash=2166136261;
+  for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+  return text.length+':'+(hash>>>0).toString(16);
+}
+function validateComments(comments,text) {
+  if(!Array.isArray(comments) || comments.length>1000)throw Error('At most 1000 side comments are supported.');
+  const ids=new Set();
+  const splitsCharacter=offset=>/[\uD800-\uDBFF]/.test(text[offset-1]||'') && /[\uDC00-\uDFFF]/.test(text[offset]||'');
+  for(const note of comments) {
+    if(!note || !/^c[1-9]\d*$/.test(note.id) || ids.has(note.id) ||
+      !Number.isInteger(note.start) || !Number.isInteger(note.end) || note.start<0 || note.end>text.length || note.start>=note.end ||
+      splitsCharacter(note.start) || splitsCharacter(note.end) ||
+      typeof note.text!=='string' || !note.text.trim() || note.text.length>4000)throw Error('Invalid side comment.');
+    ids.add(note.id);
+  }
+  return comments;
+}
+function stackCommentPositions(items) {
+  let bottom=12;
+  return items.map(({top,height})=>{
+    const position=Math.max(top,bottom);bottom=position+height+12;return position;
+  });
+}
+function parseSource(source,file) {
+  const footer=/\n(\/\*|<!--|<#)<folio-comments>([^\r\n]*)<\/folio-comments>(\*\/|-->|#>)(?:\r?\n)?$/.exec(source);
+  if(footer) {
+    try {
+      const end=source.length-(source.endsWith('\r\n')?2:source.endsWith('\n')?1:0);
+      if(!microlight(source,file).some(t=>t.kind==='comment' && t.start===footer.index+1 && t.end===end))throw Error('Not a metadata comment.');
+      const data=JSON.parse(decodeURIComponent(footer[2]));
+      const parsed=parseFormatting(source.slice(0,footer.index),file);
+      if(data.version!==1 || data.source!==commentFingerprint(parsed.text))throw Error('Side comments belong to different source.');
+      validateComments(data.comments,parsed.text);
+      if(data.comments.some(n=>n.quote!==parsed.text.slice(n.start,n.end)))throw Error('Side comment anchor changed.');
+      return {...parsed,comments:data.comments.map(({id,start,end,text})=>({id,start,end,text}))};
+    } catch { /* Unrecognized or stale metadata remains ordinary source. */ }
+  }
+  return parseFormatting(source,file);
+}
+function decorate(spec,range) {
   const span=document.createElement('span');
   span.classList.add('annotation','tag-'+spec.name,...spec.classes.map(name=>'fx-'+name));
+  if(range?.commentId) {span.classList.add('comment-anchor');span.dataset.commentId=range.commentId;}
   for (const [name,value] of spec.style) {
     span.style.setProperty(name,value);
     if (name==='color') span.classList.add('custom-ink');
@@ -258,8 +343,11 @@ function exampleFor(key) {return effectsByKey.get(key)?.example || effectsByKey.
 function buildSnippet(effect, code, mode, styles) {
   const declarations = styles.map(([property,value])=>property+': '+value).join('; ');
   const open = '<span class="'+effect+'"'+(declarations?' style="'+declarations+'"':'')+'>';
-  const wrap = tag => mode==='html'?'<!--'+tag+'-->':'/*'+tag+'*/';
+  const wrap = tag => formattingComment(tag,mode);
   return wrap(open)+code+wrap('</span>');
+}
+function formattingComment(tag,mode) {
+  return mode==='html'?'<!--'+tag+'-->':mode==='powershell'?'<#'+tag+'#>':'/*'+tag+'*/';
 }
 
 function initBuilder() {
@@ -286,7 +374,7 @@ function initBuilder() {
     $('cycle').disabled=!animatedEffects.has(effect);
     if (!$('cycle').disabled && $('cycle').value) styles.push(['--fx-cycle',$('cycle').value]);
     const snippet=buildSnippet(effect,code,mode,styles);
-    const file=mode==='html'?'preview.html':'preview.'+(effectsByKey.get(effect).language || 'js');
+    const file=mode==='html'?'preview.html':mode==='powershell'?'preview.ps1':'preview.'+(effectsByKey.get(effect).language || 'js');
     const {text,ranges}=parseSource(snippet,file);
     const valid=Boolean(code) && text===code && ranges.some(r=>r.start===0 && r.end===code.length);
     $('generated').textContent=code?snippet:'';
@@ -519,6 +607,16 @@ function displayAddedDate(time, added) {
   time.dateTime = added;
   time.textContent = added ? 'Added '+addedDateFormat.format(new Date(added+'T00:00:00Z')) : '';
 }
+function scratchFilename(value) {
+  const file=value.trim();
+  if(!file || /[\\/:*?"<>|\x00-\x1f]/.test(file) || /[. ]$/.test(file) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(file) || !/\.[a-z\d]+$/i.test(file))
+    throw Error('Use a filename with an extension and no folder paths or reserved filename characters.');
+  return file;
+}
+function languageName(file) {
+  const ext=file.split('.').pop().toLowerCase();
+  return ({go:'Go',c:'C',js:'JavaScript',ts:'TypeScript',py:'Python',html:'HTML',css:'CSS',md:'Markdown',rs:'Rust',cpp:'C++',ps1:'PowerShell',psm1:'PowerShell',psd1:'PowerShell'})[ext] || ext;
+}
 
 // Map an annotation through one replacement in the plain-text buffer.
 function moveRanges(ranges, from, to, inserted, preserveEmpty=false) {
@@ -533,6 +631,104 @@ function moveRanges(ranges, from, to, inserted, preserveEmpty=false) {
     const end = r.end > to ? r.end+delta : inside ? from+inserted : from;
     return end > start || preserveEmpty ? [{...r,start,end}] : [];
   });
+}
+
+function rangeOrder(a,b) {return a.start-b.start || b.end-a.end || a.order-b.order;}
+function clearFormatting(ranges, from, to) {
+  return ranges.flatMap(range=>{
+    if(range.end<=from || range.start>=to)return [range];
+    const parts=[];
+    if(range.start<from)parts.push({...range,end:from});
+    if(range.end>to)parts.push({...range,start:to});
+    return parts;
+  }).sort(rangeOrder);
+}
+function applyEffect(model, from, to, effect) {
+  if(!classes.has(effect) || from<0 || to>model.text.length || from>=to)throw Error('Select some source text first.');
+  let uncovered=[[from,to]];
+  for(const range of model.ranges.filter(r=>r.spec.classes.includes(effect)))
+    uncovered=uncovered.flatMap(([start,end])=>{
+      if(range.end<=start || range.start>=end)return [[start,end]];
+      return [...(range.start>start?[[start,range.start]]:[]),...(range.end<end?[[range.end,end]]:[])];
+    });
+  if(!uncovered.length)return model;
+  const order=Math.max(0,...model.ranges.map(r=>r.order))+1;
+  return {...model,ranges:[...model.ranges,...uncovered.map(([start,end],index)=>({start,end,order:order+index,spec:{name:'span',classes:[effect],style:[]}}))].sort(rangeOrder)};
+}
+function modelSignature(model) {
+  return JSON.stringify([model.text,model.ranges.filter(r=>r.end>r.start).slice().sort(rangeOrder).map(r=>[r.start,r.end,r.spec.name,r.spec.classes,r.spec.style]),model.comments||[]]);
+}
+function serializeSource(model, file) {
+  const html=/\.(html?|xml|svg)$/i.test(file);
+  const powershell=/\.ps(?:1|m1|d1)$/i.test(file);
+  const ranges=model.ranges.filter(r=>r.end>r.start).slice().sort(rangeOrder);
+  const comments=validateComments(model.comments||[],model.text);
+  if((ranges.length || comments.length) && !html && !powershell && !/\.(?:[cm]?[jt]sx?|[ch]|cc|cpp|cxx|hpp|cs|java|go|rs|swift|kt|kts|css|scss|less)$/i.test(file))
+    throw Error('This file type has no supported formatting-comment syntax. Copy code is still available.');
+  const boundaries=new Set([0,model.text.length]);
+  for(const r of ranges) {
+    if(!Number.isInteger(r.start) || !Number.isInteger(r.end) || r.start<0 || r.end>model.text.length)throw Error('A formatting range is outside the source.');
+    boundaries.add(r.start);boundaries.add(r.end);
+  }
+  const wrap=tag=>formattingComment(tag,html?'html':powershell?'powershell':'c');
+  const open=spec=>'<'+spec.name+(spec.classes.length?' class="'+spec.classes.join(' ')+'"':'')+
+    (spec.style.length?' style="'+spec.style.map(([p,v])=>p+': '+v).join('; ')+'"':'')+'>';
+  let source='', previous=0, active=[];
+  for(const pos of [...boundaries].sort((a,b)=>a-b)) {
+    source+=model.text.slice(previous,pos);
+    const next=ranges.filter(r=>r.start<=pos && r.end>pos);
+    let common=0;
+    while(common<active.length && active[common]===next[common])common++;
+    for(let i=active.length-1;i>=common;i--)source+=wrap('</'+active[i].spec.name+'>');
+    for(const range of next.slice(common))source+=wrap(open(range.spec));
+    active=next;previous=pos;
+  }
+  const parsed=parseSource(source,file);
+  if(parsed.text!==model.text)
+    throw Error('Formatting cannot be exported here. Select complete strings or comments, including the newline after a line comment. Literal formatting markers must remain inside strings or ordinary comments.');
+  if(ranges.length) {
+    for(const pos of boundaries)
+      if(pos>0 && pos<model.text.length && /[\uD800-\uDBFF]/.test(model.text[pos-1]) && /[\uDC00-\uDFFF]/.test(model.text[pos]))
+        throw Error('Select complete characters, not half of a Unicode character.');
+    if(html) {
+      for(const match of model.text.matchAll(/<!--[\s\S]*?-->|<(?:[^<>"']|"[^"]*"|'[^']*')*>|&[#\w]+;/g))
+        if([...boundaries].some(pos=>pos>match.index && pos<match.index+match[0].length))
+          throw Error('Select complete HTML tags, comments or character references, not part of one.');
+      for(const match of model.text.matchAll(/<(script|style|textarea|title)\b(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>/gi))
+        if([...boundaries].some(pos=>pos>match.index && pos<match.index+match[0].length))
+          throw Error('Select the complete script, style, textarea or title element. Formatting comments cannot be inserted inside it.');
+    } else {
+      for(const pos of boundaries) {
+        const before=[...model.text.slice(0,pos)].at(-1) || '', after=String.fromCodePoint(model.text.codePointAt(pos) || 0);
+        if(/[$\p{ID_Continue}\u200c\u200d]/u.test(before) && /[$\p{ID_Continue}\u200c\u200d]/u.test(after))
+          throw Error('Select a complete identifier or number, not part of one.');
+      }
+      for(const match of model.text.matchAll(/(?<![\w$])(?:0[xX][\da-fA-F]+(?:\.[\da-fA-F]*)?(?:[pP][+-]?\d+)?|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)[\w]*|\+\+|--|=>|={2,3}|!={1,2}|[<>]{1,3}=?|[&|?]{2}=?|\?\.|\*\*=?|[-+*/%&|^]=|::|->|##|\.\.\.|#[$\p{ID_Start}_][$\p{ID_Continue}]*/gu))
+        if([...boundaries].some(pos=>pos>match.index && pos<match.index+match[0].length))
+          throw Error('Select complete numbers and operators, not part of one.');
+      const tokens=text=>microlight(text,file).filter(t=>text.slice(t.start,t.end).trim() && !(t.kind==='comment' && marker(text.slice(t.start,t.end)))).map(t=>[t.kind,text.slice(t.start,t.end)]);
+      if(JSON.stringify(tokens(source))!==JSON.stringify(tokens(model.text)))
+        throw Error('Select complete source tokens, not part of an identifier, number, string or comment.');
+      if(/\.(?:[ch]|cc|cpp|cxx|hpp)$/i.test(file)) {
+        for(const match of model.text.matchAll(/^[ \t]*#(?:[^\n\\]|\\[^\n]|\\\n)*/gm))
+          if([...boundaries].some(pos=>pos>match.index && pos<match.index+match[0].length))
+            throw Error('Select the complete preprocessor directive rather than inserting formatting inside it.');
+      }
+    }
+    const signatureAt=(items,pos)=>items.filter(r=>r.start<=pos && r.end>pos).map(r=>JSON.stringify([r.spec.name,r.spec.classes,r.spec.style]));
+    const points=[...new Set([...boundaries,...parsed.ranges.flatMap(r=>[r.start,r.end])])].sort((a,b)=>a-b);
+    for(let i=0;i<points.length-1;i++)
+      if(JSON.stringify(signatureAt(ranges,points[i]))!==JSON.stringify(signatureAt(parsed.ranges,points[i])))
+        throw Error('The formatting could not be preserved. Clear the affected formatting and try again.');
+  }
+  if(comments.length) {
+    const data={version:1,source:commentFingerprint(model.text),comments:comments.map(note=>({...note,quote:model.text.slice(note.start,note.end)}))};
+    source+='\n'+wrap('<folio-comments>'+encodeURIComponent(JSON.stringify(data))+'</folio-comments>')+'\n';
+    const restored=parseSource(source,file);
+    if(restored.text!==model.text || JSON.stringify(restored.comments)!==JSON.stringify(comments))
+      throw Error('Side comments cannot be safely appended to this source. Check its final string or comment.');
+  }
+  return source;
 }
 
 const defaultCustomProfile={
@@ -575,14 +771,15 @@ function validateCustomProfile(value) {
   return result;
 }
 function loadReaderSettings() {
-  const fallback={version:1,profile:'minimal',formatting:true,motion:false,customProfile:structuredClone(defaultCustomProfile)};
+  const fallback={version:1,profile:'minimal',formatting:true,motion:false,wrap:false,comments:true,customProfile:structuredClone(defaultCustomProfile)};
   try {
     const current=JSON.parse(localStorage.getItem('source-folio-reader') || 'null');
     const saved=current || JSON.parse(localStorage.getItem('source-folio-view') || 'null');
     if(!saved || !['minimal','original','monochrome','custom'].includes(saved.profile))return fallback;
     const migrated={...fallback,profile:saved.profile,customProfile:validateCustomProfile(saved.customProfile || defaultCustomProfile),
       formatting:current?typeof saved.formatting==='boolean'?saved.formatting:true:saved.mode!=='clean',
-      motion:current?typeof saved.motion==='boolean'?saved.motion:false:false};
+      motion:current?typeof saved.motion==='boolean'?saved.motion:false:false,
+      wrap:typeof saved.wrap==='boolean'?saved.wrap:false,comments:typeof saved.comments==='boolean'?saved.comments:true};
     if(!current)try{localStorage.setItem('source-folio-reader',JSON.stringify(migrated));}catch{}
     return migrated;
   } catch {return fallback;}
@@ -635,7 +832,8 @@ function styledTokens(text, file, profile) {
     if(kind==='keyword' && builtinTypes.test(source))kind='builtin-type';
     if(!kind)continue;
     if(kind==='comment' || kind==='string') {
-      const matches=kind==='comment'?commentMarkers(source,profile):token.raw?[]:[...source.matchAll(/\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}|[0-7]{1,3}|.)/g)];
+      const powershell=/\.ps(?:1|m1|d1)$/i.test(file);
+      const matches=kind==='comment'?commentMarkers(source,profile):token.raw?[]:[...source.matchAll(powershell?/`(?:u\{[\da-fA-F]+\}|.)/g:/\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}|[0-7]{1,3}|.)/g)];
       if(kind==='string' && formatStarts.has(token.start)) {
         const pattern=/\.go$/i.test(file)?/%(?:\[\d+\])?[-+# 0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:\[\d+\])?[vTtbcdoOxXUeEfFgGspq%]/g:
           /%[-+# 0'"]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|L|z|j|t)?[diuoxXfFeEgGaAcspn%]/g;
@@ -647,7 +845,7 @@ function styledTokens(text, file, profile) {
         if(match.index<offset)continue;
         const start=token.start+match.index;
         if(match.index>offset)styled.push({start:token.start+offset,end:start,kind});
-        styled.push({start,end:start+match[0].length,kind:kind==='comment'?'comment-marker':match[0].startsWith('\\')?'escape':'format-specifier'});
+        styled.push({start,end:start+match[0].length,kind:kind==='comment'?'comment-marker':powershell || match[0].startsWith('\\')?'escape':'format-specifier'});
         offset=match.index+match[0].length;
       }
       if(offset<source.length)styled.push({start:token.start+offset,end:token.end,kind});
@@ -689,7 +887,7 @@ function renderBuffer(editor, text, ranges, file, profile) {
   for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n',index+1)) {
     boundaries.add(index); boundaries.add(index+1); starts.push(index+1);
   }
-  for (const r of ranges) {
+  for (const r of ranges.slice().sort(rangeOrder)) {
     if (r.start===r.end) continue;
     for (const [map,pos] of [[opens,r.start],[closes,r.end]]) {
       boundaries.add(pos);
@@ -702,7 +900,11 @@ function renderBuffer(editor, text, ranges, file, profile) {
   let row, content, parent, active = [], tokenIndex=0;
   function newLine(index) {
     row = element('div','line'); row.dataset.line = index+1;
-    content = element('span','line-content'); row.append(content); fragment.append(row);
+    content = element('span','line-content');
+    let columns=0;
+    for(const char of /^[ \t]*/.exec(text.slice(starts[index]))[0])columns=char==='\t'?columns+8-columns%8:columns+1;
+    content.style.setProperty('--wrap-indent',Math.min(columns+2,12)+'ch');
+    row.append(content); fragment.append(row);
   }
   function mountActive() {
     parent = content;
@@ -741,9 +943,177 @@ function editorPage() {
   const $ = id => document.getElementById(id);
   const editor=$('editor'), viewport=$('viewport'), block=$('block'), toolbar=document.querySelector('.toolbar');
   let files=[], current, original='', model={text:'',ranges:[]}, starts=[0];
-  let past=[], future=[], composing=false, dirty=false, request=0;
+  let past=[], future=[], composing=false, dirty=false, leaveProtected=false, request=0;
   let options=[], active=0, pending=null, timer, frame=0, headerFrame=0;
   let view=loadReaderSettings();
+  let mode='edit', loading=false, chosenSelection=null, selecting=false, selectionFrame=0, dismissedSelection='';
+  let effectOptions=[], effectActive=0, exportedModel=null, exportedText='', exportError='';
+  let selectionValidation=null;
+  const canEdit=()=>mode==='edit' && Boolean(current) && !loading;
+  const effectPicker=$('effect-picker'), effectQuery=$('effect-query');
+  const newDialog=$('new-document-dialog');
+  const workspace=$('document-workspace'), track=$('workspace-track'), layout=$('document-layout');
+  const gutter=$('gutter-lines'), rail=$('comment-rail'), plane=$('comment-plane'), connectors=$('comment-connectors');
+  const commentDialog=$('comment-dialog');
+  const apple=/Mac|iPhone|iPad|iPod/.test(navigator.platform||'');
+  const effectShortcut=apple?'Cmd+Shift+E':'Alt+\u2193';
+  const effectShortcutTitle=apple?'Cmd+Shift+E':'Alt+Down or Ctrl+Shift+E';
+  for(const id of ['format-selection','selection-tools']) {
+    $(id).querySelector('.shortcut-hint').textContent=effectShortcut;
+    $(id).setAttribute('aria-keyshortcuts',(apple?'':'Alt+ArrowDown ')+'Control+Shift+E Meta+Shift+E');
+    $(id).title='Format selection ('+effectShortcutTitle+')';
+  }
+  let commentTarget=null, activeComment='', layoutFrame=0, geometryDirty=true;
+  const commentsLabel=element('label'), commentsToggle=element('input');
+  commentsToggle.type='checkbox';commentsToggle.id='show-comments';
+  commentsLabel.append(commentsToggle,document.createTextNode(' Show side comments'));
+  document.querySelector('#view-panel .reader-options').append(commentsLabel);
+  function queueLayout(dirty=false) {
+    geometryDirty ||= dirty===true;
+    if(layoutFrame)return;
+    layoutFrame=requestAnimationFrame(layoutDocument);
+  }
+  function layoutDocument() {
+    layoutFrame=0;
+    if(geometryDirty) {
+      geometryDirty=false;
+      const rows=[...editor.children].map(row=>({top:row.offsetTop,height:row.getBoundingClientRect().height}));
+      const numbers=rows.map((row,index)=>{
+        const number=element('div','',String(index+1));
+        number.style.top=row.top+'px';number.style.height=row.height+'px';return number;
+      });
+      gutter.replaceChildren(...numbers);
+      $('line-gutter').style.background=getComputedStyle(editor).getPropertyValue('--source-paper');
+      const cards=[...plane.children];
+      const metrics=cards.map(card=>{
+        const note=(model.comments||[]).find(note=>note.id===card.dataset.commentId);
+        const anchor=sourceRange({from:note.start,to:note.end}).getClientRects()[0];
+        const top=anchor?anchor.top-viewport.getBoundingClientRect().top+viewport.scrollTop:rows[lineAt(note.start)].top;
+        return {top,height:card.offsetHeight};
+      });
+      const tops=stackCommentPositions(metrics);
+      cards.forEach((card,index)=>{card.style.top=tops[index]+'px';});
+      const codeBottom=(rows.at(-1)?.top||0)+(rows.at(-1)?.height||0);
+      const commentsBottom=cards.length?tops.at(-1)+metrics.at(-1).height:0;
+      const padding=Math.max(24,Math.ceil(commentsBottom-codeBottom+24))+'px';
+      if(editor.style.paddingBottom!==padding)editor.style.paddingBottom=padding;
+      plane.style.height=(editor.scrollHeight+Math.max(0,rail.clientHeight-viewport.clientHeight))+'px';
+    }
+    gutter.style.transform='translateY('+(-viewport.scrollTop)+'px)';
+    if(Math.abs(rail.scrollTop-viewport.scrollTop)>.5)rail.scrollTop=viewport.scrollTop;
+    connectors.replaceChildren();
+    const bounds=layout.getBoundingClientRect(), viewRect=viewport.getBoundingClientRect();
+    for(const card of plane.children) {
+      const anchor=editor.querySelector('[data-comment-id="'+card.dataset.commentId+'"]');
+      const rect=anchor?.getClientRects()[0], box=card.getBoundingClientRect();
+      if(!rect || rect.right<viewRect.left || rect.left>viewRect.right || box.bottom<bounds.top || box.top>bounds.bottom)continue;
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      const x=Math.min(rect.right,viewRect.right)-bounds.left, y=rect.bottom-bounds.top-2;
+      const edge=rail.getBoundingClientRect().left-bounds.left+8;
+      path.setAttribute('d','M '+x+' '+y+' H '+edge+' L '+(box.left-bounds.left)+' '+(box.top-bounds.top+16));
+      connectors.append(path);
+    }
+  }
+  function activateComment(id) {
+    activeComment=id;
+    for(const node of [...plane.children,...editor.querySelectorAll('.comment-anchor')]) {
+      const active=node.dataset.commentId===id;
+      node.classList.toggle('active',active);node.dataset.active=String(active);
+    }
+  }
+  function renderComments() {
+    plane.replaceChildren();
+    $('reveal-comments').hidden=!(model.comments||[]).length;
+    $('reveal-comments').textContent='Comments '+(model.comments||[]).length;
+    const notes=view.comments?(model.comments||[]).slice().sort((a,b)=>a.start-b.start || a.end-b.end || a.id.localeCompare(b.id)):[];
+    rail.hidden=!notes.length;layout.classList.toggle('has-comments',!!notes.length);
+    for(const note of notes) {
+      const card=element('article','side-comment'), header=element('header');
+      card.dataset.commentId=note.id;card.setAttribute('aria-label','Comment on line '+(lineAt(note.start)+1));
+      const jump=element('button','','Line '+(lineAt(note.start)+1));
+      jump.type='button';jump.title='Select the commented source';
+      jump.onclick=()=>{
+        track.scrollLeft=0;editor.focus({preventScroll:true});place(note.start,note.end);
+        editor.children[lineAt(note.start)].scrollIntoView({block:'center',inline:'nearest'});
+        activateComment(note.id);queueCaret();queueSelectionTools();
+      };
+      header.append(jump);
+      for(const [action,label] of [['edit','Edit'],['delete','Delete']]) {
+        const button=element('button','',label);button.type='button';button.dataset.noteAction=action;
+        button.disabled=!canEdit();button.setAttribute('aria-label',label+' comment on line '+(lineAt(note.start)+1));
+        button.onclick=()=>action==='edit'?openComment(note):changeComments((model.comments||[]).filter(item=>item.id!==note.id),note);
+        header.append(button);
+      }
+      card.append(header,element('blockquote','',model.text.slice(note.start,note.end).replace(/\s+/g,' ').slice(0,100)),element('p','',note.text));
+      card.addEventListener('pointerdown',()=>activateComment(note.id));
+      plane.append(card);
+    }
+    activateComment(activeComment);queueLayout(true);
+  }
+  function changeComments(comments,selected) {
+    if(!canEdit())return;
+    const next={...model,comments};
+    validateComments(comments,model.text);
+    if(comments.length>=(model.comments||[]).length)serializeSource(next,current.file);
+    if(modelSignature(next)===modelSignature(model))return;
+    past.push(snapshot({anchor:selected.start,focus:selected.end}));if(past.length>200)past.shift();future=[];
+    model=next;chosenSelection=null;paint();
+    announce(comments.length<(past.at(-1).model.comments||[]).length?'Comment deleted. Undo to restore.':'Comment saved.');
+  }
+  function openComment(note) {
+    if(!canEdit() || composing)return;
+    const selected=note?{from:note.start,to:note.end}:rememberSelection();
+    if(!selected || selected.from===selected.to)return;
+    commentTarget={id:note?.id,start:selected.from,end:selected.to};
+    closeEffects();$('view-panel').hidden=true;
+    $('comment-dialog-title').textContent=note?'Edit side comment':'Comment on selection';
+    $('comment-quote').textContent='Line '+(lineAt(selected.from)+1)+': '+model.text.slice(selected.from,selected.to).replace(/\s+/g,' ').slice(0,160);
+    $('comment-text').value=note?.text||'';$('comment-error').textContent='';
+    commentDialog.showModal();$('comment-text').focus();syncLeaveProtection();
+  }
+  $('add-comment').onpointerdown=()=>rememberSelection();
+  $('add-comment').onclick=()=>openComment();
+  $('cancel-comment').onclick=()=>commentDialog.close();
+  commentDialog.addEventListener('close',()=>{
+    if(!commentTarget)return;
+    dismissedSelection=commentTarget.start+':'+commentTarget.end;
+    editor.focus({preventScroll:true});place(commentTarget.start,commentTarget.end);queueCaret();commentTarget=null;
+  });
+  $('comment-form').onsubmit=event=>{
+    event.preventDefault();
+    if(!commentTarget || !canEdit())return;
+    try {
+      const comments=model.comments||[];
+      let id=commentTarget.id,index=1;
+      if(!id) {while(comments.some(note=>note.id==='c'+index))index++;id='c'+index;}
+      const note={...commentTarget,id,text:$('comment-text').value.trim()};
+      const next=commentTarget.id?comments.map(item=>item.id===id?note:item):[...comments,note];
+      const hidden=!view.comments;
+      changeComments(next,note);activeComment=id;view.comments=true;saveView();syncViewControls();
+      if(hidden)paint();else renderComments();
+      commentDialog.close();
+    } catch(error) {$('comment-error').textContent=error.message;}
+  };
+  editor.addEventListener('click',event=>{
+    const anchor=event.target.closest('.comment-anchor');
+    if(anchor)activateComment(anchor.dataset.commentId);
+  });
+  $('reveal-comments').onclick=()=>{
+    if(!view.comments) {view.comments=true;applyView();}
+    const card=[...plane.children].find(card=>card.dataset.commentId===activeComment)||plane.firstElementChild;
+    if(!card)return;
+    activateComment(card.dataset.commentId);
+    track.scrollLeft=track.scrollWidth;
+    viewport.scrollTop=card.offsetTop-12;
+    card.querySelector('button').focus({preventScroll:true});
+  };
+  rail.addEventListener('scroll',()=>{
+    if(Math.abs(rail.scrollTop-viewport.scrollTop)>.5)viewport.scrollTop=rail.scrollTop;
+  },{passive:true});
+  const resizeObserver=new ResizeObserver(()=>{queueLayout(true);queueCaret();});
+  resizeObserver.observe(editor);resizeObserver.observe(viewport);
+  track.addEventListener('scroll',()=>queueLayout(),{passive:true});
+  document.fonts.ready.then(()=>queueLayout(true));
   function updateHeader() {
     const progress=Math.min(1,Math.max(0,viewport.scrollTop)/96);
     toolbar.style.setProperty('--header-collapse',String(progress));
@@ -753,17 +1123,38 @@ function editorPage() {
     headerFrame=requestAnimationFrame(()=>{headerFrame=0;updateHeader();});
   }
   const announce = (msg,persistent=false) => {
-    clearTimeout(timer); $('notice').textContent=msg; $('notice').hidden=!msg;
+    clearTimeout(timer); $('notice').textContent=msg; $('notice').title=msg; $('notice').hidden=!msg;
     if (msg && !persistent) timer=setTimeout(()=>{$('notice').hidden=true;},2400);
   };
-  function beforeLeave(e) { e.preventDefault(); e.returnValue=''; }
+  function editorText() {
+    return Array.from(editor.children).every(n=>n.classList.contains('line')) ?
+      Array.from(editor.children,n=>n.textContent).join('\n') : editor.innerText;
+  }
+  function hasUnsavedChanges() {
+    const note=(model.comments||[]).find(note=>note.id===commentTarget?.id);
+    return dirty || (composing && editorText()!==model.text) ||
+      (commentDialog.open && $('comment-text').value.trim()!==(note?.text||'')) ||
+      (newDialog.open && $('new-source').value!=='') ||
+      Boolean(pending?.local && pending.text);
+  }
+  function beforeLeave(e) {
+    if(!hasUnsavedChanges())return;
+    e.preventDefault();e.returnValue='';
+  }
+  function syncLeaveProtection() {
+    const changed=Boolean(hasUnsavedChanges());
+    if(changed===leaveProtected)return;
+    leaveProtected=changed;
+    if(changed)window.addEventListener('beforeunload',beforeLeave);
+    else window.removeEventListener('beforeunload',beforeLeave);
+  }
+  for(const dialog of [commentDialog,newDialog]) {
+    dialog.addEventListener('input',syncLeaveProtection);
+    dialog.addEventListener('close',syncLeaveProtection);
+  }
   function trackChanges() {
-    const changed = model.text !== original;
-    if (changed !== dirty) {
-      dirty=changed;
-      if (dirty) window.addEventListener('beforeunload',beforeLeave);
-      else window.removeEventListener('beforeunload',beforeLeave);
-    }
+    dirty=Boolean(current) && modelSignature(model)!==original;
+    syncLeaveProtection();
     $('modified').textContent=dirty?'Modified':'';
   }
   function offset(node,index) {
@@ -802,8 +1193,307 @@ function editorPage() {
     const a=point(anchor), f=point(focus);
     window.getSelection().setBaseAndExtent(...a,...f);
   }
+  function sourceRange(selected) {
+    const range=document.createRange();
+    range.setStart(...point(selected.from));range.setEnd(...point(selected.to));
+    return range;
+  }
+  function rememberSelection() {
+    const selected=selection();
+    if(selected && (selected.from<selected.to || document.activeElement===editor))
+      chosenSelection=selected.from<selected.to?selected:null;
+    return chosenSelection;
+  }
+  function selectionKey(selected) {return selected?selected.from+':'+selected.to:'';}
+  function syncEditingControls() {
+    editor.contentEditable=String(canEdit());
+    editor.setAttribute('aria-readonly',String(!canEdit()));
+    editor.dataset.editMode=mode;
+    $('edit-mode').value=mode;
+    const problem=canEdit() && !composing && chosenSelection?selectionProblem(chosenSelection):'';
+    $('format-selection').disabled=!canEdit() || composing || !chosenSelection || Boolean(problem);
+    $('format-selection').title=problem || 'Format selection ('+effectShortcutTitle+')';
+    if(problem)$('format-selection').setAttribute('aria-describedby','selection-warning');
+    else $('format-selection').removeAttribute('aria-describedby');
+    $('add-comment').disabled=!canEdit() || composing || !chosenSelection;
+    for(const button of plane.querySelectorAll('[data-note-action]'))button.disabled=!canEdit();
+    $('undo').disabled=!canEdit() || !past.length;
+    $('redo').disabled=!canEdit() || !future.length;
+    for(const id of ['copy-formatted','save-source','show-source'])$(id).disabled=!current || loading;
+    $('share').disabled=!current || loading || Boolean(current.local);
+    $('share').title=current?.local?'Local draft: download the source to publish it.':'Copy file link';
+    $('editing-hint').textContent=mode==='view'?'View only. Switch to Edit to make changes.':'Select text to format or comment';
+  }
+  function highlightSelection() {
+    const layer=$('selection-layer');layer.replaceChildren();
+    if(effectPicker.hidden || !chosenSelection)return;
+    const viewportRect=viewport.getBoundingClientRect();
+    const rects=[...sourceRange(chosenSelection).getClientRects()].filter(r=>r.width>0 && r.height>0).sort((a,b)=>a.top-b.top || a.left-b.left);
+    const merged=[];
+    for(const rect of rects) {
+      const last=merged.at(-1);
+      if(last && Math.abs(last.top-rect.top)<1 && Math.abs(last.bottom-rect.bottom)<1 && rect.left<=last.right+1)last.right=Math.max(last.right,rect.right);
+      else merged.push({top:rect.top,bottom:rect.bottom,left:rect.left,right:rect.right});
+    }
+    for(const rect of merged) {
+      const mark=element('span','selection-mark');
+      mark.style.cssText='left:'+(rect.left-viewportRect.left+viewport.scrollLeft)+'px;top:'+(rect.top-viewportRect.top+viewport.scrollTop)+'px;width:'+(rect.right-rect.left)+'px;height:'+(rect.bottom-rect.top)+'px';
+      layer.append(mark);
+    }
+  }
+  function positionSelectionTools() {
+    if(!chosenSelection)return;
+    const rects=[...sourceRange(chosenSelection).getClientRects()].filter(r=>r.width && r.height);
+    const bounds=viewport.getBoundingClientRect();
+    const visible=rects.filter(rect=>rect.bottom>bounds.top && rect.top<bounds.bottom && rect.right>bounds.left && rect.left<bounds.right);
+    const rect=chosenSelection.anchor>chosenSelection.focus?visible[0]:visible.at(-1);
+    if(!rect) {
+      hideSelectionTools();
+      if(!effectPicker.hidden)closeEffects();
+      return;
+    }
+    const target=effectPicker.hidden?(!$('selection-warning').hidden?$('selection-warning'):$('selection-tools')):effectPicker;
+    const visual=window.visualViewport;
+    const minLeft=(visual?.offsetLeft || 0)+8, minTop=Math.max((visual?.offsetTop || 0)+8,bounds.top+4);
+    const right=(visual?.offsetLeft || 0)+(visual?.width || innerWidth)-8;
+    const bottom=Math.min((visual?.offsetTop || 0)+(visual?.height || innerHeight)-8,bounds.bottom-4);
+    const below=rect.bottom+8, availableBelow=bottom-below, availableAbove=rect.top-8-minTop;
+    const useBelow=availableBelow>=Math.min(300,Math.max(availableBelow,availableAbove));
+    if(!effectPicker.hidden)target.style.maxHeight=Math.min(540,Math.max(180,useBelow?availableBelow:availableAbove),Math.max(100,bottom-minTop))+'px';
+    const width=target.offsetWidth, height=target.offsetHeight;
+    const left=Math.max(minLeft,Math.min(right-width,rect.left));
+    const top=Math.max(minTop,Math.min(bottom-height,useBelow?below:rect.top-height-8));
+    target.style.left=left+'px';target.style.top=top+'px';
+    highlightSelection();
+  }
+  function updateSelectionTools() {
+    if(!effectPicker.hidden) {positionSelectionTools();return;}
+    const selected=selection();
+    const focused=document.activeElement;
+    if(selected && focused===editor && selectionKey(selected)!==dismissedSelection)dismissedSelection='';
+    if(selected && selected.from<selected.to && (focused===editor || editor.contains(focused) || focused?.closest('.editing-bar,.selection-tools')))chosenSelection=selected;
+    else if(!focused?.closest('.editing-bar,.selection-tools'))chosenSelection=null;
+    syncEditingControls();
+    if(canEdit() && !composing && !selecting && chosenSelection && selectionKey(chosenSelection)!==dismissedSelection)showSelectionTools();
+    else hideSelectionTools();
+  }
+  function hideSelectionTools() {
+    $('selection-tools').hidden=true;$('selection-warning').hidden=true;
+  }
+  function selectionProblem(selected) {
+    const key=selectionKey(selected);
+    if(selectionValidation?.model===model && selectionValidation.file===current.file && selectionValidation.key===key)return selectionValidation.problem;
+    let problem='';
+    try {
+      formattedSource();
+      try {
+        serializeSource({...model,ranges:[...model.ranges,{start:selected.from,end:selected.to,order:Number.MAX_SAFE_INTEGER,spec:{name:'span',classes:['marker'],style:[]}}]},current.file);
+      }catch(error) {
+        problem=error.message.startsWith('Formatting cannot be exported here.')?
+          'Select a complete string or comment, including the newline after a line comment.':error.message;
+      }
+    }catch(error) {problem='This source needs attention before formatting: '+error.message;}
+    selectionValidation={model,file:current.file,key,problem};return problem;
+  }
+  function showSelectionTools() {
+    const problem=selectionProblem(chosenSelection),warning=$('selection-warning');
+    $('selection-tools').hidden=Boolean(problem);warning.hidden=!problem;
+    const message=problem?'Cannot apply formatting. '+problem:'';
+    if(warning.textContent!==message)warning.textContent=message;
+    positionSelectionTools();
+  }
+  function queueSelectionTools() {
+    cancelAnimationFrame(selectionFrame);
+    selectionFrame=requestAnimationFrame(updateSelectionTools);
+  }
+  function closeEffects(restore=false) {
+    const wasOpen=!effectPicker.hidden;
+    effectPicker.hidden=true;effectQuery.setAttribute('aria-expanded','false');
+    $('format-selection').setAttribute('aria-expanded','false');
+    hideSelectionTools();$('selection-layer').replaceChildren();
+    if(wasOpen)dismissedSelection=selectionKey(chosenSelection);
+    if(restore && chosenSelection) {
+      editor.focus({preventScroll:true});place(chosenSelection.anchor,chosenSelection.focus);queueCaret();
+    }
+  }
+  function showEffects() {
+    if(!canEdit() || composing || !rememberSelection())return;
+    if(!effectPicker.hidden) {effectQuery.focus({preventScroll:true});return;}
+    const bounds=viewport.getBoundingClientRect();
+    if(![...sourceRange(chosenSelection).getClientRects()].some(rect=>rect.bottom>bounds.top && rect.top<bounds.bottom && rect.right>bounds.left && rect.left<bounds.right)) {
+      editor.children[lineAt(chosenSelection.focus)].scrollIntoView({block:'nearest',inline:'nearest'});
+      const caret=document.createRange();caret.setStart(...point(chosenSelection.focus));caret.collapse(true);
+      const rect=caret.getBoundingClientRect();
+      if(rect.left<bounds.left || rect.right>bounds.right)viewport.scrollLeft+=rect.left-bounds.left-40;
+    }
+    if(selectionProblem(chosenSelection)) {
+      dismissedSelection='';syncEditingControls();showSelectionTools();return;
+    }
+    closePicker();$('view-panel').hidden=true;$('view-toggle').setAttribute('aria-expanded','false');
+    hideSelectionTools();effectPicker.hidden=false;effectQuery.value='';
+    effectQuery.setAttribute('aria-expanded','true');$('format-selection').setAttribute('aria-expanded','true');
+    const passage=model.text.slice(chosenSelection.from,chosenSelection.to);
+    $('effect-selection-summary').textContent=[...passage].length+' characters \u00b7 '+passage.replace(/\s+/g,' ').slice(0,100);
+    $('effect-help').textContent='Add an effect, or clear formatting. Your code stays unchanged.';
+    $('effect-help').dataset.error='false';
+    $('effect-message').textContent='';$('effect-message').dataset.error='false';
+    effectActive=0;showEffectOptions();positionSelectionTools();effectQuery.focus({preventScroll:true});highlightSelection();
+  }
+  function showEffectOptions() {
+    const words=effectQuery.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const matches=groups.flatMap(group=>group.effects.filter(effect=>words.every(word=>
+      [effect.key,effect.title,effect.description,group.name,...effect.keywords].join(' ').toLowerCase().includes(word)
+    )).map(effect=>({...effect,category:group.name})));
+    effectOptions=[{key:'',title:'Clear formatting'},...matches];
+    effectActive=Math.max(0,Math.min(effectActive,effectOptions.length-1));
+    const selected=chosenSelection, list=$('effect-options');list.replaceChildren();
+    const passage=model.text.slice(selected.from,selected.to);
+    const sample=passage.split('\n').slice(0,2).join('\n').slice(0,100);
+    effectOptions.forEach((effect,index)=>{
+      const option=element('div','effect-option');option.id='effect-option-'+index;option.dataset.effect=effect.key || 'clear';option.setAttribute('role','option');
+      option.setAttribute('aria-selected',String(index===effectActive));
+      const heading=element('div','effect-option-title',effect.title);
+      heading.append(element('small','',effect.category || 'Selected text only'));option.append(heading);
+      if(!effect.key) {
+        const available=model.ranges.some(r=>r.start<selected.to && r.end>selected.from);
+        option.setAttribute('aria-disabled',String(!available));
+        option.append(element('p','effect-option-description','Remove author styles here; keep syntax highlighting.'));
+      } else {
+        const preview=element('div','effect-sample');preview.setAttribute('aria-hidden','true');preview.dataset.motion=view.motion?'on':'off';
+        const base=model.ranges.filter(r=>r.start<selected.from+sample.length && r.end>selected.from).map(r=>({...r,start:Math.max(0,r.start-selected.from),end:Math.min(sample.length,r.end-selected.from)}));
+        const candidate=applyEffect({text:sample,ranges:base},0,sample.length,effect.key);
+        renderBuffer(preview,sample,candidate.ranges,current.file,view.profile==='custom'?view.customProfile:undefined);
+        option.append(preview,element('p','effect-option-description',effect.description));
+      }
+      option.onmousedown=event=>event.preventDefault();
+      option.onclick=()=>formatSelection(effect.key);
+      list.append(option);
+    });
+    if(!matches.length)list.append(element('p','empty','No matching effects. Try “highlight”, “review” or “underline”.'));
+    effectQuery.setAttribute('aria-activedescendant','effect-option-'+effectActive);
+    $('effect-message').textContent=matches.length+' matching effect'+(matches.length===1?'':'s')+'. Arrow keys to browse; Enter to apply.';
+  }
+  function navigateEffects(index) {
+    effectActive=(index+effectOptions.length)%effectOptions.length;
+    for(const [i,node] of [...$('effect-options').children].entries())if(node.hasAttribute('role'))node.setAttribute('aria-selected',String(i===effectActive));
+    const option=$('effect-option-'+effectActive);
+    effectQuery.setAttribute('aria-activedescendant',option.id);option.scrollIntoView({block:'nearest'});
+  }
+  function formatSelection(effect) {
+    if(!canEdit() || !chosenSelection)return;
+    const selected=chosenSelection;
+    try {
+      const next=effect?applyEffect(model,selected.from,selected.to,effect):{...model,ranges:clearFormatting(model.ranges,selected.from,selected.to)};
+      if(modelSignature(next)===modelSignature(model)) {
+        $('effect-message').textContent=effect?'This effect already covers the selection.':'The selection has no author formatting.';
+        return;
+      }
+      serializeSource(next,current.file);
+      past.push(snapshot(selected));if(past.length>200)past.shift();future=[];
+      model=next;
+      if(effect && !view.formatting) {view.formatting=true;syncViewControls();saveView();}
+      closeEffects();paint();editor.focus({preventScroll:true});place(selected.anchor,selected.focus);updateCaret();
+    } catch(error) {
+      $('effect-message').textContent=error.message;$('effect-message').dataset.error='true';
+      positionSelectionTools();
+    }
+  }
+  function formattedSource() {
+    if(exportedModel!==model) {
+      exportedModel=model;exportedText='';exportError='';
+      try {exportedText=serializeSource(model,current.file);}catch(error){exportError=error.message;}
+    }
+    if(exportError)throw Error(exportError);
+    return exportedText;
+  }
+  function updateSourceOutput() {
+    if($('source-output').hidden)return;
+    try {
+      $('formatted-source').value=formattedSource();$('formatted-source').hidden=false;
+      $('source-error').hidden=true;
+    } catch(error) {
+      $('formatted-source').value='';$('formatted-source').hidden=true;
+      $('source-error').textContent=error.message+' Copy code remains available.';$('source-error').hidden=false;
+    }
+  }
+  $('show-source').onclick=()=>{
+    $('source-output').hidden=!$('source-output').hidden;
+    $('show-source').setAttribute('aria-expanded',String(!$('source-output').hidden));
+    closeEffects();updateSourceOutput();queueSelectionTools();
+  };
+  $('close-source').onclick=()=>{$('source-output').hidden=true;$('show-source').setAttribute('aria-expanded','false');$('show-source').focus();};
+  $('copy-formatted').onclick=async()=>{
+    if(!current || loading)return;
+    let source;
+    try {source=formattedSource();}catch(error){announce(error.message,true);return;}
+    try {await copyPlain(source);announce('Source copied with formatting comments.');}
+    catch {
+      $('source-output').hidden=false;$('show-source').setAttribute('aria-expanded','true');updateSourceOutput();
+      $('formatted-source').focus();$('formatted-source').select();
+      announce('Formatted source selected below. Press Ctrl+C or Cmd+C to copy.',true);
+    }
+  };
+  $('save-source').onclick=()=>{
+    if(!current || loading)return;
+    try {
+      const source=formattedSource();
+      const blob=new Blob([source],{type:'text/plain;charset=utf-8'});
+      const url=URL.createObjectURL(blob), link=element('a');
+      link.href=url;link.download=current.file.split('/').at(-1);document.body.append(link);
+      try {link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+      original=modelSignature(model);trackChanges();
+      announce('Download started: '+current.file.split('/').at(-1)+'. Published source is unchanged.');
+    } catch(error) {announce(error.message,true);}
+  };
+  $('edit-mode').onchange=()=>{
+    if(composing) {composing=false;reconcile();compositionSnapshot=null;}
+    syncLeaveProtection();
+    mode=$('edit-mode').value;closeEffects();chosenSelection=null;syncEditingControls();queueCaret();
+    announce(mode==='view'?'View mode. Your local edits are preserved.':'Edit mode. Select text to add effects.');
+  };
+  $('new-document').onclick=()=>{
+    closeEffects();closePicker();$('new-document-error').textContent='';
+    newDialog.showModal();$('new-filename').focus();$('new-filename').select();syncLeaveProtection();
+  };
+  for(const id of ['cancel-new-document','cancel-new-document-bottom'])$(id).onclick=()=>newDialog.close();
+  $('new-document-form').onsubmit=event=>{
+    event.preventDefault();
+    try {
+      const file=scratchFilename($('new-filename').value);
+      const item={file,local:true,text:$('new-source').value.replace(/\r\n?/g,'\n'),importFormatting:$('import-formatting').checked};
+      newDialog.close();choose(item);
+    } catch(error) {$('new-document-error').textContent=error.message;$('new-filename').focus();}
+  };
+  for(const id of ['format-selection','selection-tools']) {
+    $(id).onpointerdown=()=>rememberSelection();
+    $(id).onclick=()=>effectPicker.hidden?showEffects():closeEffects(true);
+  }
+  $('close-effects').onclick=()=>closeEffects(true);
+  effectQuery.oninput=()=>{effectActive=0;$('effect-message').dataset.error='false';showEffectOptions();positionSelectionTools();};
+  effectQuery.onkeydown=event=>{
+    if(event.isComposing || event.altKey || event.ctrlKey || event.metaKey)return;
+    if(['ArrowDown','ArrowUp'].includes(event.key)) {event.preventDefault();navigateEffects(effectActive+(event.key==='ArrowDown'?1:-1));}
+    else if(event.key==='Enter') {event.preventDefault();formatSelection(effectOptions[effectActive].key);}
+  };
+  effectPicker.addEventListener('keydown',event=>{
+    if(event.key==='Escape' || (!apple && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key==='ArrowUp')) {
+      event.preventDefault();event.stopPropagation();closeEffects(true);
+    }
+  });
+  effectPicker.addEventListener('focusout',event=>{if(!effectPicker.contains(event.relatedTarget))closeEffects();});
+  document.addEventListener('pointerdown',event=>{
+    if(!event.target.closest('#effect-picker,#format-selection,#selection-tools'))closeEffects();
+  });
+  editor.addEventListener('pointerdown',()=>{selecting=true;dismissedSelection='';hideSelectionTools();});
+  document.addEventListener('pointerup',()=>{selecting=false;queueSelectionTools();});
+  document.addEventListener('pointercancel',()=>{selecting=false;queueSelectionTools();});
+  document.addEventListener('selectionchange',queueSelectionTools);
+  editor.addEventListener('keyup',queueSelectionTools);
+  editor.addEventListener('focus',queueSelectionTools);
+  window.addEventListener('resize',()=>{if(!effectPicker.hidden)positionSelectionTools();else queueSelectionTools();});
+  for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,()=>{if(!effectPicker.hidden)positionSelectionTools();});
   function updateCaret(reveal=false) {
-    const s=selection(), focused=document.activeElement===editor;
+    const s=selection(), focused=document.activeElement===editor && canEdit();
     block.hidden=true; editor.classList.remove('block-active');
     if (!s || composing) return;
     const line=lineAt(s.focus);
@@ -815,22 +1505,27 @@ function editorPage() {
     r.setStart(...p); r.collapse(true);
     let rect=r.getBoundingClientRect();
     if (!rect.height) rect=editor.children[line].firstChild.getBoundingClientRect();
-    const view=viewport.getBoundingClientRect(), row=editor.children[line].getBoundingClientRect();
+    const view=viewport.getBoundingClientRect();
     const size=parseFloat(getComputedStyle(editor).fontSize);
     if (reveal) {
-      if (row.top<view.top) viewport.scrollTop+=row.top-view.top-3;
-      else if (row.bottom>view.top+viewport.clientHeight) viewport.scrollTop+=row.bottom-view.top-viewport.clientHeight+3;
-      const inset=(Number(editor.style.getPropertyValue('--digits'))+2)*size*.602;
-      if (rect.left<view.left+inset) viewport.scrollLeft+=rect.left-view.left-inset;
+      if(track.scrollLeft) {track.scrollLeft=0;queueCaret(true);return;}
+      if (rect.top<view.top) viewport.scrollTop+=rect.top-view.top-3;
+      else if (rect.bottom>view.top+viewport.clientHeight) viewport.scrollTop+=rect.bottom-view.top-viewport.clientHeight+3;
+      if (rect.left<view.left) viewport.scrollLeft+=rect.left-view.left;
       if (rect.left>view.left+viewport.clientWidth-size) viewport.scrollLeft+=rect.left-view.left-viewport.clientWidth+size;
-      if (row.top<view.top || row.bottom>view.bottom || rect.left<view.left || rect.right>view.right) { queueCaret(); return; }
+      if (rect.top<view.top || rect.bottom>view.bottom || rect.left<view.left || rect.right>view.right) { queueCaret(); return; }
     }
     block.style.left=(rect.left-view.left+viewport.scrollLeft)+'px';
-    block.style.top=(row.top-view.top+viewport.scrollTop)+'px';
-    block.style.width=(size*.602)+'px'; block.style.height=row.height+'px';
+    block.style.top=(rect.top-view.top+viewport.scrollTop)+'px';
+    block.style.width=(size*.602)+'px'; block.style.height=rect.height+'px';
     block.hidden=false; editor.classList.add('block-active');
   }
-  function queueCaret() { cancelAnimationFrame(frame); frame=requestAnimationFrame(()=>updateCaret()); }
+  let revealCaret=false;
+  function queueCaret(reveal=false) {
+    revealCaret ||= reveal===true;
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{const reveal=revealCaret;revealCaret=false;updateCaret(reveal);});
+  }
   function saveView() {
     try { localStorage.setItem('source-folio-reader',JSON.stringify(view)); } catch {}
   }
@@ -843,7 +1538,7 @@ function editorPage() {
     for (const [category,rules] of Object.entries(view.customProfile || {})) {
       let declarations=Object.entries(rules).filter(([property])=>customProperties[property]).map(([property,value])=>customProperties[property]+':'+value).join(';');
       if(category==='default' && rules.backgroundColor && rules.backgroundColor!=='inherit')declarations+=';--source-paper:'+rules.backgroundColor;
-      style.sheet.insertRule('html[data-syntax-profile="custom"] #editor'+(category==='default'?'':' .'+syntaxClasses[category])+'{'+declarations+'}',0);
+      style.sheet.insertRule('html[data-syntax-profile="custom"] :is(#editor,.effect-sample)'+(category==='default'?'':' .'+syntaxClasses[category])+'{'+declarations+'}',0);
     }
   }
   function syncViewControls() {
@@ -852,9 +1547,19 @@ function editorPage() {
     $('syntax-profile').value=view.profile;
     $('show-formatting').checked=view.formatting;
     $('animate-effects').checked=view.motion;
+    $('word-wrap').checked=view.wrap;editor.dataset.wrap=String(view.wrap);
+    commentsToggle.checked=view.comments;
     applyCustomProfileStyles();
   }
-  function applyView() {const selected=selection();syncViewControls();saveView();paint();if(selected)place(selected.anchor,selected.focus);queueCaret();}
+  function applyView() {
+    const selected=selection(), bounds=viewport.getBoundingClientRect();
+    const top=[...editor.children].findIndex(row=>row.getBoundingClientRect().bottom>bounds.top);
+    const offset=top<0?0:viewport.scrollTop-editor.children[top].offsetTop;
+    syncViewControls();saveView();paint();
+    if(top>=0)viewport.scrollTop=editor.children[top].offsetTop+Math.min(Math.max(0,offset),editor.children[top].offsetHeight-1);
+    if(view.wrap)viewport.scrollLeft=0;
+    if(selected)place(selected.anchor,selected.focus);queueCaret();
+  }
   $('view-toggle').onclick=()=>{
     $('view-panel').hidden=!$('view-panel').hidden;
     $('view-toggle').setAttribute('aria-expanded',String(!$('view-panel').hidden));
@@ -872,6 +1577,8 @@ function editorPage() {
   $('syntax-profile').onchange=event=>{view.profile=event.target.value;applyView();};
   $('show-formatting').onchange=event=>{view.formatting=event.target.checked;applyView();};
   $('animate-effects').onchange=event=>{view.motion=event.target.checked;applyView();};
+  $('word-wrap').onchange=event=>{view.wrap=event.target.checked;applyView();};
+  commentsToggle.onchange=event=>{view.comments=event.target.checked;applyView();};
   $('customize-profile').onclick=()=>{
     $('profile-editor').hidden=!$('profile-editor').hidden;
     if(!$('profile-editor').hidden) {
@@ -891,28 +1598,38 @@ function editorPage() {
     $('profile-json').value=JSON.stringify({syntax:view.customProfile},null,2);
     $('profile-error').textContent='Custom profile reset.';applyView();
   };
-  $('reset-view').onclick=()=>{view={...view,profile:'minimal',formatting:true,motion:false};applyView();};
+  $('reset-view').onclick=()=>{view={...view,profile:'minimal',formatting:true,motion:false,wrap:false,comments:true};applyView();};
   syncViewControls();
   function paint() {
-    starts=renderBuffer(editor,model.text,view.formatting?model.ranges:[],current?.file||'',view.profile==='custom'?view.customProfile:undefined);
-    trackChanges();
+    const notes=view.comments?(model.comments||[]).map((note,index)=>({start:note.start,end:note.end,order:1e9+index,commentId:note.id,spec:{name:'span',classes:[],style:[]}})):[];
+    starts=renderBuffer(editor,model.text,[...(view.formatting?model.ranges:[]),...notes],current?.file||'',view.profile==='custom'?view.customProfile:undefined);
+    workspace.style.setProperty('--digits',Math.max(2,String(starts.length).length));
+    renderComments();
+    trackChanges();syncEditingControls();updateSourceOutput();
   }
   function snapshot(s=selection()) { return {model,anchor:s?.anchor??0,focus:s?.focus??0}; }
   function replace(from,to,value,after,previous) {
+    if(!canEdit())return;
+    closeEffects();chosenSelection=null;
     value=value.replace(/\r\n?/g,'\n');
     past.push(previous||snapshot()); if(past.length>200) past.shift(); future=[];
-    model={...model,text:model.text.slice(0,from)+value+model.text.slice(to),ranges:moveRanges(model.ranges,from,to,value.length)};
+    model={...model,text:model.text.slice(0,from)+value+model.text.slice(to),ranges:moveRanges(model.ranges,from,to,value.length),comments:moveRanges(model.comments||[],from,to,value.length)};
     paint(); const destination=after??[from+value.length,from+value.length];
     place(...destination); updateCaret(true);
   }
   function historyStep(back) {
+    if(!canEdit())return;
     const stack=back?past:future;
     if (!stack.length) return;
+    closeEffects();chosenSelection=null;
     (back?future:past).push(snapshot());
     const item=stack.pop(); model=item.model; paint(); place(item.anchor,item.focus); updateCaret(true);
   }
   function selectedReplace(value) { const s=selection(); if(s) replace(s.from,s.to,value); }
+  $('undo').onclick=()=>historyStep(true);
+  $('redo').onclick=()=>historyStep(false);
   editor.addEventListener('beforeinput',e=>{
+    if(!canEdit()) {e.preventDefault();return;}
     if (composing || e.isComposing || !e.cancelable) return;
     const type=e.inputType, s=selection(); if (!s) return;
     if (type==='historyUndo' || type==='historyRedo') { e.preventDefault(); historyStep(type==='historyUndo'); return; }
@@ -936,56 +1653,70 @@ function editorPage() {
     e.preventDefault(); replace(from,to,value);
   });
   let compositionSnapshot=null;
-  editor.addEventListener('compositionstart',()=>{compositionSnapshot=snapshot();composing=true;block.hidden=true;editor.classList.remove('block-active');});
+  editor.addEventListener('compositionstart',()=>{
+    if(!canEdit())return;
+    closeEffects();chosenSelection=null;compositionSnapshot=snapshot();composing=true;
+    syncEditingControls();block.hidden=true;editor.classList.remove('block-active');
+  });
   function reconcile() {
-    const next=Array.from(editor.children).every(n=>n.classList.contains('line')) ?
-      Array.from(editor.children,n=>n.textContent).join('\n') : editor.innerText;
+    if(!canEdit())return;
+    const next=editorText();
     if (next===model.text) return;
     let from=0,oldEnd=model.text.length,newEnd=next.length;
     while(from<oldEnd&&from<newEnd&&model.text[from]===next[from]) from++;
     while(oldEnd>from&&newEnd>from&&model.text[oldEnd-1]===next[newEnd-1]) {oldEnd--;newEnd--;}
     replace(from,oldEnd,next.slice(from,newEnd),null,compositionSnapshot);
   }
-  editor.addEventListener('compositionend',()=>{composing=false;reconcile();compositionSnapshot=null;});
-  editor.addEventListener('input',()=>{if(!composing) reconcile();});
+  editor.addEventListener('compositionend',()=>{composing=false;reconcile();compositionSnapshot=null;syncEditingControls();syncLeaveProtection();});
+  editor.addEventListener('input',()=>{if(composing)syncLeaveProtection();else reconcile();});
   editor.addEventListener('paste',e=>{e.preventDefault();selectedReplace(e.clipboardData.getData('text/plain'));});
   for (const action of ['copy','cut']) editor.addEventListener(action,e=>{
     const s=selection(); if(!s) return;
     e.preventDefault();e.clipboardData.setData('text/plain',model.text.slice(s.from,s.to));
-    if(action==='cut' && s.from<s.to) replace(s.from,s.to,'');
+    if(action==='cut' && canEdit() && s.from<s.to) replace(s.from,s.to,'');
   });
   editor.addEventListener('drop',e=>e.preventDefault());
   editor.addEventListener('keydown',e=>{
     if (e.isComposing) return;
     const cmd=e.ctrlKey||e.metaKey, key=e.key.toLowerCase();
+    if(cmd && e.altKey && key==='m') {e.preventDefault();openComment();return;}
+    if(/^(Arrow(?:Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key))queueCaret(true);
     if(cmd && (key==='z'||key==='y')) { e.preventDefault();historyStep(key==='z' && !e.shiftKey);return; }
     if(cmd && key==='a') {e.preventDefault();place(0,model.text.length);return;}
     if(e.key==='Escape') {
+      if(!$('selection-tools').hidden || !$('selection-warning').hidden) {
+        e.preventDefault();e.stopPropagation();dismissedSelection=selectionKey(chosenSelection);hideSelectionTools();return;
+      }
       $('open').focus();return;
     }
     if(e.key!=='Tab') return;
+    if(!canEdit())return;
     e.preventDefault(); const s=selection(); if (!s) return;
     if(!e.shiftKey && s.from===s.to) {selectedReplace('\t');return;}
     const begin=starts[lineAt(s.from)], last=lineAt(Math.max(s.from,s.to-1));
     const end=starts[last+1]===undefined?model.text.length:starts[last+1]-1;
-    let text=model.text, ranges=model.ranges;
+    let text=model.text, ranges=model.ranges, comments=model.comments||[];
     for (let line=last;line>=lineAt(begin);line--) {
       const pos=starts[line];
       const remove=e.shiftKey ? (/^(?:\t| {1,8})/.exec(text.slice(pos))?.[0].length||0) : 0;
       const insert=e.shiftKey?'':'\t';
       if (!remove && !insert) continue;
       ranges=moveRanges(ranges,pos,pos+remove,insert.length);
+      comments=moveRanges(comments,pos,pos+remove,insert.length);
       text=text.slice(0,pos)+insert+text.slice(pos+remove);
     }
     if (text===model.text) return;
-    past.push(snapshot(s)); if (past.length>200) past.shift(); future=[];
+    closeEffects();chosenSelection=null;past.push(snapshot(s)); if (past.length>200) past.shift(); future=[];
     const delta=text.length-model.text.length;
-    model={...model,text,ranges};paint();
+    model={...model,text,ranges,comments};paint();
     if(s.from===s.to) place(Math.max(begin,s.from+delta));
     else place(begin,end+delta);
     updateCaret(true);
   });
   document.addEventListener('selectionchange',queueCaret);
+  editor.addEventListener('keyup',event=>{
+    if(/^(Arrow(?:Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(event.key))queueCaret(true);
+  });
   for(const event of ['focus','blur']) editor.addEventListener(event,queueCaret);
   window.addEventListener('resize',queueCaret);document.fonts.ready.then(queueCaret);
 
@@ -1011,6 +1742,7 @@ function editorPage() {
     else {$('query').setAttribute('aria-activedescendant','option-'+active);list.children[active].scrollIntoView({block:'nearest'});}
   }
   function openPicker() {
+    closeEffects();
     $('panel').hidden=false;$('query').value='';active=Math.max(0,files.indexOf(current));$('open').setAttribute('aria-expanded','true');
     $('query').setAttribute('aria-expanded','true');showOptions();$('query').focus();
   }
@@ -1025,21 +1757,56 @@ function editorPage() {
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('.picker')) closePicker();});
   document.querySelector('.picker').addEventListener('focusout',e=>{if(!e.currentTarget.contains(e.relatedTarget)) closePicker();});
   document.addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    if(newDialog.open || commentDialog.open) {
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s')e.preventDefault();
+      return;
+    }
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPicker();}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s' && !e.altKey) {e.preventDefault();$('save-source').click();}
+    const effectTarget=e.target.closest?.('#editor,#format-selection,#selection-tools,#effect-picker');
+    const legacyEffectKey=(e.ctrlKey||e.metaKey)&&e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='e';
+    const dropdownKey=!apple && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key==='ArrowDown';
+    if(effectTarget && !composing && (legacyEffectKey || (dropdownKey && rememberSelection()))) {e.preventDefault();showEffects();}
+    if(e.key==='Escape' && effectPicker.hidden && !$('source-output').hidden) {$('close-source').click();}
   });
   function choose(file) {
     closePicker();
-    if(file===current) {++request;dirtyGuardOff();editor.contentEditable='true';editor.focus();return;}
+    if(file===current) {++request;loading=false;dirtyGuardOff();syncEditingControls();editor.focus();return;}
     if(dirty) {
       pending=file;$('guard').hidden=false;$('guard-text').textContent='Discard edits to '+current.file+' and open '+file.file+'?';$('keep').focus();
-    } else load(file);
+    } else openItem(file);
   }
-  $('keep').onclick=()=>{pending=null;$('guard').hidden=true;editor.focus();};
-  $('discard').onclick=()=>{const next=pending;pending=null;$('guard').hidden=true;if(next) load(next);};
-  function dirtyGuardOff() {pending=null;$('guard').hidden=true;}
+  $('keep').onclick=()=>{pending=null;$('guard').hidden=true;syncLeaveProtection();editor.focus();};
+  $('discard').onclick=()=>{const next=pending;pending=null;$('guard').hidden=true;if(next) openItem(next);};
+  function dirtyGuardOff() {pending=null;$('guard').hidden=true;syncLeaveProtection();}
+  function openItem(item) {if(item.local)openScratch(item);else load(item);}
+  function openScratch(item) {
+    ++request;dirtyGuardOff();closeEffects();chosenSelection=null;loading=false;mode='edit';
+    current={file:item.file,id:null,added:'',local:true};
+    model=item.importFormatting?parseSource(item.text,item.file):{text:item.text,ranges:[]};
+    original=model.text?'':modelSignature(model);past=[];future=[];
+    paint();updateDocumentHeader();
+    $('raw-source').hidden=true;$('raw-source').removeAttribute('href');
+    const url=new URL(location.href);
+    for(const param of ['id','file','line'])url.searchParams.delete(param);
+    history.replaceState(null,'',url);
+    $('new-document-form').reset();
+    viewport.scrollTop=0;viewport.scrollLeft=0;updateHeader();
+    editor.focus({preventScroll:true});place(0);updateCaret();
+    announce('Local draft: '+current.file+'. Save downloads it; nothing is uploaded.');
+  }
+  function updateDocumentHeader() {
+    $('filename').textContent=current.file;
+    displayAddedDate($('selected-date'),current.added);
+    $('status-file').textContent=current.file;
+    $('status-file').title=current.local?'Local draft; Save downloads this document.':'Published source with local edits';
+    $('language').textContent=languageName(current.file);
+    document.title=current.file+(current.local?' (local)':'')+' | Source Folio';
+  }
   async function load(item,initial=false) {
     const serial=++request;
-    dirtyGuardOff();editor.contentEditable='false';announce('');
+    dirtyGuardOff();closeEffects();chosenSelection=null;loading=true;syncEditingControls();announce('');
     try {
       const path=item.file.split('/').map(encodeURIComponent).join('/');
       const response=await fetch('./shared/'+path);
@@ -1047,13 +1814,10 @@ function editorPage() {
       const source=await response.text();
       if(serial!==request) return;
       const parsed=parseSource(source.replace(/\r\n?/g,'\n'),item.file);
-      current=item;model=parsed;original=parsed.text;past=[];future=[];
+      current=item;model=parsed;original=modelSignature(parsed);past=[];future=[];loading=false;
       paint();
-      editor.contentEditable='true';$('filename').textContent=item.file;displayAddedDate($('selected-date'),item.added);$('status-file').textContent=item.file;
+      updateDocumentHeader();
       $('raw-source').href='./shared/'+path;$('raw-source').hidden=false;
-      const ext=item.file.split('.').pop().toLowerCase();
-      $('language').textContent=({go:'Go',c:'C',js:'JavaScript',ts:'TypeScript',py:'Python',html:'HTML',css:'CSS',md:'Markdown',rs:'Rust',cpp:'C++'})[ext] || ext;
-      document.title=item.file+' | Source Folio';
       const url=new URL(location.href), requested=initial?Number(url.searchParams.get('line')):0;
       const line=Math.min(starts.length,Math.max(1,Math.trunc(requested)||1));
       const caret=line;
@@ -1065,7 +1829,7 @@ function editorPage() {
       viewport.scrollTop=line===1?0:editor.children[line-1].offsetTop-12;viewport.scrollLeft=0;updateHeader();updateCaret();
     } catch(error) {
       if(serial!==request) return;
-      editor.contentEditable=current?'true':'false';announce(error.message,true);$('open').focus();
+      loading=false;syncEditingControls();announce(error.message,true);$('open').focus();
     }
   }
   $('copy').onclick=async()=>{
@@ -1074,7 +1838,7 @@ function editorPage() {
     catch {editor.focus();place(0,model.text.length);announce('Code selected. Press Ctrl+C or Cmd+C to copy.');}
   };
   $('share').onclick=async()=>{
-    if(!current) return;
+    if(!current || current.local) return;
     const url=new URL(location.href);url.search='';url.searchParams.set('id',current.id);
     const line=new URL(location.href).searchParams.get('line');if(line)url.searchParams.set('line',line);
     try {await copyPlain(url.href);announce('File link copied');} catch {announce(url.href,true);}
@@ -1083,6 +1847,7 @@ function editorPage() {
     try {
       const r=await fetch('./manifest.txt');if(!r.ok) throw Error('Could not load manifest.txt (HTTP '+r.status+').');
       files=parseManifest(await r.text());if(!files.length) throw Error('No files listed in manifest.txt.');
+      if(current?.local)return;
       const params=new URL(location.href).searchParams;
       const requestedProfile=params.get('profile');
       if(['minimal','original','monochrome','custom'].includes(requestedProfile))view.profile=requestedProfile;
@@ -1092,9 +1857,9 @@ function editorPage() {
       const entry=id!==null?files.find(x=>x.id===id):file!==null?files.find(x=>x.file===file):files[0];
       if(!entry) throw Error('File not found in manifest.txt. Choose a shared file above.');
       await load(entry,true);
-    } catch(error) {announce(error.message,true);}
+    } catch(error) {announce(current?.local?'Published files are unavailable. Local editing still works.':error.message,true);}
   }
-  viewport.addEventListener('scroll',()=>{queueHeader();queueCaret();},{passive:true});
+  viewport.addEventListener('scroll',()=>{queueHeader();queueCaret();queueSelectionTools();queueLayout();},{passive:true});
   init();
 }
 if (document.querySelector('#editor')) editorPage();
