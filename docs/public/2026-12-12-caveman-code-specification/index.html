@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="generator" content="Pandoc">
+  <meta name="description" content="Caveman Code language design and semantics specification.">
+  <title>Caveman Code Specification</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#specification">Skip to specification</a>
+  <header class="document-header">
+    <a class="site-link" href="/">Toys Index</a>
+    <p class="document-kicker">Language design document</p>
+    <p class="document-date">Proposed specification · 2026-12-12</p>
+  </header>
+  <div class="document-layout">
+    <aside class="document-sidebar" aria-label="Specification contents">
+      <div class="sidebar-sticky">
+        <p class="sidebar-label">Contents</p>
+                <nav id="TOC" aria-label="Table of contents">
+        <ul>
+        <li><a href="#caveman-code"
+        id="toc-caveman-code"><strong>Caveman Code</strong></a>
+        <ul>
+        <li><a href="#ab00.-introduction"
+        id="toc-ab00.-introduction"><strong>AB00.
+        Introduction</strong></a></li>
+        <li><a href="#ac00.-motivation"
+        id="toc-ac00.-motivation"><strong>AC00. Motivation</strong></a>
+        <ul>
+        <li><a href="#syntactic-efficiency"
+        id="toc-syntactic-efficiency"><strong>Syntactic
+        efficiency</strong></a></li>
+        <li><a href="#readability"
+        id="toc-readability"><strong>Readability</strong></a></li>
+        <li><a href="#ai-native-development"
+        id="toc-ai-native-development"><strong>AI-native
+        development</strong></a></li>
+        <li><a href="#predictability"
+        id="toc-predictability"><strong>Predictability</strong></a></li>
+        </ul></li>
+        <li><a href="#a02.-hello-world"
+        id="toc-a02.-hello-world"><strong>A02. Hello
+        World</strong></a></li>
+        <li><a href="#b01.-variables"
+        id="toc-b01.-variables"><strong>B01. Variables</strong></a></li>
+        <li><a href="#c01.-booleans" id="toc-c01.-booleans"><strong>C01.
+        Booleans</strong></a></li>
+        <li><a href="#d02.-questions"
+        id="toc-d02.-questions"><strong>D02. Questions</strong></a></li>
+        <li><a href="#e02.-guards" id="toc-e02.-guards"><strong>E02.
+        Guards</strong></a></li>
+        <li><a href="#f01.-comparisons"
+        id="toc-f01.-comparisons"><strong>F01.
+        Comparisons</strong></a></li>
+        <li><a href="#g02.-arithmetic"
+        id="toc-g02.-arithmetic"><strong>G02.
+        Arithmetic</strong></a></li>
+        <li><a href="#h01.-types" id="toc-h01.-types"><strong>H01.
+        Types</strong></a></li>
+        <li><a href="#i02.-functions"
+        id="toc-i02.-functions"><strong>I02. Functions</strong></a></li>
+        <li><a href="#j01.-repetition"
+        id="toc-j01.-repetition"><strong>J01.
+        Repetition</strong></a></li>
+        <li><a href="#k02.-lists" id="toc-k02.-lists"><strong>K02.
+        Lists</strong></a>
+        <ul>
+        <li><a href="#list-operations"
+        id="toc-list-operations"><strong>List
+        operations</strong></a></li>
+        <li><a href="#iteration"
+        id="toc-iteration"><strong>Iteration</strong></a></li>
+        <li><a href="#empty-and-single-element-lists"
+        id="toc-empty-and-single-element-lists"><strong>Empty and
+        single-element lists</strong></a></li>
+        </ul></li>
+        <li><a href="#l00.-ranges" id="toc-l00.-ranges"><strong>L00.
+        Ranges</strong></a></li>
+        <li><a href="#m02.-maps" id="toc-m02.-maps"><strong>M02.
+        Maps</strong></a>
+        <ul>
+        <li><a href="#property-access"
+        id="toc-property-access"><strong>Property
+        access</strong></a></li>
+        <li><a href="#property-modification"
+        id="toc-property-modification"><strong>Property
+        modification</strong></a></li>
+        <li><a href="#map-operations"
+        id="toc-map-operations"><strong>Map operations</strong></a></li>
+        </ul></li>
+        <li><a href="#n02.-strings" id="toc-n02.-strings"><strong>N02.
+        Strings</strong></a>
+        <ul>
+        <li><a href="#string-interpolation"
+        id="toc-string-interpolation"><strong>String
+        interpolation</strong></a></li>
+        <li><a href="#multiword-strings"
+        id="toc-multiword-strings"><strong>Multiword
+        strings</strong></a></li>
+        <li><a href="#literal-text"
+        id="toc-literal-text"><strong>Literal text</strong></a></li>
+        <li><a href="#multiline-strings"
+        id="toc-multiline-strings"><strong>Multiline
+        strings</strong></a></li>
+        <li><a href="#indexing-and-slicing"
+        id="toc-indexing-and-slicing"><strong>Indexing and
+        slicing</strong></a></li>
+        <li><a href="#string-operations"
+        id="toc-string-operations"><strong>String
+        operations</strong></a></li>
+        </ul></li>
+        <li><a href="#o02.-matching" id="toc-o02.-matching"><strong>O02.
+        Matching</strong></a></li>
+        <li><a href="#p02.-pipes" id="toc-p02.-pipes"><strong>P02.
+        Pipes</strong></a></li>
+        <li><a href="#q02.-files" id="toc-q02.-files"><strong>Q02.
+        Files</strong></a>
+        <ul>
+        <li><a href="#file-existence"
+        id="toc-file-existence"><strong>File existence</strong></a></li>
+        <li><a href="#directory-existence"
+        id="toc-directory-existence"><strong>Directory
+        existence</strong></a></li>
+        <li><a href="#reading"
+        id="toc-reading"><strong>Reading</strong></a></li>
+        <li><a href="#writing"
+        id="toc-writing"><strong>Writing</strong></a></li>
+        <li><a href="#appending"
+        id="toc-appending"><strong>Appending</strong></a></li>
+        <li><a href="#copying"
+        id="toc-copying"><strong>Copying</strong></a></li>
+        <li><a href="#moving"
+        id="toc-moving"><strong>Moving</strong></a></li>
+        <li><a href="#deleting"
+        id="toc-deleting"><strong>Deleting</strong></a></li>
+        <li><a href="#directory-listing"
+        id="toc-directory-listing"><strong>Directory
+        listing</strong></a></li>
+        </ul></li>
+        <li><a href="#r02.-errors" id="toc-r02.-errors"><strong>R02.
+        Errors</strong></a></li>
+        <li><a href="#s02.-modules" id="toc-s02.-modules"><strong>S02.
+        Modules</strong></a>
+        <ul>
+        <li><a href="#exports"
+        id="toc-exports"><strong>Exports</strong></a></li>
+        </ul></li>
+        <li><a href="#t02.-structures"
+        id="toc-t02.-structures"><strong>T02. Structures</strong></a>
+        <ul>
+        <li><a href="#field-access" id="toc-field-access"><strong>Field
+        access</strong></a></li>
+        <li><a href="#field-modification"
+        id="toc-field-modification"><strong>Field
+        modification</strong></a></li>
+        <li><a href="#functions-operating-on-structures"
+        id="toc-functions-operating-on-structures"><strong>Functions
+        operating on structures</strong></a></li>
+        <li><a href="#nested-structures"
+        id="toc-nested-structures"><strong>Nested
+        structures</strong></a></li>
+        </ul></li>
+        <li><a href="#u02.-asynchronous-operations"
+        id="toc-u02.-asynchronous-operations"><strong>U02. Asynchronous
+        Operations</strong></a>
+        <ul>
+        <li><a href="#concurrent-tasks"
+        id="toc-concurrent-tasks"><strong>Concurrent
+        tasks</strong></a></li>
+        <li><a href="#asynchronous-functions"
+        id="toc-asynchronous-functions"><strong>Asynchronous
+        functions</strong></a></li>
+        </ul></li>
+        <li><a href="#v02.-comments" id="toc-v02.-comments"><strong>V02.
+        Comments</strong></a></li>
+        <li><a href="#w02.-optional-syntax"
+        id="toc-w02.-optional-syntax"><strong>W02. Optional
+        Syntax</strong></a>
+        <ul>
+        <li><a href="#quotation-marks"
+        id="toc-quotation-marks"><strong>Quotation
+        marks</strong></a></li>
+        <li><a href="#parentheses"
+        id="toc-parentheses"><strong>Parentheses</strong></a></li>
+        <li><a href="#commas"
+        id="toc-commas"><strong>Commas</strong></a></li>
+        <li><a href="#square-brackets"
+        id="toc-square-brackets"><strong>Square
+        brackets</strong></a></li>
+        <li><a href="#index-brackets"
+        id="toc-index-brackets"><strong>Index brackets</strong></a></li>
+        <li><a href="#property-access-dots"
+        id="toc-property-access-dots"><strong>Property access
+        dots</strong></a></li>
+        <li><a href="#namespace-qualification-dots"
+        id="toc-namespace-qualification-dots"><strong>Namespace
+        qualification dots</strong></a></li>
+        <li><a href="#function-call-delimiters"
+        id="toc-function-call-delimiters"><strong>Function-call
+        delimiters</strong></a></li>
+        <li><a href="#nested-function-calls"
+        id="toc-nested-function-calls"><strong>Nested function
+        calls</strong></a></li>
+        </ul></li>
+        <li><a href="#x02.-blocks-and-syntax-resolution"
+        id="toc-x02.-blocks-and-syntax-resolution"><strong>X02. Blocks
+        and Syntax Resolution</strong></a>
+        <ul>
+        <li><a href="#blocks"
+        id="toc-blocks"><strong>Blocks</strong></a></li>
+        <li><a href="#identifier-resolution"
+        id="toc-identifier-resolution"><strong>Identifier
+        resolution</strong></a></li>
+        <li><a href="#assignment-resolution"
+        id="toc-assignment-resolution"><strong>Assignment
+        resolution</strong></a></li>
+        <li><a href="#multiple-values"
+        id="toc-multiple-values"><strong>Multiple
+        values</strong></a></li>
+        <li><a href="#function-resolution"
+        id="toc-function-resolution"><strong>Function
+        resolution</strong></a></li>
+        <li><a href="#property-resolution"
+        id="toc-property-resolution"><strong>Property
+        resolution</strong></a></li>
+        <li><a href="#index-resolution"
+        id="toc-index-resolution"><strong>Index
+        resolution</strong></a></li>
+        <li><a href="#namespace-resolution"
+        id="toc-namespace-resolution"><strong>Namespace
+        resolution</strong></a></li>
+        <li><a href="#arithmetic-resolution"
+        id="toc-arithmetic-resolution"><strong>Arithmetic
+        resolution</strong></a></li>
+        <li><a href="#ambiguity-resolution"
+        id="toc-ambiguity-resolution"><strong>Ambiguity
+        resolution</strong></a></li>
+        </ul></li>
+        <li><a href="#y02.-compilation-and-execution"
+        id="toc-y02.-compilation-and-execution"><strong>Y02. Compilation
+        and Execution</strong></a>
+        <ul>
+        <li><a href="#running-source-code"
+        id="toc-running-source-code"><strong>Running source
+        code</strong></a></li>
+        <li><a href="#building-native-executables"
+        id="toc-building-native-executables"><strong>Building native
+        executables</strong></a></li>
+        <li><a href="#generating-c-source"
+        id="toc-generating-c-source"><strong>Generating C
+        source</strong></a></li>
+        <li><a href="#static-analysis"
+        id="toc-static-analysis"><strong>Static
+        analysis</strong></a></li>
+        <li><a href="#formatting"
+        id="toc-formatting"><strong>Formatting</strong></a></li>
+        <li><a href="#compiler-architecture"
+        id="toc-compiler-architecture"><strong>Compiler
+        architecture</strong></a></li>
+        <li><a href="#runtime"
+        id="toc-runtime"><strong>Runtime</strong></a></li>
+        </ul></li>
+        <li><a href="#z02.-complete-example"
+        id="toc-z02.-complete-example"><strong>Z02. Complete
+        Example</strong></a></li>
+        <li><a href="#aa01.-language-philosophy"
+        id="toc-aa01.-language-philosophy"><strong>AA01. Language
+        Philosophy</strong></a>
+        <ul>
+        <li><a href="#values-without-unnecessary-quotation-marks"
+        id="toc-values-without-unnecessary-quotation-marks"><strong>Values
+        without unnecessary quotation marks</strong></a></li>
+        <li><a href="#assignments-without-assignment-operators"
+        id="toc-assignments-without-assignment-operators"><strong>Assignments
+        without assignment operators</strong></a></li>
+        <li><a href="#updates-without-compound-assignment-operators"
+        id="toc-updates-without-compound-assignment-operators"><strong>Updates
+        without compound assignment operators</strong></a></li>
+        <li><a href="#function-calls-without-unnecessary-delimiters"
+        id="toc-function-calls-without-unnecessary-delimiters"><strong>Function
+        calls without unnecessary delimiters</strong></a></li>
+        <li><a
+        href="#collections-without-unnecessary-brackets-or-separators"
+        id="toc-collections-without-unnecessary-brackets-or-separators"><strong>Collections
+        without unnecessary brackets or separators</strong></a></li>
+        <li><a href="#properties-without-unnecessary-dots"
+        id="toc-properties-without-unnecessary-dots"><strong>Properties
+        without unnecessary dots</strong></a></li>
+        <li><a href="#behavior-without-object-oriented-ceremony"
+        id="toc-behavior-without-object-oriented-ceremony"><strong>Behavior
+        without object-oriented ceremony</strong></a></li>
+        <li><a href="#conditions-expressed-as-questions"
+        id="toc-conditions-expressed-as-questions"><strong>Conditions
+        expressed as questions</strong></a></li>
+        <li><a href="#composition-through-independent-functions"
+        id="toc-composition-through-independent-functions"><strong>Composition
+        through independent functions</strong></a></li>
+        </ul></li>
+        </ul></li>
+        </ul>
+        </nav>
+              </div>
+    </aside>
+    <main id="specification" class="document-main">
+      <article class="specification">
+        <h1 id="caveman-code"><strong>Caveman Code</strong></h1>
+        <p><em>Less talk. More code.</em></p>
+        <h2 id="ab00.-introduction"><strong>AB00.
+        Introduction</strong></h2>
+        <p>Caveman Code is a general-purpose, compiled programming
+        language designed for simplicity, readability, and syntactic
+        efficiency. It combines familiar programming concepts with a
+        minimal notation inspired by the caveman style of concise
+        technical communication.</p>
+        <p>The language is intended for both human developers and AI
+        coding agents. Its primary objective is to express computational
+        logic with the minimum amount of syntactic overhead while
+        preserving semantic precision, predictable behavior, and
+        maintainability.</p>
+        <p>Conventional programming languages require developers to
+        express information that can often be inferred from context.
+        Assignment operators, quotation marks, parentheses, commas, and
+        other delimiters frequently serve structural purposes rather
+        than contribute to the meaning of a program.</p>
+        <p>Caveman Code makes these elements optional wherever the
+        compiler can determine their intended meaning from grammatical
+        context, known identifiers, function signatures, and type
+        information.</p>
+        <p>For example, a conventional JavaScript program:</p>
+        <pre><code>const path = <em class="token-string">&quot;config.json&quot;</em>;
+
+if (!fileExists(path)) {
+    console.log(<em class="token-string">&quot;Config missing&quot;</em>);
+    process.<strong class="token-keyword">exit</strong>(<strong class="token-literal">1</strong>);
+}
+
+const config = readFile(path);</code></pre>
+        <p>The equivalent Caveman Code program:</p>
+        <pre><code><strong class="token-keyword">fix</strong> path config.json
+
+<strong class="token-keyword">file</strong> path ?
+    <strong class="token-keyword">no</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Config missing</em>
+        <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong>
+
+config <strong class="token-keyword">read</strong> path</code></pre>
+        <p>The language favors procedural and functional programming.
+        Data and behavior remain separate. Functions operate on values,
+        collections, and structures rather than being attached to
+        objects through methods or class hierarchies.</p>
+        <p>Caveman Code is designed to support scripting, automation,
+        command-line applications, data processing, system utilities,
+        and general-purpose software development. Programs can be
+        executed directly or compiled into standalone native
+        executables.</p>
+        <h2 id="ac00.-motivation"><strong>AC00. Motivation</strong></h2>
+        <h3 id="syntactic-efficiency"><strong>Syntactic
+        efficiency</strong></h3>
+        <p>Source code should primarily describe what a program does
+        rather than satisfy unnecessary syntactic conventions.</p>
+        <p>Consider variable declarations:</p>
+        <pre><code>name Bob
+age <strong class="token-literal">30</strong>
+hungry <strong class="token-keyword">yes</strong></code></pre>
+        <p>Each statement expresses a direct relationship between a
+        variable and its value. An explicit assignment operator would
+        provide no additional semantic information.</p>
+        <p>The same principle applies to function calls:</p>
+        <pre><code>result add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong></code></pre>
+        <p>The compiler already knows the function signature, expected
+        arguments, and return type. Parentheses and argument separators
+        are unnecessary when the expression can be resolved
+        unambiguously.</p>
+        <h3 id="readability"><strong>Readability</strong></h3>
+        <p>Caveman Code favors short, direct expressions that resemble
+        concise technical instructions.</p>
+        <pre><code><strong class="token-keyword">file</strong> path ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <p>The statement communicates its purpose without requiring an
+        explicit conditional keyword, a negation operator, or
+        surrounding parentheses.</p>
+        <p>More complex operations follow the same principle.</p>
+        <pre><code><strong class="token-keyword">each</strong> item <strong class="token-keyword">in</strong> food:
+    <strong class="token-keyword">say</strong> item</code></pre>
+        <p>The language retains conventional mathematical notation and
+        familiar programming concepts wherever they provide clarity.</p>
+        <h3 id="ai-native-development"><strong>AI-native
+        development</strong></h3>
+        <p>Large language models consume and generate source code as
+        sequences of tokens. Repeated syntactic structures contribute to
+        context consumption, generation costs, and the amount of code an
+        agent must process.</p>
+        <p>Caveman Code is designed to reduce avoidable syntactic
+        overhead in AI-assisted development workflows.</p>
+        <pre><code><strong class="token-keyword">do</strong> add a b =&gt; a + b
+
+result add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>
+<strong class="token-keyword">say</strong> result</code></pre>
+        <p>Compact source code can potentially improve context
+        utilization, reduce generation overhead, and simplify
+        communication between developers and coding agents.</p>
+        <p>Token efficiency is a design objective rather than a
+        guaranteed property of every expression. Actual token savings
+        depend on the tokenizer, source code, and underlying language
+        model.</p>
+        <p>The language does not sacrifice deterministic compilation or
+        semantic precision to achieve compression.</p>
+        <h3 id="predictability"><strong>Predictability</strong></h3>
+        <p>Optional syntax must not introduce unpredictable behavior.
+        Caveman Code is a formally defined programming language, not a
+        natural-language programming interface.</p>
+        <p>The compiler resolves expressions according to defined
+        grammatical and semantic rules. Where context is insufficient,
+        the developer provides explicit delimiters or type
+        annotations.</p>
+        <pre><code>message Hello world
+message <em class="token-string">&quot;Hello world&quot;</em></code></pre>
+        <p>The first statement creates a list of two strings. The second
+        creates one string.</p>
+        <p>Conciseness is preferred. Ambiguity is not.</p>
+        <h2 id="a02.-hello-world"><strong>A02. Hello World</strong></h2>
+        <p>Use <code>say</code> to write text to standard output.</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">Hello world</em></code></pre>
+        <p>Quotation marks are optional.</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">Hello world</em>
+<strong class="token-keyword">say</strong> <em class="token-string">&quot;Hello world&quot;</em></code></pre>
+        <p>Both produce the same output.</p>
+        <p>Variables can be passed directly.</p>
+        <pre><code>name Bob
+<strong class="token-keyword">say</strong> name</code></pre>
+        <p>String interpolation embeds values into text.</p>
+        <pre><code>name Bob
+<strong class="token-keyword">say</strong> <em class="token-string">Hello {name}</em></code></pre>
+        <p>Output:</p>
+        <pre><code>Hello Bob</code></pre>
+        <p>Statements terminate at the end of a line. Semicolons are not
+        required.</p>
+        <h2 id="b01.-variables"><strong>B01. Variables</strong></h2>
+        <p>Declare a variable by specifying its name followed by its
+        value.</p>
+        <pre><code>name Bob
+age <strong class="token-literal">30</strong>
+alive <strong class="token-keyword">yes</strong></code></pre>
+        <p>No assignment operator is required.</p>
+        <p>Constants are declared using <code>fix</code>.</p>
+        <pre><code><strong class="token-keyword">fix</strong> pi <strong class="token-literal">3.14159</strong>
+<strong class="token-keyword">fix</strong> name Bob</code></pre>
+        <p>Variables are mutable by default. Constants cannot be
+        reassigned.</p>
+        <pre><code>age <strong class="token-literal">30</strong>
+age <strong class="token-literal">40</strong>
+
+<strong class="token-keyword">say</strong> age <em class="token-comment">// 40</em></code></pre>
+        <p>Standalone arithmetic operations on mutable variables
+        implicitly update their values.</p>
+        <pre><code>age <strong class="token-literal">30</strong>
+age + <strong class="token-literal">1</strong>
+
+<strong class="token-keyword">say</strong> age <em class="token-comment">// 31</em></code></pre>
+        <p>The following operations are supported:</p>
+        <pre><code>age + <strong class="token-literal">1</strong>
+age - <strong class="token-literal">1</strong>
+age * <strong class="token-literal">2</strong>
+age / <strong class="token-literal">2</strong>
+age % <strong class="token-literal">10</strong>
+age ** <strong class="token-literal">2</strong></code></pre>
+        <p>Arithmetic inside another expression does not modify the
+        variable.</p>
+        <pre><code>age <strong class="token-literal">30</strong>
+
+<strong class="token-keyword">say</strong> age + <strong class="token-literal">1</strong> <em class="token-comment">// 31</em>
+<strong class="token-keyword">say</strong> age     <em class="token-comment">// 30</em></code></pre>
+        <p>The first assignment to an undeclared identifier creates a
+        local variable. Subsequent assignments update it.</p>
+        <h2 id="c01.-booleans"><strong>C01. Booleans</strong></h2>
+        <p>Boolean values are represented by <code>yes</code> and
+        <code>no</code>.</p>
+        <pre><code>hungry <strong class="token-keyword">yes</strong>
+tired <strong class="token-keyword">no</strong></code></pre>
+        <p>The absence of a value is represented by
+        <code>nil</code>.</p>
+        <pre><code>food <strong class="token-literal">nil</strong></code></pre>
+        <p>Boolean values are distinct from numbers and strings. The
+        language does not perform implicit conversion between these
+        types.</p>
+        <h2 id="d02.-questions"><strong>D02. Questions</strong></h2>
+        <p>Conditional execution uses the question operator
+        <code>?</code>.</p>
+        <pre><code>age &gt;= <strong class="token-literal">18</strong> ?
+    <strong class="token-keyword">say</strong> Adult</code></pre>
+        <p>The indented block executes when the condition evaluates to
+        <code>yes</code>.</p>
+        <p>Explicit branches can handle both outcomes.</p>
+        <pre><code>age &gt;= <strong class="token-literal">18</strong> ?
+    <strong class="token-keyword">yes</strong>: <strong class="token-keyword">say</strong> Adult
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">say</strong> Child</code></pre>
+        <p>Branches can contain multiple statements.</p>
+        <pre><code>hungry ?
+    <strong class="token-keyword">yes</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Need food</em>
+        hunt
+    <strong class="token-keyword">no</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Me full</em>
+        sleep</code></pre>
+        <p>A conditional expression must evaluate to a boolean. Caveman
+        Code does not support implicit truthiness.</p>
+        <h2 id="e02.-guards"><strong>E02. Guards</strong></h2>
+        <p>A question can specify only the outcome requiring action.</p>
+        <pre><code><strong class="token-keyword">file</strong> path ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <p>If the file exists, execution continues. Otherwise, the
+        program terminates.</p>
+        <pre><code>path config.json
+
+<strong class="token-keyword">file</strong> path ?
+    <strong class="token-keyword">no</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">File missing</em>
+        <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong>
+
+config <strong class="token-keyword">read</strong> path</code></pre>
+        <p>The condition can also be negated.</p>
+        <pre><code><strong class="token-keyword">not</strong> <strong class="token-keyword">file</strong> path ?
+    <strong class="token-keyword">say</strong> <em class="token-string">File missing</em>
+    <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <p>Neither the <code>yes</code> nor the <code>no</code> branch
+        is mandatory. An unspecified branch performs no operation.</p>
+        <h2 id="f01.-comparisons"><strong>F01. Comparisons</strong></h2>
+        <p>Comparison operators follow conventional mathematical and
+        programming notation.</p>
+        <pre><code>a == b
+a != b
+a &gt; b
+a &lt; b
+a &gt;= b
+a &lt;= b</code></pre>
+        <p>Equality is strict. No implicit type conversion.</p>
+        <pre><code><strong class="token-literal">5</strong> == <strong class="token-literal">5</strong>       <em class="token-comment">// yes</em>
+<strong class="token-literal">5</strong> == <em class="token-string">&quot;5&quot;</em>     <em class="token-comment">// no</em></code></pre>
+        <p>Combine questions with words.</p>
+        <pre><code>hungry and tired ?
+    <strong class="token-keyword">say</strong> <em class="token-string">Bad day</em>
+
+hungry <strong class="token-keyword">or</strong> thirsty ?
+    findSupplies
+
+<strong class="token-keyword">not</strong> alive ?
+    <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <h2 id="g02.-arithmetic"><strong>G02. Arithmetic</strong></h2>
+        <p>Caveman Code supports conventional arithmetic operators.</p>
+        <pre><code>a <strong class="token-literal">10</strong>
+b <strong class="token-literal">3</strong>
+
+<strong class="token-keyword">say</strong> a + b    <em class="token-comment">// 13</em>
+<strong class="token-keyword">say</strong> a - b    <em class="token-comment">// 7</em>
+<strong class="token-keyword">say</strong> a * b    <em class="token-comment">// 30</em>
+<strong class="token-keyword">say</strong> a / b    <em class="token-comment">// 3.333...</em>
+<strong class="token-keyword">say</strong> a % b    <em class="token-comment">// 1</em>
+<strong class="token-keyword">say</strong> <em class="token-string">a ** b   </em><em class="token-comment">// 1000</em></code></pre>
+        <p>Standard operator precedence applies. Parentheses override
+        the default evaluation order.</p>
+        <pre><code><strong class="token-keyword">say</strong> <strong class="token-literal">2</strong> + <strong class="token-literal">3</strong> * <strong class="token-literal">4</strong>    <em class="token-comment">// 14</em>
+<strong class="token-keyword">say</strong> (<strong class="token-literal">2</strong> + <strong class="token-literal">3</strong>) * <strong class="token-literal">4</strong>  <em class="token-comment">// 20</em></code></pre>
+        <p>Division by zero produces a runtime error.</p>
+        <h2 id="h01.-types"><strong>H01. Types</strong></h2>
+        <p>Caveman Code supports a small set of fundamental types.</p>
+        <table>
+        <thead>
+        <tr class="header">
+        <th>Type</th>
+        <th>Description</th>
+        <th>Example</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="odd">
+        <td><code>int</code></td>
+        <td>Integer</td>
+        <td><code>42</code></td>
+        </tr>
+        <tr class="even">
+        <td><code>num</code></td>
+        <td>Floating-point number</td>
+        <td><code>3.14</code></td>
+        </tr>
+        <tr class="odd">
+        <td><code>str</code></td>
+        <td>Unicode string</td>
+        <td><code>Hello</code></td>
+        </tr>
+        <tr class="even">
+        <td><code>bool</code></td>
+        <td>Boolean</td>
+        <td><code>yes</code></td>
+        </tr>
+        <tr class="odd">
+        <td><code>list</code></td>
+        <td>Ordered collection</td>
+        <td><code>[1 2 3]</code></td>
+        </tr>
+        <tr class="even">
+        <td><code>map</code></td>
+        <td>Key-value collection</td>
+        <td><code>{name: Bob}</code></td>
+        </tr>
+        <tr class="odd">
+        <td><code>bytes</code></td>
+        <td>Binary data</td>
+        <td></td>
+        </tr>
+        <tr class="even">
+        <td><code>nil</code></td>
+        <td>Absence of value</td>
+        <td><code>nil</code></td>
+        </tr>
+        <tr class="odd">
+        <td><code>any</code></td>
+        <td>Dynamically typed value</td>
+        <td>Any value</td>
+        </tr>
+        </tbody>
+        </table>
+        <p>Compiler infers types where possible.</p>
+        <pre><code>age <strong class="token-literal">30</strong>
+name Bob</code></pre>
+        <p>Want explicit types?</p>
+        <pre><code>age: int <strong class="token-literal">30</strong>
+name: str Bob</code></pre>
+        <p>Want to store a number as text?</p>
+        <pre><code>number <strong class="token-literal">42</strong>
+text <em class="token-string">&quot;42&quot;</em></code></pre>
+        <p>Or tell the compiler what you want.</p>
+        <pre><code>text: str <strong class="token-literal">42</strong></code></pre>
+        <p>Want JavaScript-style dynamic typing?</p>
+        <pre><code>value: any <strong class="token-literal">10</strong>
+value Ten</code></pre>
+        <p>Inferred and explicitly declared types remain fixed after
+        declaration, except for <code>any</code>.</p>
+        <h2 id="i02.-functions"><strong>I02. Functions</strong></h2>
+        <p>Functions are declared using the <code>do</code> keyword.</p>
+        <pre><code><strong class="token-keyword">do</strong> greet name:
+    <strong class="token-keyword">say</strong> <em class="token-string">Hello {name}</em>
+
+greet Bob</code></pre>
+        <p>The function name is followed by its parameters. Parentheses
+        and parameter separators are optional.</p>
+        <p>Use <code>give</code> to return a value.</p>
+        <pre><code><strong class="token-keyword">do</strong> add a b:
+    <strong class="token-keyword">give</strong> a + b
+
+result add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>
+<strong class="token-keyword">say</strong> result <em class="token-comment">// 5</em></code></pre>
+        <p>Single-expression functions use arrow notation.</p>
+        <pre><code><strong class="token-keyword">do</strong> add a b =&gt; a + b
+<strong class="token-keyword">do</strong> square x =&gt; x * x
+<strong class="token-keyword">do</strong> adult age =&gt; age &gt;= <strong class="token-literal">18</strong></code></pre>
+        <p>Parameters and return values can have explicit type
+        annotations.</p>
+        <pre><code><strong class="token-keyword">do</strong> add a:int b:int : int
+    <strong class="token-keyword">give</strong> a + b</code></pre>
+        <p>Functions without parameters require only their name.</p>
+        <pre><code><strong class="token-keyword">do</strong> greet:
+    <strong class="token-keyword">say</strong> <em class="token-string">Hello world</em>
+
+greet</code></pre>
+        <p>Conventional function declaration syntax is also
+        supported.</p>
+        <pre><code><strong class="token-keyword">do</strong> add(a, b):
+    <strong class="token-keyword">give</strong> a + b
+
+result add(<strong class="token-literal">2</strong>, <strong class="token-literal">3</strong>)</code></pre>
+        <p>All these calls are equivalent:</p>
+        <pre><code>add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>
+add <strong class="token-literal">2</strong>, <strong class="token-literal">3</strong>
+add(<strong class="token-literal">2</strong> <strong class="token-literal">3</strong>)
+add(<strong class="token-literal">2</strong>, <strong class="token-literal">3</strong>)</code></pre>
+        <p>Functions without a returned value give <code>nil</code>.</p>
+        <p>Functions are independent of the values they operate on.
+        Caveman Code does not attach functions to data structures as
+        methods.</p>
+        <pre><code><strong class="token-keyword">do</strong> greet person:
+    <strong class="token-keyword">say</strong> <em class="token-string">Hello {person name}</em>
+
+person {name: Bob}
+
+greet person</code></pre>
+        <p>This approach keeps data representation and behavior
+        separate.</p>
+        <h2 id="j01.-repetition"><strong>J01. Repetition</strong></h2>
+        <p>Use <code>repeat</code> to execute a block a specified number
+        of times.</p>
+        <pre><code>repeat <strong class="token-literal">5</strong>:
+    <strong class="token-keyword">say</strong> <em class="token-string">Me strong</em></code></pre>
+        <p>Want an index?</p>
+        <pre><code>repeat <strong class="token-literal">5</strong> <strong class="token-keyword">as</strong> i:
+    <strong class="token-keyword">say</strong> i</code></pre>
+        <p>Output:</p>
+        <pre><code><strong class="token-literal">0</strong>
+<strong class="token-literal">1</strong>
+<strong class="token-literal">2</strong>
+<strong class="token-literal">3</strong>
+<strong class="token-literal">4</strong></code></pre>
+        <p>Want to repeat while something is true?</p>
+        <pre><code>wood <strong class="token-literal">10</strong>
+
+<strong class="token-keyword">while</strong> wood &gt; <strong class="token-literal">0</strong>:
+    burnWood
+    wood - <strong class="token-literal">1</strong></code></pre>
+        <p>Want to repeat forever?</p>
+        <pre><code>repeat:
+    hunt
+    eat
+    sleep</code></pre>
+        <p>Want to stop? Use <code>stop</code>.</p>
+        <p>Want to skip an iteration? Use <code>skip</code>.</p>
+        <pre><code>repeat <strong class="token-literal">100</strong> <strong class="token-keyword">as</strong> i:
+    i == <strong class="token-literal">10</strong> ?
+        stop
+
+    i % <strong class="token-literal">2</strong> == <strong class="token-literal">0</strong> ?
+        <strong class="token-keyword">skip</strong>
+
+    <strong class="token-keyword">say</strong> i</code></pre>
+        <h2 id="k02.-lists"><strong>K02. Lists</strong></h2>
+        <p>Lists are ordered collections of values. A sequence of
+        space-separated values can be used to initialize a list.</p>
+        <pre><code>food meat fish berries
+numbers <strong class="token-literal">1</strong> <strong class="token-literal">2</strong> <strong class="token-literal">3</strong> <strong class="token-literal">4</strong> <strong class="token-literal">5</strong></code></pre>
+        <p>Square brackets, commas, and quotation marks are optional
+        where the intended structure is unambiguous.</p>
+        <p>The following declarations are equivalent:</p>
+        <pre><code>food meat fish berries
+food meat, fish, berries
+food [meat fish berries]
+food [<em class="token-string">&quot;meat&quot;</em>, <em class="token-string">&quot;fish&quot;</em>, <em class="token-string">&quot;berries&quot;</em>]</code></pre>
+        <p>An element is accessed by specifying the list followed by its
+        index.</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">food 0  </em><em class="token-comment">// meat</em>
+<strong class="token-keyword">say</strong> <em class="token-string">food -1 </em><em class="token-comment">// berries</em></code></pre>
+        <p>Conventional indexing notation is also supported.</p>
+        <pre><code><strong class="token-keyword">say</strong> food[<strong class="token-literal">0</strong>]
+<strong class="token-keyword">say</strong> <em class="token-string">food 0</em></code></pre>
+        <p>Lists start at zero. Negative indexes count backwards from
+        the end of the list.</p>
+        <h3 id="list-operations"><strong>List operations</strong></h3>
+        <p>List operations are implemented as standard library functions
+        that receive the list as an argument.</p>
+        <p>Append an element:</p>
+        <pre><code>push food apple</code></pre>
+        <p>Remove and return the last element:</p>
+        <pre><code>item pop food</code></pre>
+        <p>Insert an element at a specific position:</p>
+        <pre><code>insert food <strong class="token-literal">1</strong> banana</code></pre>
+        <p>Remove an element at a specific position:</p>
+        <pre><code>remove food <strong class="token-literal">0</strong></code></pre>
+        <p>Reverse a list in place:</p>
+        <pre><code>reverse food</code></pre>
+        <p>Sort a list in place:</p>
+        <pre><code>sort food</code></pre>
+        <p>Determine its size:</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">size food</em></code></pre>
+        <p>Optional function-call delimiters remain supported.</p>
+        <pre><code>push food apple
+push(food apple)
+push(food, apple)
+push(food, <em class="token-string">&quot;apple&quot;</em>)</code></pre>
+        <p>All four statements perform the same operation.</p>
+        <h3 id="iteration"><strong>Iteration</strong></h3>
+        <p>Iterate over each element:</p>
+        <pre><code><strong class="token-keyword">each</strong> item <strong class="token-keyword">in</strong> food:
+    <strong class="token-keyword">say</strong> item</code></pre>
+        <p>Include the element index:</p>
+        <pre><code><strong class="token-keyword">each</strong> item i <strong class="token-keyword">in</strong> food:
+    <strong class="token-keyword">say</strong> <em class="token-string">{i}: {item}</em></code></pre>
+        <p>Check whether an element exists:</p>
+        <pre><code>meat <strong class="token-keyword">in</strong> food ?
+    <strong class="token-keyword">say</strong> <em class="token-string">Good food</em></code></pre>
+        <h3 id="empty-and-single-element-lists"><strong>Empty and
+        single-element lists</strong></h3>
+        <p>An empty list requires brackets or an explicit list type.</p>
+        <pre><code>food []
+food: list []</code></pre>
+        <p>A single-element list requires brackets or an explicit list
+        type to distinguish it from a scalar value.</p>
+        <pre><code>food [meat]
+food: list meat</code></pre>
+        <h2 id="l00.-ranges"><strong>L00. Ranges</strong></h2>
+        <p>Caveman counts from here to there.</p>
+        <pre><code><strong class="token-keyword">each</strong> i <strong class="token-keyword">in</strong> <strong class="token-literal">1.</strong>.5:
+    <strong class="token-keyword">say</strong> i</code></pre>
+        <p>Output:</p>
+        <pre><code><strong class="token-literal">1</strong>
+<strong class="token-literal">2</strong>
+<strong class="token-literal">3</strong>
+<strong class="token-literal">4</strong>
+<strong class="token-literal">5</strong></code></pre>
+        <p>Don’t want the last number?</p>
+        <pre><code><strong class="token-keyword">each</strong> i <strong class="token-keyword">in</strong> <strong class="token-literal">1.</strong>.&lt;<strong class="token-literal">5</strong>:
+    <strong class="token-keyword">say</strong> i</code></pre>
+        <p>Want to go backwards?</p>
+        <pre><code><strong class="token-keyword">each</strong> i <strong class="token-keyword">in</strong> <strong class="token-literal">5.</strong>.1:
+    <strong class="token-keyword">say</strong> i</code></pre>
+        <p>Want bigger steps?</p>
+        <pre><code><strong class="token-keyword">each</strong> i <strong class="token-keyword">in</strong> <strong class="token-literal">0.</strong>.10 step <strong class="token-literal">2</strong>:
+    <strong class="token-keyword">say</strong> i</code></pre>
+        <h2 id="m02.-maps"><strong>M02. Maps</strong></h2>
+        <p>Maps are collections of named values. Unlike objects in
+        object-oriented languages, maps contain data and have no
+        associated methods or inheritance hierarchy.</p>
+        <pre><code>person {
+    name: Bob
+    age: <strong class="token-literal">30</strong>
+    hungry: <strong class="token-keyword">yes</strong>
+}</code></pre>
+        <p>Maps can also be declared on a single line.</p>
+        <pre><code>person {name: Bob age: <strong class="token-literal">30</strong> hungry: <strong class="token-keyword">yes</strong>}</code></pre>
+        <p>Commas are optional.</p>
+        <pre><code>person {name: Bob, age: <strong class="token-literal">30</strong>, hungry: <strong class="token-keyword">yes</strong>}</code></pre>
+        <h3 id="property-access"><strong>Property access</strong></h3>
+        <p>A property is accessed by specifying the map followed by its
+        key.</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">person name</em>
+<strong class="token-keyword">say</strong> <em class="token-string">person age</em></code></pre>
+        <p>Dot notation is optional.</p>
+        <pre><code><strong class="token-keyword">say</strong> person.name
+<strong class="token-keyword">say</strong> <em class="token-string">person name</em></code></pre>
+        <p>Both expressions access the same property.</p>
+        <h3 id="property-modification"><strong>Property
+        modification</strong></h3>
+        <p>Assign a new property value.</p>
+        <pre><code>person hungry <strong class="token-keyword">no</strong>
+person age <strong class="token-literal">40</strong></code></pre>
+        <p>Update a numeric property.</p>
+        <pre><code>person age + <strong class="token-literal">1</strong></code></pre>
+        <p>Conventional dot notation is also supported.</p>
+        <pre><code>person.hungry <strong class="token-keyword">no</strong>
+person.age + <strong class="token-literal">1</strong></code></pre>
+        <h3 id="map-operations"><strong>Map operations</strong></h3>
+        <p>Map operations are implemented as independent functions.</p>
+        <pre><code>keysList keys person
+valuesList values person
+
+<strong class="token-keyword">say</strong> <em class="token-string">size person</em></code></pre>
+        <p>Check whether a key exists:</p>
+        <pre><code><em class="token-string">&quot;name&quot;</em> <strong class="token-keyword">in</strong> person ?
+    <strong class="token-keyword">say</strong> <em class="token-string">person name</em></code></pre>
+        <p>Remove a key:</p>
+        <pre><code>remove person hungry</code></pre>
+        <p>Iterate over keys and values:</p>
+        <pre><code><strong class="token-keyword">each</strong> key value <strong class="token-keyword">in</strong> person:
+    <strong class="token-keyword">say</strong> <em class="token-string">{key}: {value}</em></code></pre>
+        <p>Maps support dynamically defined keys and heterogeneous
+        values. Property access represents data access, not method
+        dispatch.</p>
+        <h2 id="n02.-strings"><strong>N02. Strings</strong></h2>
+        <p>Strings represent immutable Unicode text. Quotation marks are
+        optional when a value can be unambiguously interpreted as
+        text.</p>
+        <pre><code>name Bob
+<strong class="token-keyword">say</strong> <em class="token-string">Hello world</em></code></pre>
+        <h3 id="string-interpolation"><strong>String
+        interpolation</strong></h3>
+        <p>Values can be embedded directly into text using braces.</p>
+        <pre><code>name Bob
+<strong class="token-keyword">say</strong> <em class="token-string">Hello {name}</em></code></pre>
+        <p>Interpolation also supports expressions.</p>
+        <pre><code>a <strong class="token-literal">2</strong>
+b <strong class="token-literal">3</strong>
+
+<strong class="token-keyword">say</strong> Result: {a + b}</code></pre>
+        <h3 id="multiword-strings"><strong>Multiword
+        strings</strong></h3>
+        <p>An explicit string type allows multiple words to be
+        interpreted as a single value.</p>
+        <pre><code>message: str Hello world</code></pre>
+        <p>Alternatively, quotation marks can be used.</p>
+        <pre><code>message <em class="token-string">&quot;Hello world&quot;</em></code></pre>
+        <p>Without an expected string type or quotation marks, multiple
+        values form a list.</p>
+        <pre><code>message <em class="token-string">&quot;Hello world&quot;</em> <em class="token-comment">// string</em>
+message Hello world   <em class="token-comment">// list</em></code></pre>
+        <h3 id="literal-text"><strong>Literal text</strong></h3>
+        <p>Known identifiers are resolved as variables or other declared
+        symbols. Quotation marks explicitly request literal text.</p>
+        <pre><code>name Bob
+
+<strong class="token-keyword">say</strong> name   <em class="token-comment">// Bob</em>
+<strong class="token-keyword">say</strong> <em class="token-string">&quot;name&quot; </em><em class="token-comment">// name</em></code></pre>
+        <p>Quotation marks also distinguish strings from numbers and
+        boolean values.</p>
+        <pre><code>value <strong class="token-literal">42</strong>    <em class="token-comment">// int</em>
+value <em class="token-string">&quot;42&quot;</em>  <em class="token-comment">// str</em>
+
+answer <strong class="token-keyword">yes</strong>   <em class="token-comment">// bool</em>
+answer <em class="token-string">&quot;yes&quot;</em> <em class="token-comment">// str</em></code></pre>
+        <h3 id="multiline-strings"><strong>Multiline
+        strings</strong></h3>
+        <p>Triple quotation marks delimit multiline text.</p>
+        <pre><code>story <em class="token-string">&quot;&quot;</em>&quot;
+Me wake.
+Me hunt.
+Me eat.
+Me sleep.
+<em class="token-string">&quot;&quot;</em>&quot;</code></pre>
+        <h3 id="indexing-and-slicing"><strong>Indexing and
+        slicing</strong></h3>
+        <p>Individual characters can be accessed by index.</p>
+        <pre><code>word Caveman
+
+<strong class="token-keyword">say</strong> <em class="token-string">word 0     </em><em class="token-comment">// C</em>
+<strong class="token-keyword">say</strong> word[<strong class="token-literal">0</strong>]    <em class="token-comment">// C</em>
+<strong class="token-keyword">say</strong> word[<strong class="token-literal">0</strong>:<strong class="token-literal">4</strong>]  <em class="token-comment">// Cave</em>
+<strong class="token-keyword">say</strong> <em class="token-string">size word  </em><em class="token-comment">// 7</em></code></pre>
+        <p>Slice endpoints are exclusive.</p>
+        <h3 id="string-operations"><strong>String
+        operations</strong></h3>
+        <p>String operations are implemented as independent
+        functions.</p>
+        <pre><code>message Hello
+
+<strong class="token-keyword">say</strong> <em class="token-string">upper message</em>
+<strong class="token-keyword">say</strong> <em class="token-string">lower message</em></code></pre>
+        <p>Additional operations:</p>
+        <pre><code>text trim <em class="token-string">&quot;  Hello  &quot;</em>
+parts split text <em class="token-string">&quot;,&quot;</em>
+result join parts <em class="token-string">&quot;-&quot;</em>
+result replace text Hello Goodbye</code></pre>
+        <p>Since strings are immutable, transformation functions return
+        new strings rather than modify existing values.</p>
+        <h2 id="o02.-matching"><strong>O02. Matching</strong></h2>
+        <p>The question operator also supports value matching. This
+        provides a concise alternative to conventional
+        <code>switch</code> statements and pattern-matching
+        constructs.</p>
+        <pre><code>animal bear
+
+animal ?
+    bear: run
+    deer: hunt
+    dog: pet
+    <strong class="token-keyword">else</strong>: watch</code></pre>
+        <p>Matching works with numeric values.</p>
+        <pre><code>status <strong class="token-literal">404</strong>
+
+status ?
+    <strong class="token-literal">200</strong>: <strong class="token-keyword">say</strong> Good
+    <strong class="token-literal">404</strong>: <strong class="token-keyword">say</strong> Gone
+    <strong class="token-literal">500</strong>: <strong class="token-keyword">say</strong> Broken
+    <strong class="token-keyword">else</strong>: <strong class="token-keyword">say</strong> Unknown</code></pre>
+        <p>Branches can contain multiple statements.</p>
+        <pre><code>status ?
+    <strong class="token-literal">200</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Request successful</em>
+        process response
+    <strong class="token-literal">404</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Resource missing</em>
+        <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong>
+    <strong class="token-keyword">else</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Unexpected response</em></code></pre>
+        <p>The first matching branch executes. There is no implicit
+        fallthrough.</p>
+        <p>The <code>else</code> branch is optional.</p>
+        <h2 id="p02.-pipes"><strong>P02. Pipes</strong></h2>
+        <p>The pipe operator <code>|&gt;</code> passes the result of one
+        expression into another function.</p>
+        <pre><code>hello |&gt; upper |&gt; <strong class="token-keyword">say</strong></code></pre>
+        <p>Output:</p>
+        <pre><code>HELLO</code></pre>
+        <p>Pipelines can span multiple lines.</p>
+        <pre><code><em class="token-string">&quot;  hello world  &quot;</em>
+    |&gt; trim
+    |&gt; upper
+    |&gt; <strong class="token-keyword">say</strong></code></pre>
+        <p>Pipelines support functions with additional arguments.</p>
+        <pre><code>numbers
+    |&gt; filter x =&gt; x &gt; <strong class="token-literal">5</strong>
+    |&gt; map x =&gt; x * <strong class="token-literal">2</strong>
+    |&gt; sum
+    |&gt; <strong class="token-keyword">say</strong></code></pre>
+        <p>The preceding value becomes the first argument of the next
+        function.</p>
+        <pre><code>value |&gt; process a b</code></pre>
+        <p>Equivalent to:</p>
+        <pre><code>process value a b</code></pre>
+        <p>For example:</p>
+        <pre><code>numbers <strong class="token-literal">1</strong> <strong class="token-literal">2</strong> <strong class="token-literal">3</strong> <strong class="token-literal">4</strong> <strong class="token-literal">5</strong>
+
+numbers
+    |&gt; filter x =&gt; x &gt; <strong class="token-literal">2</strong>
+    |&gt; map x =&gt; x * <strong class="token-literal">10</strong>
+    |&gt; sum
+    |&gt; <strong class="token-keyword">say</strong></code></pre>
+        <p>Output:</p>
+        <pre><code><strong class="token-literal">120</strong></code></pre>
+        <p>Pipelines provide function composition without requiring
+        object-oriented method chaining or attaching behavior to data
+        structures.</p>
+        <h2 id="q02.-files"><strong>Q02. Files</strong></h2>
+        <p>The standard library provides functions for filesystem
+        operations. These functions use the same calling conventions as
+        user-defined functions.</p>
+        <h3 id="file-existence"><strong>File existence</strong></h3>
+        <pre><code><strong class="token-keyword">file</strong> food.txt ?
+    <strong class="token-keyword">yes</strong>: <strong class="token-keyword">say</strong> Food exists
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">say</strong> No food</code></pre>
+        <h3 id="directory-existence"><strong>Directory
+        existence</strong></h3>
+        <pre><code><strong class="token-keyword">dir</strong> ./food ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">mkdir</strong> ./food</code></pre>
+        <h3 id="reading"><strong>Reading</strong></h3>
+        <pre><code>food <strong class="token-keyword">read</strong> food.txt</code></pre>
+        <h3 id="writing"><strong>Writing</strong></h3>
+        <pre><code><strong class="token-keyword">write</strong> food.txt Meat</code></pre>
+        <h3 id="appending"><strong>Appending</strong></h3>
+        <pre><code>append food.txt <em class="token-string">&quot;\nFish&quot;</em></code></pre>
+        <h3 id="copying"><strong>Copying</strong></h3>
+        <pre><code>copy food.txt backup.txt</code></pre>
+        <h3 id="moving"><strong>Moving</strong></h3>
+        <pre><code>move food.txt storage/food.txt</code></pre>
+        <h3 id="deleting"><strong>Deleting</strong></h3>
+        <pre><code>drop food.txt</code></pre>
+        <h3 id="directory-listing"><strong>Directory
+        listing</strong></h3>
+        <pre><code><strong class="token-keyword">each</strong> path <strong class="token-keyword">in</strong> files ./food:
+    <strong class="token-keyword">say</strong> path</code></pre>
+        <p>File paths do not require quotation marks unless they contain
+        whitespace or otherwise ambiguous syntax.</p>
+        <pre><code><strong class="token-keyword">file</strong> ./config.json ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong>
+
+<strong class="token-keyword">file</strong> <em class="token-string">&quot;My Files/config.json&quot;</em> ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <p>Conventional function-call syntax remains available.</p>
+        <pre><code><strong class="token-keyword">file</strong>(path)
+<strong class="token-keyword">read</strong>(path)
+<strong class="token-keyword">write</strong>(path, content)</code></pre>
+        <p>All filesystem operations are standard library functions
+        rather than dedicated language constructs.</p>
+        <h2 id="r02.-errors"><strong>R02. Errors</strong></h2>
+        <p>Caveman Code supports structured error handling through
+        <code>try</code>, <code>catch</code>, and
+        <code>finally</code>.</p>
+        <pre><code><strong class="token-keyword">try</strong>:
+    data <strong class="token-keyword">read</strong> config.json
+    <strong class="token-keyword">say</strong> data
+<strong class="token-keyword">catch</strong> err:
+    <strong class="token-keyword">say</strong> <em class="token-string">Bad thing: {err message}</em></code></pre>
+        <p>Errors can be raised explicitly using <code>fail</code>.</p>
+        <pre><code><strong class="token-keyword">do</strong> divide a b:
+    b == <strong class="token-literal">0</strong> ?
+        <strong class="token-keyword">fail</strong> <em class="token-string">Cannot divide by zero</em>
+
+    <strong class="token-keyword">give</strong> a / b</code></pre>
+        <p>A <code>finally</code> block executes regardless of whether
+        an error occurred.</p>
+        <pre><code><strong class="token-keyword">try</strong>:
+    work
+<strong class="token-keyword">catch</strong> err:
+    <strong class="token-keyword">say</strong> <em class="token-string">err message</em>
+finally:
+    cleanup</code></pre>
+        <p>Errors expose structured data that can be accessed through
+        ordinary property notation.</p>
+        <pre><code><strong class="token-keyword">try</strong>:
+    content <strong class="token-keyword">read</strong> path
+<strong class="token-keyword">catch</strong> err:
+    <strong class="token-keyword">say</strong> <em class="token-string">Error: {err message}</em>
+    <strong class="token-keyword">say</strong> <em class="token-string">Code: {err code}</em></code></pre>
+        <p>The <code>exit</code> function terminates program execution
+        with a specified process exit status.</p>
+        <pre><code><strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <p>Unhandled errors terminate the program with a nonzero exit
+        status.</p>
+        <h2 id="s02.-modules"><strong>S02. Modules</strong></h2>
+        <p>Modules organize related functions, types, constants, and
+        other declarations into reusable units.</p>
+        <p>Import a standard library module:</p>
+        <pre><code><strong class="token-keyword">use</strong> math
+<strong class="token-keyword">use</strong> json</code></pre>
+        <p>Import a local module:</p>
+        <pre><code><strong class="token-keyword">use</strong> ./helpers.cave</code></pre>
+        <p>Import selected declarations:</p>
+        <pre><code><strong class="token-keyword">use</strong> sqrt pow <strong class="token-keyword">from</strong> math</code></pre>
+        <p>Imported functions can be called directly.</p>
+        <pre><code>result sqrt <strong class="token-literal">16</strong>
+<strong class="token-keyword">say</strong> result <em class="token-comment">// 4</em></code></pre>
+        <p>Functions can also be accessed through their module
+        namespace.</p>
+        <pre><code>result math sqrt <strong class="token-literal">16</strong>
+<strong class="token-keyword">say</strong> result</code></pre>
+        <p>Dot notation is optional.</p>
+        <pre><code>result math.sqrt <strong class="token-literal">16</strong></code></pre>
+        <p>Namespace qualification identifies a function belonging to a
+        module. It does not represent a method call on an object.</p>
+        <h3 id="exports"><strong>Exports</strong></h3>
+        <p>Declarations are private to their module unless explicitly
+        exported using <code>share</code>.</p>
+        <pre><code>share <strong class="token-keyword">do</strong> add a b:
+    <strong class="token-keyword">give</strong> a + b</code></pre>
+        <p>Export a constant:</p>
+        <pre><code>share <strong class="token-keyword">fix</strong> version <strong class="token-literal">1.0</strong>.0</code></pre>
+        <p>Export a structure:</p>
+        <pre><code>share thing Person:
+    name: str
+    age: int</code></pre>
+        <p>Modules provide encapsulation through declaration visibility
+        rather than object-oriented access modifiers.</p>
+        <h2 id="t02.-structures"><strong>T02. Structures</strong></h2>
+        <p>Structures define reusable data layouts with named, typed
+        fields.</p>
+        <p>They are comparable to structures in procedural languages
+        such as C and Odin. A structure describes data rather than
+        combining data with executable behavior.</p>
+        <p>Structures are declared using <code>thing</code>.</p>
+        <pre><code>thing Person:
+    name: str
+    age: int
+    hungry: bool <strong class="token-keyword">yes</strong></code></pre>
+        <p>Create a structure value:</p>
+        <pre><code>bob Person {
+    name: Bob
+    age: <strong class="token-literal">30</strong>
+}</code></pre>
+        <p>Fields can have default values. Fields without defaults must
+        be initialized.</p>
+        <h3 id="field-access"><strong>Field access</strong></h3>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">bob name</em>
+<strong class="token-keyword">say</strong> <em class="token-string">bob age</em>
+<strong class="token-keyword">say</strong> <em class="token-string">bob hungry</em></code></pre>
+        <p>Dot notation is optional.</p>
+        <pre><code><strong class="token-keyword">say</strong> bob.name
+<strong class="token-keyword">say</strong> <em class="token-string">bob name</em></code></pre>
+        <h3 id="field-modification"><strong>Field
+        modification</strong></h3>
+        <pre><code>bob hungry <strong class="token-keyword">no</strong>
+bob age + <strong class="token-literal">1</strong></code></pre>
+        <h3 id="functions-operating-on-structures"><strong>Functions
+        operating on structures</strong></h3>
+        <p>Behavior is defined independently from data.</p>
+        <pre><code>thing Person:
+    name: str
+    hungry: bool <strong class="token-keyword">yes</strong>
+
+<strong class="token-keyword">do</strong> greet person:Person:
+    <strong class="token-keyword">say</strong> <em class="token-string">Me {person name}</em>
+
+<strong class="token-keyword">do</strong> eat person:Person:
+    person hungry <strong class="token-keyword">no</strong></code></pre>
+        <p>Create a value and pass it to functions.</p>
+        <pre><code>bob Person {name: Bob}
+
+greet bob
+eat bob
+
+<strong class="token-keyword">say</strong> <em class="token-string">bob hungry </em><em class="token-comment">// no</em></code></pre>
+        <p>There is no implicit receiver or <code>self</code> parameter.
+        A function receives every value it operates on explicitly.</p>
+        <h3 id="nested-structures"><strong>Nested
+        structures</strong></h3>
+        <p>Structures can contain other structures.</p>
+        <pre><code>thing Address:
+    city: str
+    country: str
+
+thing Person:
+    name: str
+    address: Address</code></pre>
+        <p>Initialize nested data:</p>
+        <pre><code>bob Person {
+    name: Bob
+    address: Address {
+        city: Seattle
+        country: USA
+    }
+}</code></pre>
+        <p>Access nested fields:</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">bob address city</em></code></pre>
+        <p>Or use dot notation:</p>
+        <pre><code><strong class="token-keyword">say</strong> bob.address.city</code></pre>
+        <p>Caveman Code does not support classes, methods, inheritance,
+        constructors as special executable declarations, implicit
+        receivers, or object-oriented method dispatch.</p>
+        <p>Structures, independent functions, and modules provide the
+        fundamental mechanisms for organizing programs.</p>
+        <h2 id="u02.-asynchronous-operations"><strong>U02. Asynchronous
+        Operations</strong></h2>
+        <p>Asynchronous operations allow programs to perform work
+        without unnecessarily blocking execution.</p>
+        <p>Use <code>wait</code> to await the result of an asynchronous
+        operation.</p>
+        <pre><code><strong class="token-keyword">use</strong> http
+
+response wait http get https://example.com
+
+<strong class="token-keyword">say</strong> <em class="token-string">response body</em></code></pre>
+        <p>The expression <code>http get</code> identifies the
+        <code>get</code> function within the <code>http</code>
+        module.</p>
+        <h3 id="concurrent-tasks"><strong>Concurrent tasks</strong></h3>
+        <p>Use <code>spawn</code> to start independent tasks.</p>
+        <pre><code>a spawn fetch url1
+b spawn fetch url2
+
+<strong class="token-keyword">say</strong> <em class="token-string">wait a</em>
+<strong class="token-keyword">say</strong> <em class="token-string">wait b</em></code></pre>
+        <h3 id="asynchronous-functions"><strong>Asynchronous
+        functions</strong></h3>
+        <p>Functions that perform asynchronous operations can be
+        declared using <code>async do</code>.</p>
+        <pre><code>async <strong class="token-keyword">do</strong> fetch url:
+    response wait http get url
+    <strong class="token-keyword">give</strong> response body</code></pre>
+        <p>Multiple asynchronous operations can be combined into a
+        single workflow.</p>
+        <pre><code><strong class="token-keyword">use</strong> http
+
+urls [
+    https://example.com
+    https://example.org
+]
+
+tasks []
+
+<strong class="token-keyword">each</strong> url <strong class="token-keyword">in</strong> urls:
+    push tasks (spawn http get url)
+
+<strong class="token-keyword">each</strong> task <strong class="token-keyword">in</strong> tasks:
+    response wait task
+    <strong class="token-keyword">say</strong> <em class="token-string">response status</em></code></pre>
+        <p><code>spawn</code> starts a task. <code>wait</code> waits for
+        its result.</p>
+        <p>The runtime manages task scheduling and asynchronous I/O.</p>
+        <h2 id="v02.-comments"><strong>V02. Comments</strong></h2>
+        <p>Single-line comments begin with <code>//</code>.</p>
+        <pre><code><em class="token-comment">// Read configuration</em>
+
+config <strong class="token-keyword">read</strong> config.json</code></pre>
+        <p>Multiline comments use <code>/*</code> and
+        <code>*/</code>.</p>
+        <pre><code>/*
+    Read configuration.
+    Validate required fields.
+    Process input files.
+*/</code></pre>
+        <p>Comment delimiters are recognized outside quoted strings and
+        path or URL tokens.</p>
+        <pre><code>url https://example.com <em class="token-comment">// Server address</em></code></pre>
+        <p>Comments have no effect on program execution.</p>
+        <h2 id="w02.-optional-syntax"><strong>W02. Optional
+        Syntax</strong></h2>
+        <p>Caveman Code supports conventional delimiters wherever they
+        improve readability or resolve ambiguity. These delimiters can
+        be omitted when the compiler can determine the intended
+        expression.</p>
+        <h3 id="quotation-marks"><strong>Quotation marks</strong></h3>
+        <pre><code>name Bob
+name <em class="token-string">&quot;Bob&quot;</em></code></pre>
+        <h3 id="parentheses"><strong>Parentheses</strong></h3>
+        <pre><code>add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>
+add(<strong class="token-literal">2</strong> <strong class="token-literal">3</strong>)</code></pre>
+        <h3 id="commas"><strong>Commas</strong></h3>
+        <pre><code>add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>
+add <strong class="token-literal">2</strong>, <strong class="token-literal">3</strong></code></pre>
+        <h3 id="square-brackets"><strong>Square brackets</strong></h3>
+        <pre><code>numbers <strong class="token-literal">1</strong> <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>
+numbers [<strong class="token-literal">1</strong> <strong class="token-literal">2</strong> <strong class="token-literal">3</strong>]</code></pre>
+        <h3 id="index-brackets"><strong>Index brackets</strong></h3>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">numbers 0</em>
+<strong class="token-keyword">say</strong> numbers[<strong class="token-literal">0</strong>]</code></pre>
+        <h3 id="property-access-dots"><strong>Property access
+        dots</strong></h3>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">person name</em>
+<strong class="token-keyword">say</strong> person.name</code></pre>
+        <h3 id="namespace-qualification-dots"><strong>Namespace
+        qualification dots</strong></h3>
+        <pre><code>result math sqrt <strong class="token-literal">16</strong>
+result math.sqrt <strong class="token-literal">16</strong></code></pre>
+        <h3 id="function-call-delimiters"><strong>Function-call
+        delimiters</strong></h3>
+        <pre><code>push food apple
+push(food apple)
+push(food, apple)</code></pre>
+        <h3 id="nested-function-calls"><strong>Nested function
+        calls</strong></h3>
+        <p>The compiler uses known function signatures to determine
+        argument boundaries.</p>
+        <pre><code><strong class="token-keyword">do</strong> add a b =&gt; a + b
+<strong class="token-keyword">do</strong> square x =&gt; x * x
+
+result square add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong></code></pre>
+        <p>Equivalent to:</p>
+        <pre><code>result square(add(<strong class="token-literal">2</strong>, <strong class="token-literal">3</strong>))</code></pre>
+        <p>Output:</p>
+        <pre><code><strong class="token-literal">25</strong></code></pre>
+        <p>Parentheses remain available to explicitly group complex
+        expressions.</p>
+        <pre><code>result add (<strong class="token-literal">2</strong> * <strong class="token-literal">3</strong>) (<strong class="token-literal">4</strong> + <strong class="token-literal">5</strong>)</code></pre>
+        <p>Output:</p>
+        <pre><code><strong class="token-literal">15</strong></code></pre>
+        <p>Optional syntax is a property of the language grammar. It
+        does not authorize the compiler to make arbitrary assumptions
+        about developer intent.</p>
+        <h2 id="x02.-blocks-and-syntax-resolution"><strong>X02. Blocks
+        and Syntax Resolution</strong></h2>
+        <h3 id="blocks"><strong>Blocks</strong></h3>
+        <p>Indentation defines the structure of executable blocks.</p>
+        <pre><code>hungry ?
+    <strong class="token-keyword">yes</strong>:
+        food hunt
+        eat food
+    <strong class="token-keyword">no</strong>:
+        sleep</code></pre>
+        <p>Each indentation level consists of four spaces. Tabs are not
+        permitted for indentation.</p>
+        <p>Braces are reserved for map literals, structure
+        initialization, and string interpolation.</p>
+        <p>Newlines terminate statements unless they occur inside a
+        delimited expression or an explicitly continued pipeline.</p>
+        <h3 id="identifier-resolution"><strong>Identifier
+        resolution</strong></h3>
+        <p>A bare word can represent a literal string, variable,
+        function, type, property, or module.</p>
+        <p>The compiler determines its meaning using grammatical context
+        and known declarations.</p>
+        <pre><code>name Bob
+
+<strong class="token-keyword">say</strong> name <em class="token-comment">// Bob</em>
+<strong class="token-keyword">say</strong> Fred <em class="token-comment">// Fred</em></code></pre>
+        <p>A known identifier refers to its declared symbol. An unknown
+        word in a value position represents literal text.</p>
+        <p>Quotation marks force interpretation as a string.</p>
+        <pre><code>name Bob
+
+other <em class="token-string">&quot;name&quot;</em></code></pre>
+        <p>Reserved keywords and recognized literal values retain their
+        language-defined meaning unless quoted.</p>
+        <pre><code>answer <strong class="token-keyword">yes</strong>
+text <em class="token-string">&quot;yes&quot;</em></code></pre>
+        <h3 id="assignment-resolution"><strong>Assignment
+        resolution</strong></h3>
+        <p>An undeclared identifier in an assignment position introduces
+        a variable.</p>
+        <pre><code>age <strong class="token-literal">30</strong></code></pre>
+        <p>A subsequent assignment updates the existing variable.</p>
+        <pre><code>age <strong class="token-literal">40</strong></code></pre>
+        <p>An explicit type annotation determines the expected type.</p>
+        <pre><code>message: str Hello world</code></pre>
+        <h3 id="multiple-values"><strong>Multiple values</strong></h3>
+        <p>Multiple values in an assignment form a list unless the
+        surrounding context establishes another interpretation.</p>
+        <pre><code>food meat fish berries</code></pre>
+        <p>A known function consumes its expected arguments.</p>
+        <pre><code>result add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong></code></pre>
+        <p>A known string type consumes the remaining text as one
+        string.</p>
+        <pre><code>message: str Hello world</code></pre>
+        <p>String-oriented functions such as <code>say</code> and
+        <code>fail</code> support unquoted multiword text.</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">Hello world</em>
+<strong class="token-keyword">fail</strong> <em class="token-string">File not found</em></code></pre>
+        <p>They also accept expressions.</p>
+        <pre><code><strong class="token-keyword">say</strong> age + <strong class="token-literal">1</strong>
+<strong class="token-keyword">say</strong> <em class="token-string">person name</em></code></pre>
+        <p>When the entire argument can be resolved as a valid
+        expression, it is evaluated. Otherwise, the text is interpreted
+        according to the function’s string argument rules.</p>
+        <h3 id="function-resolution"><strong>Function
+        resolution</strong></h3>
+        <p>Known function names in callable positions introduce function
+        calls.</p>
+        <pre><code><strong class="token-keyword">do</strong> greet name:
+    <strong class="token-keyword">say</strong> <em class="token-string">Hello {name}</em>
+
+greet Bob</code></pre>
+        <p>Identifiers that do not represent functions can receive
+        assigned values.</p>
+        <pre><code>name Bob</code></pre>
+        <p>Functions with known signatures consume the corresponding
+        number of arguments.</p>
+        <pre><code><strong class="token-keyword">do</strong> add a b =&gt; a + b
+
+result add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong></code></pre>
+        <p>Function resolution does not involve implicit receivers or
+        method lookup on data values.</p>
+        <h3 id="property-resolution"><strong>Property
+        resolution</strong></h3>
+        <p>The compiler uses the type and structure of a value to
+        resolve subsequent property names.</p>
+        <pre><code>person {name: Bob age: <strong class="token-literal">30</strong>}
+
+<strong class="token-keyword">say</strong> <em class="token-string">person name</em>
+
+person age <strong class="token-literal">40</strong>
+person age + <strong class="token-literal">1</strong></code></pre>
+        <p>Dot notation can explicitly identify property access.</p>
+        <pre><code>person.age <strong class="token-literal">40</strong>
+<strong class="token-keyword">say</strong> person.age</code></pre>
+        <p>Nested property paths are resolved sequentially.</p>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">person address city</em></code></pre>
+        <h3 id="index-resolution"><strong>Index resolution</strong></h3>
+        <p>Lists and strings support positional access.</p>
+        <pre><code>food meat fish berries
+
+<strong class="token-keyword">say</strong> <em class="token-string">food 0</em>
+<strong class="token-keyword">say</strong> food[<strong class="token-literal">0</strong>]</code></pre>
+        <p>An indexed target followed by a value updates the selected
+        element, provided the collection is mutable.</p>
+        <pre><code>food[<strong class="token-literal">0</strong>] apple
+
+<strong class="token-keyword">say</strong> <em class="token-string">food 0 </em><em class="token-comment">// apple</em></code></pre>
+        <p>Explicit brackets remain available when an index assignment
+        or arithmetic expression would otherwise be ambiguous.</p>
+        <h3 id="namespace-resolution"><strong>Namespace
+        resolution</strong></h3>
+        <p>Modules can qualify names using spaces or dots.</p>
+        <pre><code><strong class="token-keyword">use</strong> math
+
+result math sqrt <strong class="token-literal">16</strong>
+result math.sqrt <strong class="token-literal">16</strong></code></pre>
+        <p>The compiler resolves <code>math</code> as a module namespace
+        and <code>sqrt</code> as a function exported by that module.</p>
+        <p>Data values do not participate in namespace-based function
+        lookup.</p>
+        <h3 id="arithmetic-resolution"><strong>Arithmetic
+        resolution</strong></h3>
+        <p>A standalone arithmetic statement with a mutable assignment
+        target implicitly modifies that target.</p>
+        <pre><code>age + <strong class="token-literal">1</strong></code></pre>
+        <p>The same expression inside a function argument or another
+        assignment produces a value without modifying the original
+        variable.</p>
+        <pre><code>result age + <strong class="token-literal">1</strong>
+<strong class="token-keyword">say</strong> age + <strong class="token-literal">1</strong></code></pre>
+        <h3 id="ambiguity-resolution"><strong>Ambiguity
+        resolution</strong></h3>
+        <p>The compiler uses grammatical context, declared symbols, type
+        information, function signatures, and explicit delimiters to
+        resolve expressions.</p>
+        <p>When more than one valid interpretation remains, the compiler
+        reports an ambiguity error and requires additional syntax.</p>
+        <p>For example, parentheses can explicitly identify nested
+        function calls.</p>
+        <pre><code>result add (square <strong class="token-literal">2</strong>) (square <strong class="token-literal">3</strong>)</code></pre>
+        <p>Quotation marks can distinguish literal text from a known
+        identifier.</p>
+        <pre><code>name Bob
+<strong class="token-keyword">say</strong> <em class="token-string">&quot;name&quot;</em></code></pre>
+        <p>Square brackets can explicitly distinguish a list from a
+        scalar value.</p>
+        <pre><code>food [meat]</code></pre>
+        <p>Caveman Code performs deterministic compilation. It does not
+        use probabilistic interpretation or natural-language inference
+        to determine program behavior.</p>
+        <h2 id="y02.-compilation-and-execution"><strong>Y02. Compilation
+        and Execution</strong></h2>
+        <p>Caveman Code source files use the <code>.cave</code>
+        extension.</p>
+        <p>The language is designed around ahead-of-time compilation
+        with support for direct script execution through the same
+        compiler infrastructure.</p>
+        <h3 id="running-source-code"><strong>Running source
+        code</strong></h3>
+        <pre><code>cave run hello.cave</code></pre>
+        <p>The compiler translates the source program into executable
+        code and runs it immediately.</p>
+        <p>Temporary or cached executable binaries can be used to avoid
+        unnecessary recompilation.</p>
+        <h3 id="building-native-executables"><strong>Building native
+        executables</strong></h3>
+        <pre><code>cave build hello.cave</code></pre>
+        <p>Run the resulting executable:</p>
+        <pre><code>./hello</code></pre>
+        <p>Native executables do not require the Caveman Code compiler
+        to be installed on the target system, provided their runtime
+        dependencies are available.</p>
+        <h3 id="generating-c-source"><strong>Generating C
+        source</strong></h3>
+        <pre><code>cave emit hello.cave --target c</code></pre>
+        <p>The initial compiler backend generates C source code. An
+        existing C compiler translates the generated source into native
+        machine code.</p>
+        <p>This approach provides access to mature compiler
+        infrastructure, platform support, optimization capabilities, and
+        native interoperability without requiring Caveman Code to
+        implement its own machine-code generation backend.</p>
+        <h3 id="static-analysis"><strong>Static analysis</strong></h3>
+        <p>Validate source code without executing it.</p>
+        <pre><code>cave check hello.cave</code></pre>
+        <h3 id="formatting"><strong>Formatting</strong></h3>
+        <p>Format source code according to the language’s canonical
+        formatting conventions.</p>
+        <pre><code>cave fmt hello.cave</code></pre>
+        <p>The formatter should favor concise notation while preserving
+        explicit delimiters wherever they are necessary to retain the
+        program’s meaning.</p>
+        <h3 id="compiler-architecture"><strong>Compiler
+        architecture</strong></h3>
+        <p>Optional syntax is normalized into a canonical internal
+        representation before code generation.</p>
+        <p>For example, all these expressions:</p>
+        <pre><code>push food apple
+push(food apple)
+push(food, apple)
+push(food, <em class="token-string">&quot;apple&quot;</em>)</code></pre>
+        <p>Represent the same function invocation when
+        <code>apple</code> resolves to literal text.</p>
+        <p>The resulting internal representation is independent of the
+        original surface notation.</p>
+        <h3 id="runtime"><strong>Runtime</strong></h3>
+        <p>A lightweight runtime provides facilities that cannot be
+        represented directly through primitive C operations.</p>
+        <p>These include strings, dynamic collections, memory
+        management, filesystem operations, structured errors, dynamic
+        values, and asynchronous task execution.</p>
+        <p>The runtime is intended to be linked into generated
+        applications.</p>
+        <h2 id="z02.-complete-example"><strong>Z02. Complete
+        Example</strong></h2>
+        <p>The following program reads a configuration file, validates
+        its contents, processes files from an input directory, and
+        writes the results into an output directory.</p>
+        <pre><code><strong class="token-keyword">use</strong> json
+
+<strong class="token-keyword">fix</strong> path config.json
+
+<strong class="token-keyword">file</strong> path ?
+    <strong class="token-keyword">no</strong>:
+        <strong class="token-keyword">say</strong> <em class="token-string">Config missing</em>
+        <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong>
+
+config json parse <strong class="token-keyword">read</strong> path
+
+<em class="token-string">&quot;input&quot;</em> <strong class="token-keyword">in</strong> config ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">fail</strong> Input missing
+
+<em class="token-string">&quot;output&quot;</em> <strong class="token-keyword">in</strong> config ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">fail</strong> Output missing
+
+<strong class="token-keyword">dir</strong> config input ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">fail</strong> Input directory missing
+
+<strong class="token-keyword">dir</strong> config output ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">mkdir</strong> config output
+
+<strong class="token-keyword">do</strong> process path:
+    content <strong class="token-keyword">read</strong> path
+    <strong class="token-keyword">give</strong> upper trim content
+
+count <strong class="token-literal">0</strong>
+
+<strong class="token-keyword">each</strong> path <strong class="token-keyword">in</strong> files config input:
+    <strong class="token-keyword">not</strong> <strong class="token-keyword">file</strong> path ?
+        <strong class="token-keyword">skip</strong>
+
+    <strong class="token-keyword">try</strong>:
+        content process path
+        target <em class="token-string">&quot;{config output}/{basename path}&quot;</em>
+
+        <strong class="token-keyword">write</strong> target content
+        count + <strong class="token-literal">1</strong>
+
+        <strong class="token-keyword">say</strong> <em class="token-string">Done: {path}</em>
+    <strong class="token-keyword">catch</strong> err:
+        <strong class="token-keyword">say</strong> <em class="token-string">Failed: {path}: {err message}</em>
+
+<strong class="token-keyword">say</strong> <em class="token-string">Processed {count} files</em></code></pre>
+        <p>The program demonstrates optional delimiters, space-based
+        assignments, question-based conditional execution, nested
+        function calls, namespace qualification, property access,
+        iteration, string interpolation, and structured error
+        handling.</p>
+        <h2 id="aa01.-language-philosophy"><strong>AA01. Language
+        Philosophy</strong></h2>
+        <p>The fundamental principle of Caveman Code is that source code
+        should not repeat information the compiler already
+        possesses.</p>
+        <h3
+        id="values-without-unnecessary-quotation-marks"><strong>Values
+        without unnecessary quotation marks</strong></h3>
+        <pre><code>name Bob</code></pre>
+        <h3
+        id="assignments-without-assignment-operators"><strong>Assignments
+        without assignment operators</strong></h3>
+        <pre><code>age <strong class="token-literal">30</strong></code></pre>
+        <h3
+        id="updates-without-compound-assignment-operators"><strong>Updates
+        without compound assignment operators</strong></h3>
+        <pre><code>age + <strong class="token-literal">1</strong></code></pre>
+        <h3
+        id="function-calls-without-unnecessary-delimiters"><strong>Function
+        calls without unnecessary delimiters</strong></h3>
+        <pre><code>result add <strong class="token-literal">2</strong> <strong class="token-literal">3</strong></code></pre>
+        <h3
+        id="collections-without-unnecessary-brackets-or-separators"><strong>Collections
+        without unnecessary brackets or separators</strong></h3>
+        <pre><code>food meat fish berries</code></pre>
+        <h3 id="properties-without-unnecessary-dots"><strong>Properties
+        without unnecessary dots</strong></h3>
+        <pre><code><strong class="token-keyword">say</strong> <em class="token-string">person name</em></code></pre>
+        <h3
+        id="behavior-without-object-oriented-ceremony"><strong>Behavior
+        without object-oriented ceremony</strong></h3>
+        <pre><code>push food apple
+pop food</code></pre>
+        <h3 id="conditions-expressed-as-questions"><strong>Conditions
+        expressed as questions</strong></h3>
+        <pre><code><strong class="token-keyword">file</strong> config.json ?
+    <strong class="token-keyword">no</strong>: <strong class="token-keyword">exit</strong> <strong class="token-literal">1</strong></code></pre>
+        <h3
+        id="composition-through-independent-functions"><strong>Composition
+        through independent functions</strong></h3>
+        <pre><code><strong class="token-keyword">read</strong> config.json
+    |&gt; json parse
+    |&gt; validate
+    |&gt; process</code></pre>
+        <p>Caveman Code prioritizes semantic information over syntactic
+        overhead. It retains familiar computational concepts while
+        reducing the amount of notation required to express them.</p>
+        <p>Its design is centered on readability, deterministic
+        execution, procedural simplicity, functional composition, native
+        compilation, and efficient interaction with AI coding
+        agents.</p>
+        <p><strong>Don’t write what the computer already
+        knows.</strong></p>
+        <p><em>Specification status:</em> This document defines the
+        proposed language design and intended semantics. The
+        implementation-level specification will additionally need a
+        formal grammar, precise ambiguity-resolution rules, memory
+        ownership and mutation semantics, concrete numeric
+        representations, and a runtime ABI. These implementation details
+        remain open rather than introducing additional architectural
+        commitments at this stage.</p>
+      </article>
+    </main>
+  </div>
+  <footer class="document-footer">
+    <p><strong>Don't write what the computer already knows.</strong></p>
+    <p>Caveman Code · Design specification · 2026</p>
+  </footer>
+</body>
+</html>
