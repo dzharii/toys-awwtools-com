@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dependency Inversion | Method Atlas</title><meta name="description" content="Let business policy define the interface it needs.">
+<link rel="stylesheet" href="article.css"><script src="article.js" defer></script></head>
+<body data-id="30" style="--accent:#358c89;--soft:#ddf5f1;--ink:#216764">
+<header><a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#181916" stroke-width="2" stroke-linejoin="round"><path d="M2 9 13 4 24 9 34 4V27L24 32 13 27 2 32Z" fill="#ffd451"/><path d="M13 4V27L24 32V9Z" fill="#fff"/><path d="M5 22Q10 12 17 18T31 13" stroke-dasharray="3 2"/></svg>Method Atlas</a>
+<div class="tools"><a href="index.html#dependency-inversion" aria-label="Locate on map"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-3 5-5 3 3-5Z"/></svg><span>View on map</span></a>
+<button id="save" aria-label="Save technique" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4Q5 2 7 2H17Q19 2 19 4V22L12 17 5 22Z"/></svg><span>Save</span></button></div><div id="progress"></div></header>
+<main><nav aria-label="Article contents"><strong>On this page</strong><a href="#concept">The idea</a><a href="#case">Worked case</a><a href="#deeper">Look closer</a><a href="#story">Illustrated story</a><a href="#elsewhere">Another use</a><a href="#chat">GPT example</a><a href="#practice">Practice</a><a href="#prompts">Prompts</a><a href="#connections">Connections</a></nav>
+<article>
+<section id="concept">
+<div class="intro"><div><div class="meta"><span class="category">Development</span><span>7 min read</span><a href="#chat">GPT example</a></div>
+<h1>Dependency Inversion</h1></div><i class="art" aria-hidden="true" style="background-image:url(icons/30.svg)"></i></div>
+<p class="lead">Dependency inversion lets the code that sets policy define what it needs from outside services.</p><div class="tags"><a href="index.html#tag=Code%20and%20quality">Code and quality</a><a href="index.html#tag=Development">Development</a><a href="index.html#tag=architecture">architecture</a><a href="index.html#tag=decoupling">decoupling</a></div>
+<p>Keep high-level code dependent on a small abstraction. Put technology-specific translation in adapters and connect them at startup.</p>
+<div class="model"><svg aria-hidden="true" viewBox="0 0 600 50"><path d="M100 33H500" fill="none" stroke="#757872" stroke-width="1.7"/><g transform="translate(100 33)" stroke="#252721" stroke-width="2" fill="var(--soft)"><circle r="10"/></g><g transform="translate(300 33)" stroke="#252721" stroke-width="2" fill="var(--soft)"><path d="M0 -12 12 0 0 12 -12 0Z"/></g><g transform="translate(500 33)" stroke="#252721" stroke-width="2" fill="#ffd253"><circle r="11"/><circle r="4" fill="#252721"/></g></svg><div style="--n:3"><span>Policy</span><span>Port</span><span>Adapter</span></div></div>
+<a class="essaylink" href="story-dependency-inversion.html"><img src="essays/30.avif" width="546" height="260" alt=""><span><b>Second Thoughts · Essay</b>Ask for a nut in another town</span></a>
+</section>
+<section id="case"><div class="eyebrow">Illustrative case</div><h2>Let the rule ask its own question</h2>
+<img class="detail" loading="lazy" src="ink/30-detail.avif" alt="" width="172" height="172">
+<p>“Are we going to give visiting scholars employee numbers?” The conference chair means it as a joke. The developer pauses long enough for everyone on the call to realize it's a serious option.</p><p>The conference needs to keep reviewers away from papers written by colleagues at their own institutions. Last year every participant came from the same university network. A matching script imported the university directory client, retrieved employee records and compared organization codes. This year half the reviewers come from elsewhere.</p><p>The developer has a spreadsheet from each visiting university. Some list current appointments. Others give start and end dates. One visiting scholar holds two positions. The matching script accepts a single employee number and expects exactly one department code in return. The team's software has quietly turned a convenient source of information into an eligibility requirement.</p><p>Dependency Inversion starts with the part of the program whose meaning should survive a change of technology. Here the conference has a policy about shared institutional affiliations on the paper's submission date. Imagine the directory shuts down tomorrow. What would a human running the conference still need to know?</p><p>For each person, ask for the set of institutions they belonged to on that date. Include a way to say the evidence is incomplete. A confirmed empty set and an unanswered question have different consequences. Define this operation alongside the matching policy using terms the conference already understands.</p><p>The matcher can now compare a reviewer's set with the union of the authors' sets. A shared institution rules out the match. If the evidence is incomplete and no overlap has been established, send the case to a person for review. Only a complete comparison with no overlap clears this particular check.</p><p>Build a directory adapter that translates dated employment records into the requested answer. Give visiting institutions a roster adapter. Connect each source to the matcher when assembling the application. <strong>The component making the decision now defines what counts as an answer.</strong> The directory client can change its vocabulary without forcing the conference to rewrite its rules.</p>
+<figure><dl><div><dt>Policy asks</dt><dd>Affiliations on submission day</dd></div><div><dt>Adapter translates</dt><dd>Dated records into institution IDs</dd></div><div><dt>Policy decides</dt><dd>Shared ID rules out the match</dd></div></dl><figcaption>The matching rule owns the question even when a vendor supplies the facts.</figcaption></figure>
+</section>
+<section id="deeper"><h2>Read the arrows in two directions</h2><p>A reviewer submits a paper while at North College and moves to Valley University the following week. Today the directory shows only Valley. The roster contains an appointment at North ending after submission. The conference asks about submission day. Can either source answer the question by itself?</p><p>The roster establishes an overlap with a North author. Today's directory, on its own, cannot rule that overlap out. An adapter that returns current data for a historical request has satisfied the shape of the contract while violating its meaning. Give every adapter a test involving somebody who changed institutions.</p><p>Now look at the code. At runtime the matcher calls an operation implemented by the adapter. In the source tree the adapter imports the policy's definition of that operation. <strong>The direction of a call can differ from the direction of a source dependency.</strong> This distinction explains the word inversion.</p><p>In JavaScript the operation might simply be a function supplied when constructing the matcher. Run the policy tests with a tiny function that returns two overlapping sets, then one that reports incomplete evidence. If the tests still load the directory package, follow the imports. A shared utility may be pulling the old dependency back in.</p></section>
+<section id="story"><div class="eyebrow">Illustrated story</div><h2>Keep the frame</h2><div class="strip"><figure><img width="306" height="306" loading="lazy" decoding="async" src="ink/30-0.avif" alt=""><figcaption>The director held up her hands. “From the dancer's shoes to the tip of that window. That's the shot.”</figcaption></figure><figure><img width="306" height="306" loading="lazy" decoding="async" src="ink/30-1.avif" alt=""><figcaption>The operator switched cameras and adjusted the lens.</figcaption></figure><figure><img width="306" height="306" loading="lazy" decoding="async" src="ink/30-2.avif" alt=""><figcaption>The dancer filled the same frame. Nobody had to rewrite the scene for the new equipment.</figcaption></figure></div><p class="afterword">Express what the caller needs in its own vocabulary. Let the adapter translate that into equipment settings.</p></section>
+<section id="elsewhere"><h2>Let an editor survive a storage change</h2>
+<p>A text editor wants to save a draft only if nobody else has changed it. Give the editor a save operation that takes an expected revision and returns either a new revision or a conflict. A local adapter can compare versions in a database transaction. A remote adapter can use a conditional request.</p><p>Test both with two editors starting at revision six. The first save succeeds. The second must report a conflict. An adapter that checks the version and writes later without protecting the gap can pass ordinary save tests and still lose someone's work.</p>
+<aside><strong>Watch for this</strong><p>Passing an SDK through a constructor is useful for replacing it during tests. It leaves the policy dependent on the SDK if the policy still reads vendor-specific fields or catches transport exceptions. Ask what would have to change if tomorrow's data arrived in a printed ledger.</p></aside>
+<h3>Quick application</h3><p>Billing needs rates.forDay(date), not an HTTP client. A production adapter fetches prices and a fake supplies fixed rates for tests.</p></section>
+<section id="chat"><div class="eyebrow">Prompt and response</div><h2>Dependency Inversion in practice</h2><div class="provenance">A fictional work assignment, answered by a separate GPT agent. This is its first recorded answer, unedited. The instructions for saving the exchange are omitted.</div><div class="turn"><h3>Prompt</h3><div class="verbatim">My discount service imports a vendor SDK and inspects response.data.tier.code in five places. Gold and Platinum get free delivery, missing customers pay standard shipping, and a vendor outage must remain distinguishable from a missing customer. Apply dependency inversion. Show the TypeScript port the policy should own, adapter mapping, a simple fake, and where to wire it. Avoid a generic wrapper around the whole SDK. Under 220 words.</div><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy prompt</span></button></div><div class="turn"><h3>First reply</h3><div class="verbatim">The policy owns a lookup for one customer's tier. Only the adapter knows the SDK's response shape. Assume the SDK throws a specific error for missing customers and identifies outages separately.
+
+<span class="literal">```ts
+// policy.ts
+export type Lookup =
+  | { kind: "found"; tier: string }
+  | { kind: "missing" }
+  | { kind: "unavailable" };</span>
+
+export type CustomerTier = (id: string) =&gt; Promise&lt;Lookup&gt;;
+
+<span class="literal">export const deliveryFor = (lookup: CustomerTier) =&gt;
+  async (id: string) =&gt; {
+    const result = await lookup(id);
+    if (result.kind === "unavailable") return "unavailable";
+    if (result.kind === "missing") return "standard";
+    return ["Gold", "Platinum"].includes(result.tier)
+      ? "free" : "standard";
+  };</span>
+
+<span class="literal">// vendor-adapter.ts
+import type { CustomerTier } from "./policy";
+import { Client, CustomerNotFound, isOutage } from "vendor-sdk";</span>
+
+<span class="literal">export const vendorTier = (sdk: Client): CustomerTier =&gt;
+  async id =&gt; {
+    try {
+      const response = await sdk.customers.get(id);
+      return { kind: "found", tier: response.data.tier.code };
+    } catch (error) {
+      if (error instanceof CustomerNotFound) return { kind: "missing" };
+      if (isOutage(error)) return { kind: "unavailable" };
+      throw error;
+    }
+  };</span>
+
+<span class="literal">// policy.test.ts
+import type { Lookup, CustomerTier } from "./policy";
+const fake = (result: Lookup): CustomerTier =&gt; async () =&gt; result;</span>
+
+<span class="literal">// main.ts
+import { Client } from "vendor-sdk";
+import { vendorTier } from "./vendor-adapter";
+import { deliveryFor } from "./policy";</span>
+
+<span class="literal">export const delivery = deliveryFor(vendorTier(new Client()));
+```</span>
+
+Replace all five checks with calls to the injected delivery function.</div><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy reply</span></button></div></section>
+<section id="practice"><h2>Try it yourself</h2><p>A shipping rule promises delivery by Friday. A carrier supplies several service levels with estimated arrival dates. Where should the Friday comparison live, and what should happen if the carrier cannot return an estimate?</p>
+<details><summary>Compare your answer</summary><p>Request the available service levels and arrival estimates for the destination and dispatch date. Keep an explicit result for an unavailable estimate. The application can compare those dates with the promised Friday in the agreed destination time zone and use the same facts for a Saturday offer.</p><p>A successful response with no qualifying service justifies saying Friday is unavailable through that carrier. A failed lookup supports a narrower message that the team cannot confirm Friday yet. Preserve that distinction through the adapter.</p></details></section>
+<section id="prompts"><h2>Prompts to use</h2><h3>Start here</h3><div class="prompt"><p>Apply dependency inversion. Identify the policy, the narrow port it owns and two adapters. Show where to wire them together.</p><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy prompt</span></button></div>
+<h3>Go deeper</h3><div class="prompt"><p>Apply Dependency Inversion to this module. State the business question in language that would survive a vendor change. Give two contrasting adapters, show the runtime call and source import directions, and construct a case where the right return type conceals the wrong meaning.</p><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy prompt</span></button></div></section>
+<section id="connections"><h2>Where to go next</h2>
+<a class="related" href="consumer-driven-contracts.html"><i class="art" aria-hidden="true" style="background-image:url(icons/32.svg)"></i><span><strong>Consumer-Driven Contracts</strong>Verify that the production adapter satisfies the consumer's expectations.</span></a><a class="related" href="branch-by-abstraction.html"><i class="art" aria-hidden="true" style="background-image:url(icons/26.svg)"></i><span><strong>Branch by Abstraction</strong>Use the abstraction as a temporary switching point while replacing a vendor. Remove the switch once the old adapter is retired.</span></a></section></article>
+<footer><a href="#concept">Back to top</a><a href="index.html">Explore Method Atlas</a></footer></main>
+</body></html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tell, Don't Ask | Method Atlas</title><meta name="description" content="Keep a decision beside the state it depends on.">
+<link rel="stylesheet" href="article.css"><script src="article.js" defer></script></head>
+<body data-id="28" style="--accent:#358c89;--soft:#ddf5f1;--ink:#216764">
+<header><a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#181916" stroke-width="2" stroke-linejoin="round"><path d="M2 9 13 4 24 9 34 4V27L24 32 13 27 2 32Z" fill="#ffd451"/><path d="M13 4V27L24 32V9Z" fill="#fff"/><path d="M5 22Q10 12 17 18T31 13" stroke-dasharray="3 2"/></svg>Method Atlas</a>
+<div class="tools"><a href="index.html#tell-dont-ask" aria-label="Locate on map"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-3 5-5 3 3-5Z"/></svg><span>View on map</span></a>
+<button id="save" aria-label="Save technique" aria-pressed="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4Q5 2 7 2H17Q19 2 19 4V22L12 17 5 22Z"/></svg><span>Save</span></button></div><div id="progress"></div></header>
+<main><nav aria-label="Article contents"><strong>On this page</strong><a href="#concept">The idea</a><a href="#case">Worked case</a><a href="#deeper">Look closer</a><a href="#story">Illustrated story</a><a href="#elsewhere">Another use</a><a href="#chat">GPT example</a><a href="#practice">Practice</a><a href="#prompts">Prompts</a><a href="#connections">Connections</a></nav>
+<article>
+<section id="concept">
+<div class="intro"><div><div class="meta"><span class="category">Development</span><span>7 min read</span><a href="#chat">GPT example</a></div>
+<h1>Tell, Don't Ask</h1></div><i class="art" aria-hidden="true" style="background-image:url(icons/28.svg)"></i></div>
+<p class="lead">Tell, Don't Ask is a way to spot behavior that belongs with the state it changes.</p><div class="tags"><a href="index.html#tag=Code%20and%20quality">Code and quality</a><a href="index.html#tag=Development">Development</a><a href="index.html#tag=Domain%20modeling">Domain modeling</a><a href="index.html#tag=object%20design">object design</a></div>
+<p>Move repeated checks and mutations into the object that owns the invariant. Leave read-only reporting queries alone.</p>
+<div class="model"><svg aria-hidden="true" viewBox="0 0 600 50"><path d="M100 33H500" fill="none" stroke="#757872" stroke-width="1.7"/><g transform="translate(100 33)" stroke="#252721" stroke-width="2" fill="var(--soft)"><circle r="10"/></g><g transform="translate(300 33)" stroke="#252721" stroke-width="2" fill="var(--soft)"><path d="M0 -12 12 0 0 12 -12 0Z"/></g><g transform="translate(500 33)" stroke="#252721" stroke-width="2" fill="#ffd253"><circle r="11"/><circle r="4" fill="#252721"/></g></svg><div style="--n:3"><span>Caller</span><span>Request</span><span>State owner</span></div></div>
+<a class="essaylink" href="story-tell-dont-ask.html"><img src="essays/28.avif" width="546" height="260" alt=""><span><b>Second Thoughts · Essay</b>The salesman who cut his own rope</span></a>
+</section>
+<section id="case"><div class="eyebrow">Illustrative case</div><h2>Give the draft a verb</h2>
+<img class="detail" loading="lazy" src="ink/28-detail.avif" alt="" width="172" height="172">
+<p>“Who pressed Publish?” The newsroom goes quiet. On one screen a reviewer is still typing a note asking the author to check the spelling of a name. On another, the article is already on the front page. The editor's Publish button is gray.</p><p>An engineer opens the scheduler log. The job ran at exactly the appointed minute. Its code checks whether the article has an approval date, and it has one. Yesterday afternoon, a reviewer approved revision six. This morning the author corrected a number, saved revision seven and sent it back for review.</p><p>The editor knows a new revision needs new approval. The keyboard shortcut knows it too. At some point, the team taught two of its three callers the rule. The scheduler has just demonstrated which one they missed.</p><p>Look for a particular shape in the callers. They ask an object for several pieces of information, combine those answers into a decision, then tell the object which fields to change. Tell, Don't Ask suggests moving that decision beside the information it depends on.</p><p>Start with a sentence the newsroom would recognize. “Publish revision seven at noon.” The draft can compare the requested revision with its current revision and the revision carrying approval. Both comparisons matter. A late job for revision six shouldn't publish an outdated article simply because six still has an approval on file.</p><p>Give the operation a useful result. A refusal might say the requested revision has been replaced, or that the current revision awaits approval. The editor can show that reason. The scheduled job can report it in the morning digest. Neither caller needs to know which fields establish permission to publish.</p><p>On success, record the published revision and its publication time together. Remove the general-purpose setters that once let a caller write those two facts independently. <strong>The rule is only as reliable as the least restricted path around it.</strong> A new caller should find the right operation easier to use than the old sequence of checks.</p>
+<figure><dl><div><dt>Caller</dt><dd>Publish revision 7</dd></div><div><dt>Draft</dt><dd>Approval covers revision 6</dd></div><div><dt>Result</dt><dd>Refused, review required</dd></div></dl><figcaption>The published revision and its approval must agree regardless of how the request arrives.</figcaption></figure>
+</section>
+<section id="deeper"><h2>A reviewer can still win the race</h2><p>Imagine a slightly different noon. The scheduler loads an approved draft. A reviewer withdraws approval. The scheduler calls the new operation on the copy it loaded a moment ago. Every comparison passes. The draft is internally consistent and a fraction of a second out of date.</p><p>Give the stored record a version that changes on every relevant edit, including approval changes. When the scheduler saves its result, require the stored version to equal the version it loaded. If the write affects no record, reload and ask the current draft to publish the requested revision again. This time it refuses.</p><p>If approvals live in a separate store, a version on the article alone may miss the withdrawal. Draw the boundary around the facts that have to agree at commit time. Arrange a transaction or a coordination mechanism that covers those facts. Release the public update only after the decision has been durably accepted.</p><p><strong>Owning a rule and committing a decision are separate responsibilities.</strong> The draft expresses what counts as eligible. The storage path makes sure that answer is still valid when the change becomes visible. A test with two writers can expose a flaw that a hundred well-chosen draft examples would miss.</p></section>
+<section id="story"><div class="eyebrow">Illustrated story</div><h2>The key ring</h2><div class="strip"><figure><img width="306" height="306" loading="lazy" decoding="async" src="ink/28-0.avif" alt=""><figcaption>Every sale required the manager to return with the key, count the change and check the drawer.</figcaption></figure><figure><img width="306" height="306" loading="lazy" decoding="async" src="ink/28-1.avif" alt=""><figcaption>The clerk asked for authority to complete a sale and account for the balance.</figcaption></figure><figure><img width="306" height="306" loading="lazy" decoding="async" src="ink/28-2.avif" alt=""><figcaption>At closing the manager checked the total. The clerk had handled each transaction where the money lived.</figcaption></figure></div><p class="afterword">Give the state owner a meaningful operation and the responsibility to enforce its rules.</p></section>
+<section id="elsewhere"><h2>Keep a selection attached to a chart</h2>
+<p>A chart appears on three dashboards. Each screen filters its data, computes new axis bounds and checks whether the selected point still exists. One dashboard forgets the last step. Its tooltip floats over an empty patch of the graph, showing a value from a region the reader just hid.</p><p>Give the chart a filter operation that updates the series, bounds and selection together. Keep a query that reports the current selection to an accessibility label. Reading the result is useful. Reconstructing the rules for a valid selection on three screens invites another floating tooltip.</p>
+<aside><strong>Watch for this</strong><p>A draft that sends email, formats the reviewer's message and decides how often to retry delivery is doing several jobs. Give it enough information to decide whether publication is allowed. Return the outcome. Let callers decide how to communicate it in their own setting.</p></aside>
+<h3>Quick application</h3><p>Three handlers inspect stock then decrement it. inventory.reserve(qty) can enforce the same rule in one place. Concurrent writes still need coordination.</p></section>
+<section id="chat"><div class="eyebrow">Prompt and response</div><h2>Tell, Don't Ask in practice</h2><div class="provenance">A fictional work assignment, answered by a separate GPT agent. This is its first recorded answer, unedited. The instructions for saving the exchange are omitted.</div><div class="turn"><h3>Prompt</h3><div class="verbatim">Three handlers do if (room.booked &lt; room.capacity) room.booked++ and then send confirmation. One handler forgot to reject canceled sessions. The dashboard still needs to display remaining seats. Apply Tell, Don't Ask. Sketch a TypeScript refactor, show the caller's response to failure, and explain why two concurrent API processes can still overbook. Keep reporting reads useful. Under 210 words.</div><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy prompt</span></button></div><div class="turn"><h3>First reply</h3><div class="verbatim">Give the session responsibility for accepting a booking. All three handlers call the same method.
+
+<span class="literal">```ts
+type Result = "booked" | "canceled" | "full"</span>
+
+class Session {
+  constructor(
+    private readonly capacity: number,
+    private booked: number,
+    private canceled: boolean
+  ) {}
+
+  get remainingSeats(): number {
+    return this.capacity - this.booked
+  }
+
+<span class="literal">  book(): Result {
+    if (this.canceled) return "canceled"
+    if (this.remainingSeats &lt;= 0) return "full"
+    this.booked++
+    return "booked"
+  }
+}
+```</span>
+
+The dashboard can read `remainingSeats`. Handlers act on the booking result.
+
+<span class="literal">```ts
+const result = await db.transaction(async tx =&gt; {
+  const session = await tx.loadForUpdate(id)
+  const result = session.book()
+  if (result === "booked") await tx.save(id, session)
+  return result
+})</span>
+
+<span class="literal">if (result !== "booked") {
+  return res.status(409).json({ reason: result })
+}
+await sendConfirmation(id)
+return res.sendStatus(201)
+```</span>
+
+The method alone protects only one in-memory instance. Two processes can each load the same last seat, accept a booking, and send confirmations even if one write overwrites the other. Here, `loadForUpdate` locks the session row until commit. The second process waits, then sees the updated count. Cancellation must use the same locking discipline.</div><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy reply</span></button></div></section>
+<section id="practice"><h2>Try it yourself</h2><p>A cart page reads the total to display it. It also reads active discounts to decide whether a promotional code can be applied. A support tool duplicates that second check. Which operations would you change, and how would you handle a promotion preview?</p>
+<details><summary>Compare your answer</summary><p>Keep a query for the total. Give the cart an operation that applies a promotion and returns the updated total or a reason for refusal. Put the compatibility rule where both the page and the support tool must use it.</p><p>A preview can call the same decision logic without committing a change. Re-evaluate when the user confirms. Another promotion may have been applied since the preview. A useful interface can answer questions while keeping the actual change under the owner's control.</p></details></section>
+<section id="prompts"><h2>Prompts to use</h2><h3>Start here</h3><div class="prompt"><p>Review for Tell, Don't Ask. Find a caller making another object's decision and move that behavior while preserving useful queries.</p><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy prompt</span></button></div>
+<h3>Go deeper</h3><div class="prompt"><p>Examine these callers for a decision assembled from another object's fields. Give that object an operation with a meaningful refusal. Show how to prevent bypasses, identify one legitimate query and walk through a concurrent change that could invalidate the decision before it is saved.</p><button class="copy"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke-width="1.8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9H21V22H9ZM5 16H3V2H15V5"/></svg><span>Copy prompt</span></button></div></section>
+<section id="connections"><h2>Where to go next</h2>
+<a class="related" href="design-by-contract.html"><i class="art" aria-hidden="true" style="background-image:url(icons/15.svg)"></i><span><strong>Design by Contract</strong>State the invariant now owned by the object explicitly.</span></a></section></article>
+<footer><a href="#concept">Back to top</a><a href="index.html">Explore Method Atlas</a></footer></main>
+</body></html>

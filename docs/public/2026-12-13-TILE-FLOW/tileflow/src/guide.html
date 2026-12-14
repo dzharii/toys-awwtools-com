@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Authoring guide | Tileflow</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        overflow: auto;
+      }
+      header {
+        justify-content: flex-start;
+      }
+      article h1 {
+        margin-top: 44px;
+      }
+      article a {
+        color: #265896;
+      }
+      #names {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      #names span {
+        text-align: center;
+        width: 92px;
+        font-size: 14px;
+      }
+      #names svg {
+        width: 66px;
+        margin: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="action" id="home" href="index.html">Tileflow</a>
+      Authoring guide
+    </header>
+    <article>
+      <h1>One diagram, one JSON file</h1>
+      <p>
+        Give an agent the instructions, schema and starter file below along with your diff, system
+        notes or process. Ask it for a single JSON object. In Tileflow, choose Data, paste the
+        result and select Preview diagram.
+      </p>
+
+      <!--
+        Keep all three downloads in sync. AGENTS.md explains what to write. The schema
+        defines the fields. The starter shows two tiles and their connection.
+      -->
+      <div class="tools">
+        <a download class="action dark" href="AGENTS.md">Agent instructions</a>
+        <a download class="action" href="diagram.schema.json">JSON Schema</a>
+        <a download class="action" href="starter.json">Starter JSON</a>
+      </div>
+      <h2>Decide what a card should say</h2>
+      <p>
+        The title identifies the change. The short sentence belongs on the map. Use the summary to
+        explain the consequence and the article sections to show the evidence. Add source links for
+        reviewers who want to check the original material.
+      </p>
+      <h2>Connect the cards</h2>
+      <p>
+        Use integer grid positions. A card at (1, 0) sits to the right of (0, 0). Put the next story
+        on a new row. One-way arrows read from source to target. Use
+        <code>both</code>
+        for reciprocal relationships and
+        <code>none</code>
+        for a simple association.
+      </p>
+      <pre>
+{
+  "source": "scope",
+  "target": "contract",
+  "direction": "forward",
+  "label": "defines"
+}</pre
+      >
+      <h2>Arrange the wave</h2>
+      <p>
+        Place related cards in successive columns with the same row number. Tileflow supplies the
+        half-row offset and the curved paths. Omit both coordinates to let the viewer assign
+        positions. For a dense map set
+        <code>context</code>
+        to true on secondary links so they appear only when relevant.
+      </p>
+      <h2>Guide the reader</h2>
+      <p>
+        Set the initial tile with
+        <code>focus</code>
+        . Add named routes to the root object. The steps below refer to the two tiles in the
+        downloadable starter.
+      </p>
+      <pre>
+"focus": "scope",
+"routes": [
+  {
+    "title": "From scope to a rule",
+    "steps": ["scope", "contract"]
+  }
+]</pre
+      >
+      <p>
+        A tile can belong to several named views. Give dated events an ISO date to put them on the
+        timeline. Use the evidence label to distinguish a historical fact from a proposed change.
+      </p>
+      <pre>
+"views": ["Architecture", "Review"],
+"evidence": "Proposal"</pre
+      >
+      <h2>Make an article interactive</h2>
+      <p>
+        Sections support labeled comparisons, sequences, code blocks and answers that readers
+        reveal. Here is one example for the starter diagram.
+      </p>
+      <pre>
+{
+  "heading": "Two taps",
+  "text": "How many list items should remain?",
+  "flow": ["Tap", "Retry", "Read list"],
+  "rows": [
+    ["First tap", "Save the item"],
+    ["Second tap", "Keep the item"]
+  ],
+  "answer": "One. Quantity is a separate action."
+}</pre
+      >
+      <h2>Keep a copy</h2>
+      <p>
+        Preview runs locally in this tab. Download the JSON before leaving. To keep a diagram in
+        your copy, save it in the examples folder and run the bundle command from the tileflow
+        folder. Publish the src folder as a static site.
+      </p>
+      <pre>
+node bundle.mjs examples/my-map.json
+node check.mjs</pre
+      >
+
+      <!--
+        Use the viewer's registry so every name in this list is available to authors.
+      -->
+      <h2>Available icons</h2>
+      <div id="names"></div>
+    </article>
+    <script src="icons.js"></script>
+    <script>
+      document.getElementById('names').innerHTML = Object.keys(artwork)
+        .sort()
+        .map((iconName) => '<span>' + artwork[iconName] + iconName + '</span>')
+        .join('');
+    </script>
+  </body>
+</html>
