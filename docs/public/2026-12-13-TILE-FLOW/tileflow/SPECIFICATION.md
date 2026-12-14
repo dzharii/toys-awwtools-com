@@ -376,3 +376,5 @@ There are three ways to change the content. None of them requires a package mana
 A typical new project follows these steps. Copy `tileflow/` to a new folder. Give an agent `SPECIFICATION.md`, `src/AGENTS.md`, `src/diagram.schema.json`, `src/starter.json` and the source material. Ask for one JSON object per diagram. Preview the result in the **Data** panel. Save the JSON to `examples/`, bundle it and run the check. Open `src/index.html` and read every story and connection once. Publish the `src/` folder to a static host.
 
 The sibling folder `../method-atlas/` contains Method Atlas, the project Tileflow was extracted from. It is a separate, hand-built application with its own code and data. Tileflow does not load it. It shows how far the same card, wave and article design can go when the content is large.
+
+The sibling folder `../tileflow-explained/` is a copy of `tileflow/` made with the steps above. Its single diagram, `examples/tileflow-explained.json`, is a how-to guide for this workflow. It uses the lane pattern described in `src/AGENTS.md`: numbered steps on row 0, reference tiles above, and pitfalls and alternatives below.

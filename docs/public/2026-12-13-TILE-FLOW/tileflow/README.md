@@ -33,11 +33,13 @@ node check.mjs
 
 Pass several files to include several diagrams, in menu order. Run `node bundle.mjs` without arguments to restore the three examples. Each run replaces `src/data.js`.
 
+A complete worked example of this workflow is `../tileflow-explained/`. It is a copy of this folder whose diagram explains how to build a diagram. `src/AGENTS.md` has notes on working in a copy and a pattern for how-to guides.
+
 To have an agent write the diagram, give it `SPECIFICATION.md`, `src/AGENTS.md`, `src/diagram.schema.json`, `src/starter.json` and your material: a diff, design notes, a service list or a process description. Ask for one JSON object per diagram. Ask it to label evidence honestly and to use only listed icon names.
 
 ## Publish
 
-Publish the contents of `src/` on any static host. No rewrite rules are needed. Everything in `src/data.js` is public to anyone who can open the site, so review it before sharing.
+Publish the contents of `src/` on any static host. No rewrite rules are needed. Link to the folder (`.../src/`) rather than to `src/index.html`, because some servers rewrite `index.html` URLs to a path without the trailing slash and the relative styles and scripts then fail to load. Everything in `src/data.js` is public to anyone who can open the site, so review it before sharing.
 
 ## Files
 

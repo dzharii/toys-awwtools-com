@@ -1,0 +1,200 @@
+{
+  "id": "orders",
+  "title": "Order service map",
+  "nodes": [
+    {
+      "id": "app",
+      "title": "Checkout",
+      "icon": "basket",
+      "group": "Client",
+      "color": "blue",
+      "x": 0,
+      "y": 0,
+      "short": "Submit a basket and wait for an order number.",
+      "summary": "The browser sends a stable checkout reference with the order. A brief connection loss should leave a customer able to recover the same order.",
+      "article": [
+        {
+          "heading": "Contract",
+          "text": "The order page shows a pending state while the outcome is uncertain. After reconnecting, it looks up the original reference before offering another purchase."
+        },
+        {
+          "heading": "Rehearsal",
+          "text": "Refresh midway through checkout. The same receipt should appear after recovery."
+        }
+      ],
+      "tags": [
+        "Illustrative design"
+      ],
+      "sources": []
+    },
+    {
+      "id": "orders",
+      "title": "Order service",
+      "icon": "server",
+      "group": "Service",
+      "color": "purple",
+      "x": 1,
+      "y": 0,
+      "short": "Own the order lifecycle and its public status.",
+      "summary": "The service records the order and an event in one transaction. It can return an order ID before fulfillment starts.",
+      "article": [
+        {
+          "heading": "Contract",
+          "text": "A repeated reference must identify the same basket. Store a fingerprint of the accepted inputs so accidental reuse with a changed quantity produces a visible conflict."
+        },
+        {
+          "heading": "Rehearsal",
+          "text": "Compare two simultaneous submissions and check the number of committed orders."
+        }
+      ],
+      "tags": [
+        "Illustrative design"
+      ],
+      "sources": []
+    },
+    {
+      "id": "storage",
+      "title": "Order ledger",
+      "icon": "database",
+      "group": "Storage",
+      "color": "green",
+      "x": 2,
+      "y": 0,
+      "short": "Keep order changes and outgoing events together.",
+      "summary": "A committed order includes a durable record of the event that needs to leave the database. A relay forwards pending events.",
+      "article": [
+        {
+          "heading": "Contract",
+          "text": "The relay may stop after delivery but before recording completion. Give each event a stable ID so downstream consumers can recognize it."
+        },
+        {
+          "heading": "Rehearsal",
+          "text": "Stop a test relay after delivery. On resumption verify that the repeated event retains its ID."
+        }
+      ],
+      "tags": [
+        "Illustrative design"
+      ],
+      "sources": []
+    },
+    {
+      "id": "pay",
+      "title": "Payments",
+      "icon": "card",
+      "group": "Service",
+      "color": "purple",
+      "x": 0,
+      "y": 1,
+      "short": "Authorize payment against a known order.",
+      "summary": "The payment service keeps an authorization reference and a provider status. The order service can ask for a result when a response arrives late.",
+      "article": [
+        {
+          "heading": "Contract",
+          "text": "Use the order reference to reconcile uncertain attempts. A timeout leaves the result unknown until the provider confirms the final state."
+        },
+        {
+          "heading": "Rehearsal",
+          "text": "Delay the confirmation in a test environment and verify the pending state remains visible."
+        }
+      ],
+      "tags": [
+        "Illustrative design"
+      ],
+      "sources": []
+    },
+    {
+      "id": "ship",
+      "title": "Fulfillment",
+      "icon": "box",
+      "group": "Worker",
+      "color": "red",
+      "x": 1,
+      "y": 1,
+      "short": "Reserve stock once payment is confirmed.",
+      "summary": "The worker matches payment and order facts before making a reservation. Repeated notifications refer back to an existing reservation.",
+      "article": [
+        {
+          "heading": "Contract",
+          "text": "The worker records the processed event with the stock adjustment. A failed reservation enters a visible exception queue for reconciliation."
+        },
+        {
+          "heading": "Rehearsal",
+          "text": "Compare reserved stock with distinct orders after processing the same event twice."
+        }
+      ],
+      "tags": [
+        "Illustrative design"
+      ],
+      "sources": []
+    },
+    {
+      "id": "bus",
+      "title": "Event stream",
+      "icon": "mail",
+      "group": "Messaging",
+      "color": "amber",
+      "x": 2,
+      "y": 1,
+      "short": "Carry confirmed order changes to subscribers.",
+      "summary": "Subscribers advance independently. A slow warehouse consumer should not determine whether a customer can view a receipt.",
+      "article": [
+        {
+          "heading": "Contract",
+          "text": "Preserve ordering within an order where needed and include the order revision. A consumer can then tell a delayed update from a fresh decision."
+        },
+        {
+          "heading": "Rehearsal",
+          "text": "Pause a consumer in rehearsal and measure the age of its oldest pending event."
+        }
+      ],
+      "tags": [
+        "Illustrative design"
+      ],
+      "sources": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "app",
+      "target": "orders",
+      "label": "submits",
+      "direction": "forward"
+    },
+    {
+      "source": "orders",
+      "target": "storage",
+      "label": "writes",
+      "direction": "forward"
+    },
+    {
+      "source": "storage",
+      "target": "bus",
+      "label": "publishes",
+      "direction": "forward"
+    },
+    {
+      "source": "bus",
+      "target": "ship",
+      "label": "dispatches",
+      "direction": "forward"
+    },
+    {
+      "source": "orders",
+      "target": "ship",
+      "label": "status",
+      "direction": "both"
+    },
+    {
+      "source": "pay",
+      "target": "ship",
+      "label": "related",
+      "direction": "none"
+    },
+    {
+      "source": "app",
+      "target": "pay",
+      "label": "authorizes",
+      "direction": "forward"
+    }
+  ]
+}
