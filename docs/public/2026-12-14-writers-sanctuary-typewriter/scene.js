@@ -2,10 +2,11 @@ import {lever,earlyFeed,transit,coast,loadAt,landing,handlePose} from './carriag
 import {printSize,face,swatch,edge,density,contactWeight,relief,deposited,grain} from './impressions.js'
 import {Sheet,platen,curlLight,rollers,flex,fiberPhase,tangent,ratchet,loadRoll} from './paper.js'
 import {dress,tapeHeight,pressure,Ribbon,spindle} from './ribbon.js'
-import {Geometry,reference,Mechanism,Clock,Transport,playbackSkew,measure,stopAt,unit,smooth,cycle,rod,barMatrix,camera,keyUp,headAt,linkage,restBlend} from './mechanics.js'
+import {Geometry,reference,Mechanism,Clock,Transport,playbackSkew,measure,stopAt,unit,smooth,cycle,rod,barMatrix,keyUp,headAt,linkage,restBlend} from './mechanics.js'
 import {inspect} from './inspect.js'
 import {clamp,linesPerPage} from './editor.js'
 const $=id=>document.getElementById(id), tau=2*Math.PI
+const autoFeedMs=2200, returnSettleMs=38
 import {caps,letters,numerals,symbols,shank,keyPose,seat} from './keys.js'
 export class Scene {
   constructor(settings,room,press,redraw){
@@ -144,13 +145,15 @@ export class Scene {
     }
     const mat=(x,y,tx,ty)=>'matrix('+[x,0,0,y,tx,ty].join(',')+')'
     $('scenery').style.transform=mat(skyW/1536,skyH/1024,(w-skyW)/2,(h-skyH)*.36)
-    $('machine').style.transform=mat(sx,sy,w*.5-757*sx,top)
+    // Only layout moves the case. The paper and carriage travel in its local space.
+    const dx=w*.5-757*sx
+    $('machine').style.transform=mat(sx,sy,dx,top)
     $('paperPlane').style.transform='scale('+px+','+py+')'
     this.width=662*sx*px;this.height=336*sy*py
     this.dimensions={sx,sy,px,py}
     this.viewport={w,h,top,portrait,zoom}
     this.trace?.add("resize",{x:w,y:h,line:ed.line,column:ed.column})
-    this.geometry=new Geometry({sx,sy,px,py,dx:w*.5-757*sx,dy:top})
+    this.geometry=new Geometry({sx,sy,px,py,dx,dy:top})
     this.measure=measure(this.s.textSize,this.s.margin,this.s.stops)
     const dpr=clamp(window.devicePixelRatio||1,1.6,2.5)
     this.ink.width=Math.round(this.width*dpr);this.ink.height=Math.round(this.height*dpr)
@@ -196,20 +199,17 @@ export class Scene {
   }
   stop(col){return stopAt(this.geometry,this.measure,col)}
   place(x){
-    const {w,top,portrait,zoom}=this.viewport
+    const {w}=this.viewport
     const g=this.geometry
-    const pan=camera(w,g.sx,this.width,x,zoom,portrait)
     this.x=x
-    g.dx=w*.5-757*g.sx+pan
-    const mark=g.dx+(752+x)*g.sx
+    const mark=g.screen(reference.sheetCenter+x,reference.bottom).x
     const margin=Math.max(26,43*g.sx*g.px)
     const left=Math.max(margin,this.width/2-mark+Math.max(31,28*g.sx*g.px))
     const right=Math.max(margin,mark+this.width/2-w+Math.max(31,28*g.sx*g.px))
     const unitX=g.sx*g.px
     $('paperMenu').style.right=(right/unitX-22)+'px'
     $('pageNum').style.left=(left/unitX-21)+'px'
-    $('machine').style.transform='matrix('+[g.sx,0,0,g.sy,g.dx,top].join(',')+')'
-    $('machine').style.setProperty('--move',x+'px')
+    $('carriage').style.setProperty('--move',x+'px')
   }
   renderPage(view,scroll){
     const bottom=view.line%linesPerPage>=linesPerPage-3
@@ -305,13 +305,22 @@ export class Scene {
     // Reflow can move an entire word. Stage the destination row without
     // painting the new impression until the guide is actually struck.
     const reflow=!!delta&&plan.ink&&!wrap&&!view.guided
+    if(this.s.motion&&delta>0&&!nextPage&&(wrap||reflow)){
+      plan.feedDuration=autoFeedMs
+      // Reflow moves the next row under the guide before the strike.
+      if(reflow){
+        plan.lead=plan.feedDuration
+        plan.returnDuration=transit(origin-before.col)
+      }
+    }
     if(reflow){delta=0;nextPage=false}
     const feed=!!delta
     const motionReturn=feed&&(name==='return'||wrap)
+    plan.finishOnInput=motionReturn||!!plan.feedDuration
     if(motionReturn&&origin===target)this.trace?.add("emptyReturn",{line:view.line})
     if(feed){
       plan.stop=plan.release+(motionReturn?transit(origin-target,delta):137)
-      plan.end=plan.stop+(motionReturn?38:18)
+      plan.end=Math.max(plan.stop+(motionReturn?returnSettleMs:18),plan.release+(plan.feedDuration||0))
     }
     const key=this.keyFor(char,physical)
     const side=clamp(((key?.x??758)-758)/331,-1,1)
@@ -357,6 +366,20 @@ export class Scene {
     const {id,plan,payload:d}=action
     const {char,key,view,origin,target,side,feed,delta,motionReturn,nextPage}=d
     const moving=this.s.motion
+    if(p.lead===0||p.first&&!d.staged)this.trace?.add('start',{id,delay:p.now-action.received})
+    if(d.reflow&&(p.first||p.lead!==undefined)){
+      if(!d.staged){
+        d.staged={...view,value:view.value.slice()}
+        d.staged.value[view.pos-1-view.start]=''
+      }
+      const progress=p.lead===undefined?1:coast(p.lead*plan.lead/plan.returnDuration)
+      this.place(this.stop(d.before.col+(origin-d.before.col)*progress))
+      const turn=p.lead===undefined?1:ratchet(p.lead,feed-d.before.feed)
+      this.renderPage(d.staged,d.before.feed+(feed-d.before.feed)*turn)
+      if(plan.lead)this.turn(feed-d.before.feed,turn)
+      if(p.lead!==undefined)return
+      this.trace?.add('reflow',{id,column:origin,line:view.line})
+    }
     if(p.first){
       this.blot?.cancel?.()
       this.blot=null
@@ -367,18 +390,10 @@ export class Scene {
           width:100*this.cell/this.width+'%',height:125*this.font/this.height+'%'})
         this.blot=mark.animate([{opacity:.65},{opacity:0}],{duration:170,easing:'ease-out'})
       }
-      if(d.reflow){
-        const staged={...view,value:view.value.slice()}
-        staged.value[view.pos-1-view.start]=''
-        this.place(this.stop(origin))
-        this.renderPage(staged,feed)
-        this.trace?.add('reflow',{id,column:origin,line:view.line})
-      }
       if(this.arm){
         this.trace?.add('guard',{id})
         this.clearStroke()
       }
-      this.trace?.add('start',{id,delay:p.now-action.received})
       if(d.bell)this.trace?.add("bell",{id,column:origin+1,delay:plan.stop})
       if(this.clock.rate===1){
         if(plan.ink||plan.kind==='space'){
@@ -405,7 +420,8 @@ export class Scene {
       }else this.lastArm=null
     }
     const strike=p.contact&&plan.ink&&!p.finished
-    if(p.contact&&plan.ink&&!strike&&moving)this.trace?.add("missedPose",{id,delay:p.now-action.start-plan.contact})
+    const delay=p.contact?p.now-action.start-(plan.lead||0)-plan.contact:0
+    if(p.contact&&plan.ink&&!strike&&moving)this.trace?.add("missedPose",{id,delay})
     // Guarantee a visible impact frame when the monitor samples between poses.
     const lift=strike?1:p.bar
     if(plan.ink&&moving)dress(this.tape,tapeHeight(strike?plan.contact:p.age,plan.contact,d.red))
@@ -437,12 +453,13 @@ export class Scene {
         this.arm.head.style.opacity=this.arm.element.style.opacity=restBlend(lift)
       }
       if(motionReturn){
-        const l=handlePose(p.age,plan.stop,plan.end,d.pull)
+        const l=handlePose(p.age,plan.stop,plan.stop+returnSettleMs,d.pull)
         $('lever').style.transform='translate('+(36*l)+'px,'+(-26*l)+'px) rotate('+(12*l)+'deg)'
       }
     }
     const t=strike?0:p.finished?1:delta?(motionReturn?coast:smooth)((p.age-plan.release)/(plan.stop-plan.release)):plan.kind==='back'?smooth(p.age/plan.stop):p.step
-    const turn=delta?ratchet(motionReturn?earlyFeed(t):t,delta):t
+    const feedProgress=plan.feedDuration?(p.age-plan.release)/plan.feedDuration:motionReturn?earlyFeed(t):t
+    const turn=delta?ratchet(feedProgress,delta):t
     if(delta&&this.trace){
       const passed=Math.floor(turn*Math.abs(delta)+1e-8)
       const previous=d.passed||0
@@ -462,7 +479,7 @@ export class Scene {
       $("reelR").style.transform="scaleY(.46) rotate("+angles[1]+"rad)"
       for(const strip of this.tape)strip.style.backgroundPosition=at*2+'px 0'
     }
-    if(delta&&moving)this.turn(delta,t)
+    if(delta&&moving)this.turn(delta,plan.feedDuration?turn:t)
     if(delta)$("machine").style.setProperty("--flex",(moving?flex(t,delta):0)+"px")
     const oldSheet=d.previous&&t<.5
     const sheet=oldSheet?d.previous:view
@@ -478,7 +495,6 @@ export class Scene {
     if(delta)this.rollerAt(d.before.line+delta*turn)
     if(delta&&p.finished)this.trace?.add("roller",{id,step:delta,travel:this.angle})
     if(p.contact){
-      const delay=p.now-action.start-plan.contact
       if(view.guided&&plan.ink)this.trace?.add("guideInk",{id})
       if(this.trace){
         const cellX=(this.left+(origin+.5)*this.cell-this.width*.5)/this.geometry.sx

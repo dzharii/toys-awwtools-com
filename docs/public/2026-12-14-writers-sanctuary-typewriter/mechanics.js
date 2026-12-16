@@ -122,12 +122,19 @@ export class Transport {
     const a=this.pending.shift()
     if(a){
       this.compressed++
-      this.paint(a,a.plan.end,now,true)
+      this.paint(a,(a.plan.lead||0)+a.plan.end,now,true)
     }
   }
   paint(a,age,now,fast=false){
-    const first=a.start===null
-    if(first)a.start=now
+    if(a.start===null)a.start=now
+    const lead=a.plan.lead||0
+    if(age<lead){
+      this.render(a,{lead:age/lead,now})
+      return
+    }
+    age-=lead
+    const first=!a.begun
+    a.begun=true
     const contact=!a.shown&&age>=a.plan.contact
     a.shown||=contact
     this.render(a,{...phase(a.plan,age),first,contact,fast,age,now})
@@ -135,12 +142,18 @@ export class Transport {
   tick(now){
     while(this.pending.length){
       const a=this.pending[0]
-      const age=a.start===null?0:Math.max(0,now-a.start)
-      if(a.last!==now||age>=a.plan.end){
-        a.last=now
-        this.paint(a,Math.min(age,a.plan.end),now)
+      // Complete a return before a waiting strike rather than holding up typing.
+      if(a.plan.finishOnInput&&this.pending.length>1){
+        this.finish(now)
+        continue
       }
-      if(age<a.plan.end)break
+      const age=a.start===null?0:Math.max(0,now-a.start)
+      const end=(a.plan.lead||0)+a.plan.end
+      if(a.last!==now||age>=end){
+        a.last=now
+        this.paint(a,Math.min(age,end),now)
+      }
+      if(age<end)break
       this.pending.shift()
     }
     return this.pending.length
@@ -193,24 +206,6 @@ export function drive(t){
 export function arrest(ms,amplitude=.023){
   const t=unit(ms/18)
   return t===1?0:amplitude*Math.sin(Math.PI*t)*(1-t)*1.72
-}
-
-// Shift the entire viewpoint together. Do not clamp mechanical travel.
-export function camera(width,sx,sheet,offset,zoom,portrait){
-  const edge=width/2-18
-  const middle=(offset-5)*sx
-  if(zoom){
-    const free=Math.max(0,edge-sheet/2)
-    const pan=-Math.sign(middle)*Math.max(0,Math.abs(middle)-free)
-    return Math.min(edge*.72,Math.max(-edge*.72,pan))
-  }
-  if(portrait){
-    const room=Math.max(0,edge-391*sx)
-    return Math.max(-room,Math.min(room,-fieldLoss(width-18,sheet,middle)))
-  }
-  const left=(offset+163-757)*sx,right=(offset+1226-757)*sx
-  return Math.max(-width*.15,Math.min(width*.15,
-    left<-edge?-edge-left:right>edge?edge-right:0))
 }
 
 export function keyDown(fraction){
