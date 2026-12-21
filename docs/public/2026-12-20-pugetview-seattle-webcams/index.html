@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PugetView — Seattle &amp; Washington Live Webcams</title>
+  <meta name="description" content="Geographically aligned live webcam viewer for 322 Seattle and Washington State cameras with an interactive Puget Sound SVG map, on-demand HLS &amp; YouTube Live streams, and NOAA weather." />
+  <link rel="canonical" href="https://toys.awwtools.com/public/2026-12-20-pugetview-seattle-webcams/" />
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://toys.awwtools.com/public/2026-12-20-pugetview-seattle-webcams/" />
+  <meta property="og:title" content="PugetView — Seattle &amp; Washington Live Webcams" />
+  <meta property="og:description" content="322 live Seattle and Washington State webcams aligned North to South and West to East, with an interactive Puget Sound map, on-demand HLS &amp; YouTube Live streams, and NOAA weather." />
+  <meta property="og:image" content="https://toys.awwtools.com/public/2026-12-20-pugetview-seattle-webcams/assets/social-preview.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:alt" content="PugetView Seattle and Washington State live webcams preview showing the Seattle skyline, Space Needle, Puget Sound, and Mount Rainier" />
+  <meta property="og:site_name" content="toys.awwtools.com" />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://toys.awwtools.com/public/2026-12-20-pugetview-seattle-webcams/" />
+  <meta name="twitter:title" content="PugetView — Seattle &amp; Washington Live Webcams" />
+  <meta name="twitter:description" content="322 live Seattle and Washington State webcams aligned North to South and West to East, with an interactive Puget Sound map, on-demand HLS &amp; YouTube Live streams, and NOAA weather." />
+  <meta name="twitter:image" content="https://toys.awwtools.com/public/2026-12-20-pugetview-seattle-webcams/assets/social-preview.jpg" />
+
+  <meta name="theme-color" content="#0b1320" />
+  <link rel="icon" href="./assets/icon.jpg" type="image/jpeg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon-wrap" aria-hidden="true">
+        <img src="./assets/icon.jpg" alt="" class="brand-icon" />
+      </div>
+      <div class="brand-text">
+        <h1>PugetView</h1>
+        <p class="subtitle">Seattle &amp; Washington Live Cams · Aligned North → South · West → East</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="search-box" aria-label="Search cameras">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search Seattle, I-5, Ferry, Rainier… (/)" autocomplete="off" />
+      </label>
+
+      <div class="segmented" role="tablist" aria-label="View mode">
+        <button class="seg-btn active" data-view="geo" role="tab" aria-selected="true" title="Geographically aligned bands (North to South, West to East)">
+          Compass Grid
+        </button>
+        <button class="seg-btn" data-view="map" role="tab" aria-selected="false" title="Interactive Puget Sound &amp; Washington SVG map">
+          Puget Map
+        </button>
+        <button class="seg-btn" data-view="pinned" role="tab" aria-selected="false" title="Your pinned camera wall">
+          Pinned <span id="pinnedBadge" class="pill-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="filterbar" aria-label="Filters and display settings">
+    <div class="filter-group" id="categoryFilters" role="group" aria-label="Filter by category">
+      <button class="chip active" data-cat="all">All <span class="chip-count" data-count="all">0</span></button>
+      <button class="chip" data-cat="street">Seattle Streets <span class="chip-count" data-count="street">0</span></button>
+      <button class="chip" data-cat="highway">Highways &amp; Bridges <span class="chip-count" data-count="highway">0</span></button>
+      <button class="chip" data-cat="ferry">Ferries <span class="chip-count" data-count="ferry">0</span></button>
+      <button class="chip" data-cat="pass">Mountain Passes <span class="chip-count" data-count="pass">0</span></button>
+      <button class="chip" data-cat="scenic">Parks, UW &amp; Volcanoes <span class="chip-count" data-count="scenic">0</span></button>
+      <button class="chip" data-cat="youtube">YouTube Live <span class="chip-count" data-count="youtube">0</span></button>
+      <button id="scopeToggleBtn" class="chip" type="button" title="Toggle between curated Featured cameras and the full 300+ camera catalog">
+        Scope: <strong id="scopeLabel">Featured</strong>
+      </button>
+    </div>
+
+    <div class="toolbar-right">
+      <label class="control-inline" title="Cameras per row">
+        <span>Cols</span>
+        <input id="colsSlider" type="range" min="2" max="6" step="1" value="4" />
+        <output id="colsOut" for="colsSlider">4</output>
+      </label>
+
+      <label class="control-inline" title="Auto-refresh policy (only cameras in view refresh)">
+        <span>Refresh</span>
+        <select id="refreshSelect">
+          <option value="auto" selected>Auto (Smart)</option>
+          <option value="30">30s</option>
+          <option value="60">1m</option>
+          <option value="120">2m</option>
+          <option value="300">5m</option>
+          <option value="0">Paused</option>
+        </select>
+      </label>
+
+      <button id="refreshNowBtn" class="icon-btn" type="button" title="Refresh all visible cameras now (R)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <button id="exportM3uBtn" class="icon-btn" type="button" title="Download SDOT HLS .m3u8 playlist">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>M3U</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Live Washington Weather Bar (NOAA weather.gov + wttr.in fallback) -->
+  <wa-weather-bar></wa-weather-bar>
+
+  <!-- Sticky North -> South Compass Strip (quick jump) -->
+  <aside class="compass-strip" id="compassStrip" aria-label="Geographic region jump bar">
+    <span class="compass-label">NORTH ↑</span>
+    <div class="compass-links" id="compassLinks"></div>
+    <span class="compass-label">↓ SOUTH</span>
+  </aside>
+
+  <!-- Pinned Wall Tray (shown on top when cameras are pinned in Compass/Map views) -->
+  <section id="pinnedTray" class="pinned-tray hidden" aria-label="Pinned cameras">
+    <div class="pinned-tray-head">
+      <div class="pinned-tray-title">
+        <span class="live-dot"></span>
+        <strong>Pinned Watch Wall</strong>
+        <span id="pinnedTrayCount" class="muted"></span>
+      </div>
+      <div class="pinned-tray-actions">
+        <button id="copyShareUrlBtn" class="mini-btn" type="button">Copy Share Link</button>
+        <button id="clearPinnedBtn" class="mini-btn danger" type="button">Clear All</button>
+      </div>
+    </div>
+    <div id="pinnedTrayGrid" class="cam-grid"></div>
+  </section>
+
+  <!-- Interactive Puget Sound / WA SVG Map (shown in Map mode) -->
+  <section id="mapSection" class="map-section hidden" aria-label="Interactive geographic map">
+    <geo-map id="geoMap"></geo-map>
+  </section>
+
+  <!-- Main Geographically Aligned Camera Catalog -->
+  <main id="mainContent" class="main-content" aria-live="polite">
+    <div id="loadingState" class="empty-state">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading Seattle &amp; Washington live webcams…</p>
+    </div>
+    <div id="bandsContainer"></div>
+    <div id="emptyState" class="empty-state hidden">
+      <p>No cameras match your current filter.</p>
+      <button id="resetFiltersBtn" class="mini-btn" type="button">Reset Filters</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>PugetView · Vanilla HTML / CSS / ES Modules Web Components · Local vendored hls.js (Apache-2.0)</span>
+    <span>Live feeds courtesy of SDOT, WSDOT, WSF, UW, USGS &amp; NPS</span>
+  </footer>
+
+  <cam-lightbox id="camLightbox"></cam-lightbox>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./vendor/hls/hls.min.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
