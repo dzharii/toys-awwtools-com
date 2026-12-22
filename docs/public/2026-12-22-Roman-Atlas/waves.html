@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Sailing Day | Roman Atlas</title>
+  <link rel="icon" href="art/compass.webp">
+  <link rel="preload" href="atlas.css" as="style">
+  <link rel="stylesheet" href="fonts.css" data-roman-fonts>
+  <style>
+    body { margin: 0; background: #fffdf7; }
+    @media (scripting: enabled) {
+      roman-atlas:not(:defined) { visibility: hidden; }
+    }
+  </style>
+  <!-- Keep this order. Each file is relative to this HTML document. -->
+  <script defer src="buildings.js"></script>
+  <script defer src="layout.js"></script>
+  <script defer src="synth-provider.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="travelers.js"></script>
+  <script defer src="atlas.js"></script>
+</head>
+<body>
+<!-- Copy this file alongside index.html. Edit the words inside the tags and
+     the values inside quotes. Removing guide hides the tutorial link. -->
+<roman-atlas heading="The Sailing Day" subtitle="Follow the blue road to choose a date. Follow the red to clear the harbor." guide="guide.html" reader="modal">
+  <atlas-capital name="The Forum" heading="A ship for Livia" src="art/forum.webp">
+    <p>The town has one summer to build a grain ship. Visit a building to meet the people who will put her to sea.</p>
+  </atlas-capital>
+
+  <!-- A road connects to the capital. A place connects to its road unless
+       you give it a parent with from="some-id". Use each id only once. -->
+  <atlas-road label="Plan the ship" region="nw">
+    <atlas-place id="plans" name="The Academy" heading="Draw the hull" src="art/academy.webp">
+      <p>At first light the shipwright traces the curve of the hull on the floor.</p>
+    </atlas-place>
+    <atlas-place name="The Workshop" heading="Test the model" src="art/workshop.webp" from="plans" bend="right">
+      <p>His apprentice floats a model, adding pebbles one at a time until the water reaches the line.</p>
+    </atlas-place>
+  </atlas-road>
+
+  <!-- Leave out region, color and position to let the atlas choose. -->
+  <atlas-road label="Find the funds">
+    <atlas-place id="mint" name="The Mint" heading="Count the silver" src="art/mint.webp">
+      <p>There is enough silver for the hull. Who will pay for the sails?</p>
+    </atlas-place>
+    <atlas-place name="The Senate" heading="Sign the charter" src="art/senate.webp">
+      <p>The merchants offer cloth in exchange for space aboard the ship.</p>
+    </atlas-place>
+
+    <!-- Choose the next compass side. The drawing alternates high and low
+         on each step, without any individually positioned coordinates. -->
+    <atlas-place id="lenders" from="mint" branch="right" heading="Gather the lenders" src="art/forum.webp">
+      <p>At the Forum, the lenders agree to cover one voyage. No one will pay for another month at the quay.</p>
+    </atlas-place>
+    <atlas-place id="stars" from="lenders" branch="right" heading="Read the sky" src="art/observatory.webp">
+      <p>The pilot points out a star just above the horizon. In three mornings it will rise before the sun.</p>
+    </atlas-place>
+    <atlas-place id="date" from="stars" branch="right" heading="Name the day" src="art/forum-orators.webp">
+      <p>The crier climbs the steps. By the time he gets to the bottom, every porter in town knows to be at the gate on the third morning.</p>
+    </atlas-place>
+    <atlas-place id="ledger" from="date" branch="right" heading="Seal the contract" src="art/scribes.webp">
+      <p>The scribe presses a ring into the warm wax. The date is settled.</p>
+    </atlas-place>
+  </atlas-road>
+
+  <atlas-road label="Build the hull">
+    <atlas-place name="The Shipyards" heading="Lay the keel" src="art/shipyards.webp">
+      <p>It takes thirty pairs of hands to lower the long oak beam into place.</p>
+    </atlas-place>
+  </atlas-road>
+
+  <atlas-road label="Make sail" color="red">
+    <atlas-place id="harbor" name="Pilot Harbor" heading="Catch the tide" src="art/harbor.webp">
+      <p>The apprentice carries the model down to the harbor. A line of grain carts is already blocking the road.</p>
+    </atlas-place>
+    <atlas-place from="harbor" branch="right" heading="Check the draft" src="art/academy.webp">
+      <p>The shipwright draws a second waterline on the model. Another cartload and the ship will sit too low to cross the bar.</p>
+    </atlas-place>
+
+    <!-- The turn below staggers the next stop sideways. Increase just
+         one gap with spacing="wide" or spacing="double". -->
+    <atlas-place id="queue" from="harbor" branch="left" heading="Clear the quay" src="art/forum-civic.webp">
+      <p>The harbor master asks for two volunteers. One will count the carts at the gate and the other will count the sacks aboard.</p>
+    </atlas-place>
+    <atlas-place id="permit" from="queue" branch="down" heading="Grant passage" src="art/senate.webp">
+      <p>The magistrate checks both tallies and hands over the harbor seal.</p>
+    </atlas-place>
+    <atlas-place id="bell" from="permit" branch="left" heading="Ring the bell" src="art/bell.webp" spacing="wide">
+      <p>One clear note travels the length of the quay. The last rope drops into the water.</p>
+    </atlas-place>
+    <atlas-place from="bell" branch="left" heading="Watch her sail" src="art/navy.webp">
+      <p>From the breakwater the apprentice holds up his model. For an instant the real ship is exactly the same size.</p>
+    </atlas-place>
+  </atlas-road>
+</roman-atlas>
+</body>
+</html>

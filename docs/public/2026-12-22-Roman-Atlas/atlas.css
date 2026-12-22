@@ -1,0 +1,1418 @@
+/* Roman theme. The host exposes only high-level ink, paper and type choices.
+   Everything below is scoped to the shadow tree of one <roman-atlas>. */
+:host {
+  --ink: var(--atlas-ink, #182f3b);
+  --gold: var(--atlas-gold, #976d2e);
+  --paper: var(--atlas-paper, #fffdf7);
+  --display: var(--atlas-display, AtlasDisplay, Georgia, serif);
+  --sans: AtlasSans, system-ui, sans-serif;
+  --book: AtlasBook, Georgia, serif;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.45 var(--sans);
+  display: block;
+  position: relative;
+  isolation: isolate;
+}
+:host(:fullscreen) {
+  overflow: auto;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+.book {
+  --display: var(--book);
+}
+.system {
+  --display: Georgia, serif;
+  --sans: system-ui, sans-serif;
+  --book: Georgia, serif;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+a,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #116967;
+  outline-offset: 4px;
+}
+a {
+  text-underline-offset: 4px;
+}
+.icon {
+  width: 20px;
+  height: 20px;
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.frame {
+  height: var(--atlas-height, 100vh);
+  height: var(--atlas-height, 100dvh);
+  position: relative;
+  overflow: hidden;
+  background: var(--paper);
+  --unit: 1;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  background: var(--paper);
+}
+/* Only this layer paints terrain. It covers the viewport at the smallest
+   scale, including the space outside an extended map's logical bounds. */
+.terrain {
+  position: absolute;
+  inset: 0;
+  background: url(art/province.webp) center / cover no-repeat;
+  opacity: 0.59;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+.view.zoomed + .title {
+  opacity: 0;
+}
+.frame:focus-visible {
+  outline: 3px solid #116967;
+  outline-offset: -12px;
+}
+.view.moving,
+.view.moving * {
+  cursor: grabbing;
+}
+.paper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.paths {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.frame::before,
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+  pointer-events: none;
+  z-index: 4;
+}
+.frame::after {
+  border: 1px solid #b8985b;
+  inset: 14px;
+  outline: 0;
+}
+.corner {
+  pointer-events: none;
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  background: var(--ink);
+  border: 1px solid #ba9351;
+  box-shadow: 0 0 0 2px var(--ink);
+  transform: rotate(45deg);
+  z-index: 6;
+}
+.corner::after {
+  content: "";
+  background: #e0be76;
+  inset: 3px;
+  position: absolute;
+  clip-path: polygon(
+    50% 0,
+    63% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+}
+.nw,
+.ne {
+  top: 6px;
+}
+.sw,
+.se {
+  bottom: 6px;
+}
+.nw,
+.sw {
+  left: 6px;
+}
+.ne,
+.se {
+  right: 6px;
+}
+
+/* The masthead is fixed to the frame. Its wash is independent of the map
+   texture, so it stays readable with an author's replacement background. */
+.title {
+  position: absolute;
+  z-index: 2;
+  top: clamp(23px, 3.5vh, 55px);
+  left: 50%;
+  width: 55%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+.title::before {
+  content: "";
+  position: absolute;
+  inset: -45% -5% -52%;
+  background: radial-gradient(
+    ellipse,
+    #fffefafb 30%,
+    #fffefac7 51%,
+    transparent 73%
+  );
+  z-index: -1;
+}
+h1 {
+  font: 700 clamp(2.65rem, min(4.8vw, 7.8vh), 6.2rem)/0.98 var(--display);
+  letter-spacing: -0.045em;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.18em;
+  white-space: nowrap;
+}
+h1 span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0.13em 0.04em;
+  margin: -0.13em -0.04em;
+}
+h1::before,
+h1::after {
+  content: "";
+  display: block;
+  height: 0.99em;
+  width: 0.72em;
+  flex: none;
+  background: url(art/laurel.webp) center/contain no-repeat;
+}
+h1::before {
+  transform: scaleX(-1);
+}
+.title.long h1 {
+  font-size: clamp(1.8rem, 3.2vw, 3.8rem);
+}
+.title p {
+  font: italic clamp(1rem, min(1.42vw, 2.23vh), 1.6rem)/1.24 var(--book);
+  margin-top: 0.33em;
+}
+.title p,
+.place-name,
+.ribbon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav,
+.controls,
+.help {
+  position: absolute;
+  z-index: 3;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  top: clamp(26px, 4.7vh, 78px);
+  padding: 9px 14px;
+  font: 700 0.95rem var(--sans);
+  text-decoration: none;
+  border: 1px solid #a7885133;
+  border-radius: 4px;
+  background: #fffef9f5;
+  box-shadow: 0 2px 8px #5842220a;
+}
+.nav:hover,
+.tool:hover,
+.percentage:hover {
+  color: #835818;
+  background: #fffdf5e6;
+}
+.nav .icon {
+  width: 21px;
+  height: 21px;
+}
+.index {
+  left: 2.5%;
+}
+.guide {
+  right: 2.5%;
+}
+.nav::after {
+  content: "";
+  height: 1px;
+  position: absolute;
+  bottom: 1px;
+  left: 13px;
+  right: 13px;
+  background: linear-gradient(90deg, #ad8347b0, #ad834722);
+}
+.guide::after {
+  transform: scaleX(-1);
+}
+
+/* A pin's origin is the centre of the drawing. The title is deliberately
+   outside the square so changing its text can't move an incoming road. */
+.place {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  transform: translate(-50%, -50%);
+  display: block;
+  color: var(--ink);
+  border-radius: 50%;
+  overflow: visible;
+}
+.place::before {
+  content: "";
+  position: absolute;
+  inset: -11% -20% -18%;
+  background: radial-gradient(
+    ellipse,
+    #fffefaee 20%,
+    #fffefabc 48%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+.place img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: relative;
+  transition: filter 0.17s ease;
+  filter: drop-shadow(0 3px 2px #62492918);
+  pointer-events: none;
+}
+/* Keep the image, target and label at the same coordinates in every
+   state. A soft rim follows the actual transparent silhouette. */
+.place-heading {
+  transition: color 0.17s ease;
+}
+.view:not(.navigating) .place:focus-visible img,
+.place.current img {
+  filter: drop-shadow(0 0 2px #b77822) drop-shadow(0 0 7px #e4aa42b3);
+}
+@media (hover: hover) {
+  .view:not(.navigating) .place:hover img {
+    filter: drop-shadow(0 0 2px #b77822) drop-shadow(0 0 7px #e4aa42b3);
+  }
+  .view:not(.navigating) .place:hover .place-heading {
+    color: var(--tone);
+  }
+}
+.legend {
+  position: absolute;
+  grid-template-columns: minmax(0, 1fr);
+  top: 101%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--cap);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  line-height: 1.1;
+  text-shadow:
+    0 1px 3px #fff,
+    0 -1px 4px #fffffd;
+}
+.legend::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px -14px -10px;
+  background: radial-gradient(
+    ellipse,
+    #fffefaff 25%,
+    #fffdf9e6 49%,
+    transparent 73%
+  );
+  pointer-events: none;
+}
+.place-name {
+  display: block;
+  max-width: 100%;
+  color: var(--tone);
+  font: 700 clamp(0.75rem, calc(13px * var(--unit)), 1rem)/1.22 var(--sans);
+  letter-spacing: 0.055em;
+}
+.legend .place-name {
+  font-size: clamp(0.75rem, calc(12.5px * var(--unit)), 1.06rem);
+}
+.place-heading {
+  font: 700 clamp(1.16rem, calc(23px * var(--unit)), 2.1rem)/1.04 var(--display);
+  letter-spacing: -0.017em;
+  max-width: 100%;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding-bottom: 0.12em;
+}
+.place-heading.smaller {
+  font-size: clamp(1rem, calc(20px * var(--unit)), 1.6rem);
+}
+.capital .place-heading {
+  font-size: clamp(1.6rem, calc(32px * var(--unit)), 3rem);
+}
+.capital .place-name {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.capital .place-name::before,
+.capital .place-name::after {
+  display: inline-block;
+  content: "";
+  width: 32px;
+  border-top: 1px solid #b89654;
+  vertical-align: middle;
+  margin: 0 10px;
+}
+.ribbon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--tone);
+  width: clamp(172px, calc(232px * var(--unit)), 344px);
+  height: auto;
+  min-height: 44px;
+  aspect-ratio: 230/49;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 1px #5241242c);
+  transition: filter 0.18s;
+}
+.view:not(.navigating) .ribbon:is(:hover, :focus-visible) {
+  filter: brightness(1.13) drop-shadow(0 3px 3px #33250d42);
+}
+.ribbon svg {
+  width: 100%;
+  height: auto;
+}
+.ribbon span {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 42%;
+  transform: translateY(-50%);
+  color: #fffdf5;
+  font: 700 clamp(1rem, calc(21px * var(--unit)), 2rem)/1.35 var(--display);
+  white-space: nowrap;
+  letter-spacing: 0.012em;
+}
+.ribbon span.small {
+  font-size: clamp(0.92rem, calc(16px * var(--unit)), 1.4rem);
+}
+/* Placed ribbons are real stops. Reuse the main ribbon rules, but remove
+   the building's circular glow, constrain long titles, and retain the
+   full text on focus, in the reader and in the place index. */
+.place.label-ribbon {
+  border-radius: 3px;
+  width: min(var(--cap), clamp(172px, calc(232px * var(--unit)), 344px));
+  top: var(--y);
+  left: var(--x);
+  height: auto;
+}
+.place.label-ribbon::before {
+  display: none;
+}
+.place.label-ribbon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.79rem, calc(19px * var(--unit)), 1.69rem);
+}
+.place.label-ribbon span.small {
+  font-size: clamp(0.72rem, calc(15px * var(--unit)), 1.32rem);
+}
+.entry .ribbon-key {
+  width: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.entry .ribbon-key svg {
+  width: 100%;
+  height: auto;
+}
+.trail .place.label-ribbon {
+  width: min(45%, var(--cap));
+}
+.rose {
+  position: absolute;
+  pointer-events: none;
+  left: 2.1%;
+  bottom: 3%;
+  width: clamp(84px, min(9vw, 15vh), 179px);
+  aspect-ratio: 1;
+  background: url(art/compass.webp) center/contain;
+  mask-image: radial-gradient(closest-side, #000 66%, transparent 100%);
+}
+.controls {
+  bottom: clamp(24px, 3.6vh, 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  background: #fffdf7f5;
+  border: 1px solid #ad915e;
+  box-shadow:
+    0 3px 12px #25220d12,
+    0 0 0 3px #fffdf9db;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.tool,
+.percentage {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 3px;
+}
+.percentage {
+  height: 40px;
+  min-width: 54px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.separator {
+  width: 1px;
+  background: #d5c8b0;
+  height: 20px;
+  margin: 0 5px;
+}
+.help {
+  right: 2.8%;
+  bottom: 3.5%;
+}
+.journey {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + 145px);
+  bottom: clamp(24px, 3.6vh, 60px);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--paper);
+  box-shadow: 0 2px 6px #2736421a;
+  border-radius: 4px;
+  padding-inline-start: 0;
+}
+.journey .plain {
+  padding: 0 0 0 10px;
+  font-size: 0.88rem;
+}
+.journey-status {
+  font: 700 0.85rem var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.journey [hidden] {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .journey {
+    left: calc(50% + 128px);
+    gap: 8px;
+  }
+  .journey .primary {
+    padding-inline: 9px;
+  }
+}
+.help .icon {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.4;
+}
+
+/* Dialog chrome follows the same inks. The native backdrop prevents stray
+   clicks on the map. Text is always selectable inside the reader. */
+.reader {
+  margin: auto;
+  padding: 0;
+  max-width: min(calc(100% - 28px), 510px);
+  width: 100%;
+  max-height: 89dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #ab874c;
+  outline: 3px double #fffbeb;
+  box-shadow: 0 24px 90px #0d263951;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.reader::backdrop {
+  background: #142c3f66;
+  backdrop-filter: blur(3px);
+}
+.sheet {
+  padding: 28px 38px 31px;
+  position: relative;
+  min-height: 180px;
+}
+/* Non-modal modes leave the map interactive. All readers keep their
+   navigation visible while the content scrolls independently. */
+.reader {
+  overflow-y: auto;
+}
+.reader-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--paper);
+  border-bottom: 1px solid #e3d8c2;
+  padding: 4px 8px 4px 20px;
+}
+.reader-label {
+  flex: 1;
+  font: 700 1.17rem/1.25 var(--display);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reader-head .plain {
+  font-size: 0.875rem;
+}
+.reader-floating,
+.reader-side {
+  position: fixed;
+  z-index: 12;
+  inset: 0;
+  max-height: calc(100dvh - 56px);
+}
+.reader-floating {
+  width: min(440px, 90%);
+}
+.reader-floating .reader-head {
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.reader-floating.positioned {
+  inset: auto;
+  margin: 0;
+}
+.reader-side {
+  inset: 25px 25px 25px auto;
+  width: clamp(345px, 32vw, 465px);
+  height: calc(100dvh - 50px);
+  margin: 0;
+}
+.reader-side.left {
+  left: 25px;
+  right: auto;
+}
+.reader-side .sheet,
+.reader-floating .sheet {
+  padding: 18px 27px 27px;
+}
+.trail .reader-side,
+.trail .reader-floating {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  inset: auto 0 0;
+  max-height: 55dvh;
+  height: auto;
+  border-bottom: 0;
+  box-shadow: 0 -10px 38px #13273138;
+}
+.trail .reader-head {
+  cursor: auto;
+  touch-action: auto;
+}
+.trail .swap {
+  display: none;
+}
+.trail .reader:not(.reader-modal) .hero {
+  height: 90px;
+  margin: 3px auto 8px;
+}
+.reader h2 {
+  font: 700 2.25rem/1.06 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.story {
+  text-align: center;
+}
+.hero {
+  display: block;
+  max-width: 100%;
+  width: 190px;
+  height: clamp(120px, 22vh, 202px);
+  object-fit: contain;
+  margin: 12px auto 19px;
+}
+.story .place-name {
+  font-size: 0.875rem;
+  margin-bottom: 7px;
+}
+.route-name,
+.plain {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--tone, var(--ink));
+  text-decoration: underline;
+  text-decoration-color: #c7ad72;
+  text-underline-offset: 0.31em;
+  min-height: 42px;
+}
+.origin {
+  display: block;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.route-name {
+  padding: 0 22px;
+  max-width: 92%;
+  overflow-wrap: anywhere;
+}
+.prose {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.prose,
+.directory p {
+  font-size: 1.045rem;
+  line-height: 1.6;
+}
+.prose :is(img, figure) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1em auto;
+}
+.prose :is(h2, h3, h4, h5, h6) {
+  font: 700 1.5rem/1.2 var(--display);
+  margin: 1em 0 0.3em;
+}
+.prose :is(blockquote, pre, details) {
+  margin: 1em 0;
+  padding: 0.6em 1em;
+  background: #f3efe5;
+  border-left: 2px solid var(--tone);
+}
+.prose pre {
+  white-space: pre-wrap;
+  overflow: auto;
+}
+.prose summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.prose td,
+.prose th {
+  border: 1px solid #d5c8b0;
+  padding: 0.35em;
+}
+.prose p,
+.directory p {
+  margin-top: 14px;
+}
+.prose > q {
+  display: block;
+  margin: 18px auto;
+  color: var(--tone);
+  font: italic 1.19rem/1.43 var(--book);
+  text-align: center;
+  text-wrap: balance;
+}
+.prose a {
+  color: #105568;
+}
+.reader-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 25px;
+  border-top: 1px solid #dfd4bd;
+  padding-top: 20px;
+}
+.primary {
+  background: var(--tone, var(--ink));
+  color: white;
+  padding: 12px 18px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.plain:hover,
+.route-name:hover,
+.primary:hover {
+  filter: brightness(1.22);
+}
+.directory h2 {
+  text-align: left;
+  padding: 3px 26px 20px 0;
+  color: var(--tone, var(--ink));
+}
+.search {
+  position: relative;
+  display: block;
+  margin-bottom: 10px;
+}
+.search svg {
+  position: absolute;
+  left: 14px;
+  top: 13px;
+}
+.search input {
+  width: 100%;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #c4b69c;
+  border-radius: 3px;
+  height: 46px;
+  padding: 0 12px 0 44px;
+}
+.directory h3 {
+  font: 700 1.45rem/1.2 var(--display);
+  margin: 22px 0 6px;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 5px;
+  border-top: 1px solid #e2daca;
+  width: 100%;
+  text-align: left;
+}
+.entry:hover {
+  background: #f0e8d5;
+}
+.entry img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+.entry span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry small {
+  display: block;
+  color: #58646b;
+  font-size: 0.9rem;
+}
+.index-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin: 8px 0 16px;
+  color: #495860;
+  font-size: 0.9rem;
+}
+.index-info a,
+.entry .entry-idea {
+  color: #00655d;
+}
+.entry .entry-idea {
+  margin-top: 2px;
+}
+.idea-panel {
+  text-align: left;
+  border-block: 1px solid #dfd3b9;
+  padding: 16px 0;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.idea-panel h3,
+.prose .idea-panel h3 {
+  font: 700 1.52rem/1.1 var(--display);
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.idea-panel p {
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+.idea-panel strong {
+  font-size: 0.9rem;
+}
+.idea-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.idea-tag {
+  padding: 5px 10px;
+  border: 1px solid #cec5a8;
+  border-radius: 18px;
+  color: #00655d;
+  font-size: 0.88rem;
+  line-height: 1.36;
+}
+.idea-tag:hover {
+  background: #edf6f1;
+  border-color: currentColor;
+}
+.notice {
+  padding: 36px;
+  max-width: 54ch;
+  margin: auto;
+  font-size: 1.1rem;
+}
+
+@media (min-width: 940px) and (max-height: 790px) {
+  .legend .place-name {
+    display: none;
+  }
+  .capital .place-name {
+    display: block;
+  }
+  .title {
+    top: 20px;
+  }
+  .nav {
+    top: 20px;
+  }
+  .controls,
+  .journey {
+    bottom: 22px;
+  }
+  .place-heading {
+    font-size: clamp(1.05rem, 1.55vw, 1.3rem);
+  }
+}
+
+@media (min-width: 940px) and (max-width: 1160px) {
+  .place-heading {
+    font-size: 1.11rem;
+  }
+  .ribbon {
+    width: 169px;
+  }
+  .ribbon span {
+    font-size: 1rem;
+  }
+}
+
+/* Portrait mode is real document flow. Vertical scrolling and browser pinch
+   work normally. The same map data appears exactly once at each width. */
+.trail {
+  height: auto;
+  overflow: clip;
+}
+.trail .view {
+  position: relative;
+  overflow: clip;
+  touch-action: auto;
+  cursor: auto;
+}
+.trail .paper {
+  position: relative;
+}
+/* One stationary texture behind the scrolling trail. The negative margin
+   keeps the first marker at the top of the trail in document flow. */
+.trail .terrain {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  margin-bottom: -100vh;
+  height: 100lvh;
+  margin-bottom: -100lvh;
+  transform: none !important;
+}
+.trail .controls,
+.trail .rose,
+.trail .help {
+  display: none;
+}
+.trail .title {
+  top: 91px;
+  width: 88%;
+}
+.trail .title h1 {
+  font-size: clamp(2rem, 10.6vw, 3.1rem);
+}
+.trail .title.long h1 {
+  font-size: clamp(1.23rem, 5.5vw, 2.4rem);
+}
+.trail .title p {
+  font-size: clamp(0.85rem, 3.55vw, 1rem);
+}
+.trail .nav {
+  top: 23px;
+  padding: 7px 6px;
+  font-size: 0.875rem;
+  gap: 7px;
+}
+.trail .nav .icon {
+  width: 18px;
+}
+.trail .index {
+  left: 5%;
+}
+.trail .guide {
+  right: 5%;
+}
+.trail .place-name {
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+}
+.trail .place-heading {
+  font-size: clamp(1.06rem, 4.5vw, 1.36rem);
+}
+.trail .capital .place-heading {
+  font-size: 1.63rem;
+}
+.trail .legend {
+  top: 101%;
+}
+.trail .legend .place-name {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 370px) {
+  .trail .nav {
+    font-size: 0.82rem;
+    gap: 5px;
+  }
+  .trail .nav .icon {
+    width: 16px;
+  }
+  .trail .nav span {
+    white-space: nowrap;
+  }
+  .trail .nav.guide {
+    right: 4%;
+  }
+  .trail .capital .place-name::before,
+  .trail .capital .place-name::after {
+    width: 20px;
+  }
+}
+.trail .ribbon {
+  width: 232px;
+}
+.trail .ribbon span {
+  font-size: 1.24rem;
+}
+.trail .ribbon span.small {
+  font-size: 1rem;
+}
+
+@media (max-width: 500px) {
+  .sheet {
+    padding: 24px;
+  }
+  .reader h2 {
+    font-size: 1.95rem;
+  }
+  .story .hero {
+    height: 140px;
+  }
+  .reader-nav {
+    gap: 10px;
+  }
+  .reader-nav button {
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Two sibling documents, one ordinary link. Keep it out of the drawing
+   area, including at the narrowest phone widths. */
+.companion {
+  right: calc(2.5% + 184px);
+  color: #00635e;
+}
+@media (max-width: 1275px) {
+  .paired:not(.trail) .nav {
+    padding-inline: 9px;
+    font-size: 0.875rem;
+    gap: 6px;
+  }
+  .paired:not(.trail) .companion {
+    right: calc(2.5% + 152px);
+  }
+  .paired:not(.trail) .title {
+    width: 40%;
+  }
+  .paired:not(.trail) h1 {
+    font-size: min(4.2vw, 7vh);
+  }
+}
+.trail .companion {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.trail.paired .nav {
+  font-size: clamp(0.78rem, 3.35vw, 0.93rem);
+}
+@media (max-width: 500px) {
+  .trail.paired .nav .icon {
+    display: none;
+  }
+  .trail.paired .nav {
+    padding-inline: 4px;
+  }
+  .trail.paired .companion {
+    left: 47%;
+  }
+}
+/* A large itinerary opens at a readable scale. Hide details only when
+   the viewer intentionally zooms far enough out to see the entire route. */
+.route-map:not(.trail) .view.at-start + .title {
+  opacity: 1;
+}
+.route-map:not(.trail) .view.overview .legend {
+  visibility: hidden;
+}
+.route-map:not(.trail) .view.overview .place img {
+  filter: none;
+}
+.route-map .place-heading {
+  font-size: 1.27rem;
+}
+.route-map .place-heading.smaller {
+  font-size: 1.14rem;
+}
+.route-map .capital .place-heading {
+  font-size: 1.55rem;
+}
+.route-map .reader-nav {
+  font-size: 0.91rem;
+  gap: 8px;
+}
+.route-map .reader-nav .primary {
+  padding-inline: 11px;
+}
+.route-map .journey {
+  left: auto;
+  right: 8%;
+}
+.route-map .journey-status {
+  white-space: nowrap;
+}
+.route-map .story .prose code {
+  overflow-wrap: anywhere;
+}
+.route-map.trail .place-heading {
+  font-size: clamp(0.96rem, 4.15vw, 1.25rem);
+  -webkit-line-clamp: 3;
+}
+.route-map.trail .nav.index {
+  position: sticky;
+  top: 19px;
+  align-self: start;
+  width: max-content;
+  margin-left: 5%;
+}
+.route-map.trail {
+  display: grid;
+  grid-template-areas: "canvas";
+  align-items: start;
+}
+.route-map.trail .view,
+.route-map.trail .nav.index {
+  grid-area: canvas;
+}
+.route-map.trail .nav.index {
+  left: 0;
+  margin-top: 23px;
+}
+.route-map.trail .place {
+  scroll-margin-bottom: 35vh;
+}
+@media (max-width: 1080px) {
+  .route-map .journey {
+    right: 7.5%;
+    gap: 5px;
+  }
+  .route-map .journey .plain {
+    font-size: 0.8rem;
+    padding-left: 6px;
+  }
+  .route-map .journey .primary {
+    font-size: 0.85rem;
+  }
+}
+
+/* A marker belongs to its place, so moving between layouts never detaches it.
+   Decorative flags follow the same focus state as the accessible button. */
+.place img.badge {
+  position: absolute;
+  width: 42%;
+  height: 42%;
+  top: -6%;
+  right: -7%;
+  filter: drop-shadow(0 0 3px #fff);
+}
+.notations {
+  font: 700 0.93rem/1.55 var(--sans);
+  color: var(--tone);
+  text-align: center;
+  margin-top: 1rem;
+}
+.route-map .place.current:not(:has(.badge))::after {
+  content: "";
+  position: absolute;
+  right: -6%;
+  top: -5%;
+  width: 38%;
+  height: 43%;
+  background: url(art/standard.webp) center / contain no-repeat;
+  filter: drop-shadow(0 0 3px white);
+  pointer-events: none;
+}
+
+.pennant {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font: 700 clamp(0.8rem, calc(0.112 * var(--size)), 1.2rem)/1 var(--display);
+  background: var(--flag);
+  color: white;
+  border: 2px solid #c8963c;
+  border-top-width: 4px;
+  top: -2%;
+  left: -3%;
+  width: 26%;
+  height: 31%;
+  padding-bottom: 4%;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  pointer-events: none;
+}
+
+/* Compact timeline for a staged capital, mirrored in its ordinary reader.
+   The trail uses viewport controls at the foot of the screen, leaving room
+   for thumbs and for the final caption. */
+.stage-deck {
+  position: absolute;
+  z-index: 3;
+  left: 3%;
+  bottom: clamp(22px, 3.6vh, 60px);
+  background: var(--paper);
+  box-shadow: 0 1px 5px #182f3b16;
+  border: 1px solid #ad915e;
+  border-radius: 4px;
+}
+.frame:has(.stage-deck) .rose {
+  display: none;
+}
+.stage-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  font: 700 0.88rem var(--sans);
+  white-space: nowrap;
+}
+.stage-buttons button {
+  min-height: 42px;
+  padding: 10px;
+  font-size: inherit;
+}
+.stage-count {
+  font-variant-numeric: tabular-nums;
+}
+.stage-panel {
+  margin-block: 1rem;
+  padding-block: 1rem;
+  border-block: 1px solid #dfd4bd;
+}
+.stage-summary {
+  font: 1.13rem/1.43 var(--book);
+  margin-bottom: 12px;
+}
+.staged.capital .place-heading {
+  font-size: clamp(1.19rem, 2vw, 1.72rem);
+}
+.trail .stage-deck {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.trail:has(.stage-deck) .paper {
+  margin-bottom: 78px;
+}
+.trail.reading .stage-deck {
+  visibility: hidden;
+}
+@media (max-width: 420px) {
+  .stage-buttons {
+    font-size: 0.81rem;
+    gap: 5px;
+  }
+}
+
+/* On a long road the next row continues under the viewport. Reserve a
+   narrow border for the fixed controls and let the geography show through. */
+.route-map:not(.trail) .title::before {
+  inset: -30% -4% -12%;
+}
+.route-map:not(.trail) .view::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 91px;
+  background: linear-gradient(transparent, #fffdf7e8 28%, #fffdf7f5);
+  pointer-events: none;
+}
+.route-map:not(.trail) .rose {
+  width: 68px;
+  height: 68px;
+  bottom: 18px;
+}
+.route-map:not(.trail) .title h1 {
+  font-size: clamp(2.4rem, min(4.5vw, 7vh), 5.4rem);
+}
+@media (max-width: 1275px) {
+  .route-map.paired:not(.trail) .title h1 {
+    font-size: min(3.8vw, 7vh);
+  }
+}
+
+/* Travelers share the paper transform. Put them above the road, behind
+   drawings and captions. A passing foot never intercepts a pointer. */
+.travelers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.travelers canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* The painter supplies its own road-aligned contact shadow. One world
+     transform carries that shadow and the figure through camera changes. */
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .travelers {
+    display: none;
+  }
+}
+.speaker[data-state="on"] {
+  color: #00665e;
+}
+.speaker[data-state="armed"] {
+  color: #87662c;
+}
+.speaker[data-state="muted"] {
+  color: #884431;
+}
+.controls .speaker:focus-visible {
+  outline-offset: -3px;
+}
+/* The scroll trail has no camera controls, but sound always remains
+   operable, including while reading on a non-modal panel. */
+.trail .controls:has(.speaker) {
+  display: flex;
+  position: fixed;
+  left: auto;
+  transform: none;
+  bottom: max(15px, env(safe-area-inset-bottom));
+  right: 15px;
+  padding: 1px;
+}
+.trail .controls > :not(.speaker) {
+  display: none;
+}
+.trail:has(.stage-deck) .controls {
+  bottom: max(74px, calc(62px + env(safe-area-inset-bottom)));
+}
+.trail .speaker {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 1120px) {
+  .frame:not(.trail):has(.journey) .controls {
+    left: 45%;
+  }
+  .frame:not(.trail) .journey {
+    left: auto;
+    right: 8%;
+    gap: 6px;
+  }
+  .frame:not(.trail) .journey .primary {
+    padding-inline: 8px;
+  }
+  .frame:not(.trail) .journey .plain {
+    font-size: 0.8rem;
+  }
+}
