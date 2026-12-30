@@ -271,7 +271,45 @@ class Book extends HTMLElement {
    const next=stage.scrollHeight-stage.scrollTop-stage.clientHeight<2?pages.length-1:Math.max(0,i-1)
    if(next!==this.index){this.current(next);this.permalink(next)}
   }
+  /*
+   * FRAMEWORK DECISION: Single-source, cursor-anchored content zoom.
+   *
+   * Why we intercept Ctrl/Cmd + wheel and Ctrl/Cmd + (+/-/0) in sheet mode:
+   * 1. Folio renders fixed 1200x900 editorial sheets scaled via `--scale` inside
+   *    `.f-stage`, with an unscaled top toolbar (`.f-toolbar`). Allowing native
+   *    browser zoom creates two competing zoom percentages (browser zoom vs.
+   *    Folio zoom), enlarges the toolbar chrome, and causes `window.resize` in
+   *    Fit-page (`auto`) mode to shrink `--scale` against the user's zoom.
+   * 2. Matching native PDF readers (e.g., Evince, PDF.js) and canvas tools
+   *    (Figma, Miro), intercepting Ctrl/Cmd + wheel (and trackpad pinch, which
+   *    browsers dispatch as wheel with `ctrlKey: true`) routes zoom exclusively
+   *    to Folio's sheet scale while keeping the browser at 100% and UI controls
+   *    unscaled.
+   * 3. Zooming preserves the exact document point under the pointer (or stage
+   *    center for button/keyboard zoom) using page-relative fractional
+   *    coordinates `(fx, fy)` so fixed `--gap` spacing between sheets never
+   *    causes vertical drift.
+   * 4. Reading mode (`[flow]`) uses fluid reflowing HTML, so native browser
+   *    zoom is left untouched there.
+   */
+  const onWheel = e => {
+   if(!(e.ctrlKey || e.metaKey) || this.hasAttribute('flow') || this.querySelector('dialog[open]')) return
+   e.preventDefault()
+   const raw = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY
+   const clamped = Math.max(-120, Math.min(120, raw))
+   // Exponential scaling: ~1.20x per standard 100px mouse wheel notch, smooth for trackpad pinch.
+   const factor = Math.exp(-clamped * 0.0018)
+   const nextScale = Math.max(.2, Math.min(3, this.scale * factor))
+   this.zoom(nextScale, this.index, { x: e.clientX, y: e.clientY })
+  }
+  this.addEventListener('wheel', onWheel, { passive: false })
+
   document.addEventListener('keydown',e=>{
+   if((e.ctrlKey || e.metaKey) && !e.altKey && !this.hasAttribute('flow') && !this.querySelector('dialog[open]')){
+    if(e.key==='+'||e.key==='='){e.preventDefault();this.step(1);return}
+    if(e.key==='-'||e.key==='_'){e.preventDefault();this.step(-1);return}
+    if(e.key==='0'){e.preventDefault();this.zoom('auto');return}
+   }
    if(e.metaKey||e.ctrlKey||e.altKey||this.querySelector('dialog[open]')||e.target.closest('input,select,textarea,[contenteditable]'))return
    const actions={ArrowRight:()=>this.go(this.index+1),ArrowLeft:()=>this.go(this.index-1),Home:()=>this.go(0),End:()=>this.go(pages.length-1),'+':()=>this.step(1),'=':()=>this.step(1),'-':()=>this.step(-1),'0':()=>this.zoom('auto')}
    if(actions[e.key]){e.preventDefault();actions[e.key]()}
@@ -298,12 +336,23 @@ class Book extends HTMLElement {
  }
  step(dir){
   const levels=[.2,.3,.4,.5,.6,.7,.8,.9,1,1.1,1.25,1.5,1.75,2,2.5,3]
-  this.zoom(dir>0?levels.find(n=>n>this.scale+.001)||3:levels.reverse().find(n=>n<this.scale-.001)||.2)
+  const next=dir>0?levels.find(n=>n>this.scale+.001)||3:levels.reverse().find(n=>n<this.scale-.001)||.2
+  const sr=this.stage.getBoundingClientRect()
+  this.zoom(next,this.index,{x:sr.left+sr.width/2,y:sr.top+sr.height/2})
  }
- zoom(mode,i=this.index){
+ zoom(mode,i=this.index,anchor=null){
   const wasFlow=this.hasAttribute('flow'),flow=mode==='flow'
-  this.mode=mode;this.toggleAttribute('flow',flow)
   const stage=this.stage
+  // Capture page-relative anchor coordinates before `--scale` changes.
+  let pin=null
+  if(anchor && !flow && !wasFlow){
+   const page=this.pages.find(p=>{const r=p.getBoundingClientRect();return anchor.y>=r.top&&anchor.y<=r.bottom})||this.pages[this.index]
+   const r=page.getBoundingClientRect()
+   if(r.width>0 && r.height>0){
+    pin={page,fx:(anchor.x-r.left)/r.width,fy:(anchor.y-r.top)/r.height,x:anchor.x,y:anchor.y}
+   }
+  }
+  this.mode=mode;this.toggleAttribute('flow',flow)
   this.gap=parseFloat(getComputedStyle(this).getPropertyValue('--gap'))
   const width=Math.max(.1,(stage.clientWidth-2*this.gap)/1200)
   const fit=Math.max(.1,Math.min(width,(stage.clientHeight-2*this.gap)/900))
@@ -314,7 +363,15 @@ class Book extends HTMLElement {
   this.less.disabled=!flow&&this.scale<=.2;this.more.disabled=!flow&&this.scale>=3
   this.page.setAttribute('aria-pressed',mode==='auto');this.flow.setAttribute('aria-pressed',flow)
   if(wasFlow&&!flow)this.fit()
-  this.go(i);stage.scrollLeft=0
+  if(pin){
+   // Restore scroll so the exact anchored point stays under the cursor/viewport center.
+   const nr=pin.page.getBoundingClientRect()
+   stage.scrollLeft+=nr.left+pin.fx*nr.width-pin.x
+   stage.scrollTop+=nr.top+pin.fy*nr.height-pin.y
+   this.lastJump=stage.scrollTop
+  }else{
+   this.go(i);stage.scrollLeft=0
+  }
  }
 }
 for(const name of ['swatches','pair','key','columns','prose','table','figure','stack','actor','step','result','caption','panel','deck','closing'])customElements.define('folio-'+name,class extends HTMLElement{})
