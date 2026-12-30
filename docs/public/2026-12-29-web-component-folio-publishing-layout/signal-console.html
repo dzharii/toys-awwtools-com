@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signal Console | Technical design</title>
+  <link rel="stylesheet" href="folio.css">
+  <script defer src="folio.js"></script>
+</head>
+<body>
+<folio-book art="art.html" name="Signal Console" footer="Signal Console   /   Technical design" guide="components.html" home="index.html" pdf="Signal-Console.pdf">
+  <folio-cover label="Signal Console    /    Proposal">
+    <img src="media/cover.webp" alt="Signal Console. The illustrated workstation combines four source drawers and a personal file.">
+    <h1>Technical design for a local communication <em>workspace</em></h1>
+    <folio-prose>
+      <p>Signal Console brings selected conversations, meetings, incidents and operational data into one workspace. It reads from local SQLite stores, uses MCP to reach remote services and keeps personal decisions separate from source content.</p>
+      <p>This is a proposed design for the rebuild. The examples follow one Teams message from a scheduled read through an edit, a reminder and a verified reply. The final two sections contain a runnable SQLite exercise.</p>
+    </folio-prose>
+  </folio-cover>
+
+  <folio-page section="A00   /   THE IDEA" meta="09:12  /  Release chat">
+    <h2>How the system fits together</h2>
+    <folio-deck>At 09:12 Alex posts in the Release chat, "Can you check the rollback plan before the three o'clock review?" I want to see the latest wording next to the meeting, add a reminder and come back at two. Reopening the same question ten times should cost zero additional remote calls.</folio-deck>
+    <folio-columns>
+      <folio-prose>
+        <p><strong>Collect.</strong> A worker calls a source on a schedule and commits the results to its own SQLite file. <strong>Read.</strong> The application service joins those records with my notes and rules, then builds the view.</p>
+      </folio-prose>
+      <folio-prose>
+        <p><strong>Act.</strong> A star goes straight to the personal database. A subscription change goes to the collector. A reply goes through the collector to the remote service and comes back through the same path as incoming data.</p>
+      </folio-prose>
+    </folio-columns>
+    <folio-figure>
+      <img src="figures/overview.svg" alt="Work IQ MCP feeds the collector and local store. The view service combines local observations with app.sqlite. Requests for settings and approved actions travel back to the collector.">
+    </folio-figure>
+    <folio-closing>Teams owns the conversation. The collector owns the local copy and its check time. I own the reminder. The application can show them together even when they update at different times.</folio-closing>
+  </folio-page>
+
+  <folio-page section="B00   /   PROCESS MODEL" meta="Four integrations  /  One profile">
+    <h2>One collector per integration</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>Start with a single desktop process containing the application service and a collector host. Each collector has a scheduler, a source adapter and a queue that serializes writes to its file. An MCP server or CLI can run separately. Opening a channel creates a subscription inside the worker.</p>
+        <p>WorkIQ handles selected Teams chats and channels, calendar occurrences and optional mail. They share a connection and a request budget. IcM needs a separate worker for incidents outside that connection. Azure Data Explorer (ADX) runs multiple saved queries. The Azure CLI adapter runs named, validated checks under the selected account and subscription.</p>
+        <p>Use a separate directory per signed-in profile. Each owner migrates its database before accepting work. The application opens source stores read-only through versioned views. For a schema mismatch, disable the affected source and explain why. Other views remain available.</p>
+        <p>One process simplifies scheduling and shutdown. A crash still stops every worker. Commit each batch, set request timeouts and move a worker to another process only if observed failures justify the cost.</p>
+      </folio-prose>
+      <folio-figure>
+        <img src="figures/collectors.svg" alt="WorkIQ, IcM, Azure Data Explorer and Azure CLI each write a dedicated store. The application reads all four, and writes personal state to app.sqlite.">
+      </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="C00   /   INTEGRATION" meta="Connector boundary">
+    <h2>What MCP needs to provide</h2>
+    <folio-columns ratio="code">
+      <folio-prose>
+        <p>Use the Model Context Protocol (MCP) as the integration boundary. The adapter owns sign-in, tool discovery, request shaping and error translation. The <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/overview">server and provider</a> enforce access. Keep credentials out of subscription rows. Never treat text returned by a tool as a command.</p>
+        <p>At connection time, inspect the tools and their input schemas. For the <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/entity-model">Work IQ entity model</a>, inspect available paths and operations. One documented read is <code>fetch</code> on <code>/me/chats/{id}/messages</code>. Check channel reads, replies, lookup by ID, pagination and deletion evidence separately. Repeat discovery after an account or policy change.</p>
+        <p>The interface is local TypeScript. The adapter resolves an approved ID to an immutable request. Its feed definition supplies the account, scope and token kind. A complete page set covers only the declared scope.</p>
+        <p>If a connector returns prose without stable record IDs, show a labeled search result or a link. Do not turn that answer into synchronized messages. If send or verification is missing, offer Open in Teams. The reply example assumes both operations are available.</p>
+      </folio-prose>
+      <folio-code label="TypeScript   /   Local adapter">
+        <pre><code>type Coverage = "complete" | "partial" | "gap"
+
+type Page&lt;T&gt; = {
+  items: T[]
+  nextPage?: string
+  delta?: string
+  coverage: Coverage
+  checkedAt: string
+}
+
+type SendResult =
+  | { kind: "accepted", id?: string }
+  | { kind: "rejected", reason: string }
+  | { kind: "unknown" }
+
+interface Adapter&lt;T&gt; {
+  read(feed: string, token?: string):
+    Promise&lt;Page&lt;T&gt;&gt;
+  get?(key: string): Promise&lt;T&gt;
+  send?(approvedId: string):
+    Promise&lt;SendResult&gt;
+}</code></pre>
+      </folio-code>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="D00   /   STORAGE" meta="Logical schema  /  One profile" layout="report">
+    <h2>What lives in each database</h2>
+    <folio-columns ratio="narrow">
+      <folio-prose>
+        <p>Call the intermediate file a <strong>local source store</strong>. Message bodies are cached observations. Subscriptions, progress and unsettled actions need durable storage. A cache cleanup removes eligible payloads without clearing the whole file.</p>
+      </folio-prose>
+      <folio-prose>
+        <p>WorkIQ keeps all Teams messages in one typed table. A row holds an item key, conversation, sender, body, created and edited times, source version if available, and an optional parent reference. Channel identities include team and channel IDs. Meetings use their own occurrence table. A common reference lets rules and notes target either kind.</p>
+      </folio-prose>
+    </folio-columns>
+    <folio-table>
+      <table>
+        <thead>
+          <tr><th scope="col">Logical table</th><th scope="col">Key</th><th scope="col">Important values</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">subscriptions</th><td>feed_id</td><td>Scope, mode, interval, generation, enabled</td></tr>
+          <tr><th scope="row">config</th><td>singleton</td><td>Desired and applied revisions, last error</td></tr>
+          <tr><th scope="row">progress</th><td>feed_id</td><td>Resume token, window, coverage, last success</td></tr>
+          <tr><th scope="row">messages</th><td>item_key</td><td>Body, version, sender, deletion marker</td></tr>
+          <tr><th scope="row">changes</th><td>seq</td><td>Feed, item key, operation, local revision</td></tr>
+          <tr><th scope="row">attempts</th><td>attempt_id</td><td>Intent, state, provider ID, verification time</td></tr>
+        </tbody>
+        <tbody highlight>
+          <tr><th scope="row">annotations</th><td>item_key</td><td>Read flag, seen version, star, personal note</td></tr>
+          <tr><th scope="row">reminders</th><td>reminder_id</td><td>Item key, due time, status, schedule version</td></tr>
+          <tr><th scope="row">cursors</th><td>store + feed</td><td>Store epoch and processed sequence</td></tr>
+          <tr><th scope="row">rules</th><td>rule_id</td><td>Conditions, priority, notification policy</td></tr>
+        </tbody>
+      </table>
+    </folio-table>
+    <folio-columns>
+      <folio-prose>
+        <p>Use a unique item key and indexes on conversation plus sent time, feed plus change sequence, and reminder status plus due time. Persist UTC instants and retain the meeting's time zone for display and recurrence.</p>
+      </folio-prose>
+      <folio-prose>
+        <p>The first six tables belong to the collector. The last four belong to the application. The link across files is a logical key. Missing source rows are a normal state that the reader must handle.</p>
+      </folio-prose>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="E00   /   CONFIGURATION" meta="09:18  /  Release Ops">
+    <h2>Changing a subscription while jobs run</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>At 09:18 I choose Follow for Release Ops. The picker resolves team and channel IDs. A rename can change the label without changing the subscription. The application routes the command to WorkIQ with expected configuration revision 16.</p>
+        <p>The writer checks the expected revision inside a transaction, saves the subscription and advances the desired revision to 17. A mismatch returns the current configuration for review. Only after commit does it signal the scheduler. The database holds the durable request. The event simply reduces delay.</p>
+        <p>The scheduler reads the latest scope, installs its jobs and records the applied revision. It checks for differences periodically and rebuilds the schedule on startup even if the two numbers match. On failure it preserves the error and retries with backoff.</p>
+        <p>Each job carries the feed's generation. Unfollowing or changing scope increments that generation. Before writing, the collector checks that the feed is enabled and still has the same generation. A late page from the old scope is discarded. An empty successful read and a failed first check produce different statuses.</p>
+      </folio-prose>
+      <folio-sequence>
+        <strong>A change of subscription</strong>
+        <folio-actor><img src="media/desktop.webp" alt="">Sources</folio-actor>
+        <folio-actor><img src="media/worker.webp" alt="">WorkIQ</folio-actor>
+        <folio-actor><img src="media/drawer.webp" alt="">SQLite</folio-actor>
+        <folio-step from="1" to="2" tone="violet">Follow Release Ops</folio-step>
+        <folio-step from="2" to="3" tone="violet">Save revision 17</folio-step>
+        <folio-step from="3" to="1" tone="violet">Saved 17, running 16</folio-step>
+        <folio-step from="2" to="3">Record active revision 17</folio-step>
+        <folio-step from="3" to="1">Following, first check pending</folio-step>
+        <folio-step from="2" to="3">Commit first page</folio-step>
+        <folio-step from="3" to="1">Return results and check time</folio-step>
+        <figcaption>The interface reads status from the store. Only the worker writes the subscription and reports when it has taken effect.</figcaption>
+      </folio-sequence>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="F00   /   COLLECTION" meta="09:22  /  First check">
+    <h2>Streams, snapshots and request budgets</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>At 09:22 WorkIQ reads Release. For a stream, follow page tokens until the current scan ends. Save the next page token with its rows. Promote a new incremental token only when the scan completes. If a token expires, restart from a safe boundary and merge duplicates.</p>
+        <p>When only recent results are available, overlap successive reads. A gap can still occur if a burst exceeds the page size. Label the result "Recent messages only" and record uncertain coverage. Avoid advancing a timestamp past ties or interpreting a missing message as deleted.</p>
+        <p>Calendar uses a bounded snapshot. Freeze the next 24 hours at the start of the scan. Stage occurrences by run ID and stable occurrence key. Publish the window after all pages succeed. A failed second page leaves the last complete window visible with its age. A meeting moved outside the window has left this view.</p>
+        <p>For example, a serial worker taking 4 seconds per call needs 40 seconds for ten single-page feeds. A 30-second refresh promise would fail before retries. Reserve capacity for meetings and verification, spread out due jobs and honor provider retry delays. Show overdue feeds even if other checks succeed.</p>
+      </folio-prose>
+      <folio-figure>
+        <img src="figures/schedules.svg" alt="One schedule merges chat pages by provider ID and stages calendar occurrences until every page succeeds.">
+      </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="G00   /   INGESTION" meta="WorkIQ  /  Single writer">
+    <h2>Committing an incoming page</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>Fetch outside the write transaction. Normalize identities, validate the payload and keep one outstanding page per feed. Independent feeds can fetch concurrently. The writer uses a short <a href="https://www.sqlite.org/lang_transaction.html">SQLite transaction</a> for each accepted page.</p>
+        <p>Inside the transaction, compare the feed generation and the expected input token with current values. If either changed, discard the result. Otherwise merge the rows, append changes for actual mutations, and update progress together. A valid empty page may move the checkpoint without adding a change.</p>
+        <p>Suppose message 73 arrives at revision 3. The writer commits it with change 842 and checkpoint T1. If the process stops before commit, the next run starts from T0. If it stops after commit but before signaling, the application can find 842 in the log.</p>
+        <p>Treat revision numbers in this example as ordered test data. Real provider tags may be opaque. Use equality to detect repeats and a documented ordering to resolve conflicts. If a stale response could overwrite a newer edit and order is unknown, retain the current row and request an authoritative read.</p>
+      </folio-prose>
+      <folio-figure>
+        <img src="figures/commit.svg" alt="Fetch outside SQLite. Under a write lock, discard stale pages or commit changed rows, the log and checkpoint before notifying readers.">
+      </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="H00   /   PROGRESS" meta="09:23  /  Message 73">
+    <h2>Three independent kinds of progress</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>The device can collect a message and put it on screen before I read it. Each stage has a different owner and a different recovery rule.</p>
+        <p><strong>Collector checkpoint.</strong> WorkIQ saves T1 for the Release feed. This answers how far we got with the source. Only the collector can move it.</p>
+        <p><strong>Application cursor.</strong> The reader starts at 841. In one local read snapshot it loads the store epoch, log retention boundary and the next ordered batch for this feed. It processes change 842. In one application transaction it records any durable effects and saves 842. Closing the app before that commit replays the batch. Give each effect a unique key so replay is harmless.</p>
+        <p><strong>Personal read state.</strong> At 09:35 I open message 73 and mark revision 3 read. Marking it unread again changes my annotation. It leaves T1 and 842 alone and sends no Teams receipt.</p>
+        <p>If the store epoch changes or the cursor predates retained history, read the current rows and latest sequence in one <a href="https://www.sqlite.org/isolation.html">SQLite snapshot</a>. Rebuild the view from those rows and resume after that sequence. On every restart, reload visible rows even when the cursor is current. The cursor cannot recreate an in-memory screen.</p>
+      </folio-prose>
+      <folio-stack connect>
+        <folio-caption>The same item, three independent records</folio-caption>
+        <folio-panel metric><strong><small>Collector</small>T1</strong>The checkpoint, message 73 and local change 842 commit together.</folio-panel>
+        <i></i>
+        <folio-panel metric tone="violet"><strong><small>Application</small>842</strong>The app was at 841. It processes the change and saves 842 as its new position.</folio-panel>
+        <i></i>
+        <folio-panel metric tone="warm"><strong><small>Reader</small>Read v3</strong>Opening message 73 marks revision 3 read. The cursor stays at 842.</folio-panel>
+        <figcaption>Message 73 is an identity. Change 842 is a position. Only the last record says anything about the reader.</figcaption>
+      </folio-stack>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="I00   /   PERSONAL ATTRIBUTES" meta="09:35  /  A reminder for 14:00">
+    <h2>Joining a message with personal state</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>I star Alex's question, add "Check rollback plan against the last deployment" and set a reminder for 14:00. The application saves the note, flag and reminder in one transaction in <code>app.sqlite</code>. This edit needs no collector or remote call.</p>
+        <p>The shared key includes provider, tenant, account, item type, container and provider ID. Encode the components as a canonical tuple. The example shortens them for display. A local GUID works only if the same mapping survives a rebuild. Display names, message text and row numbers all make poor identities.</p>
+        <p>For a conversation, read a page of messages, batch-load annotations for its keys and merge them in memory. For Due now, start from reminders and look up source rows by key. This keeps the reminder visible when the source is offline or its cached body is gone.</p>
+        <p>Each file has its own snapshot. Refresh a changed row when a new sequence arrives. The interface reports per-source check times instead of claiming that every store reflects one instant.</p>
+      </folio-prose>
+      <folio-figure>
+        <img src="figures/personal.svg" alt="Message 73 and its annotations share a stable reference. Only the collector stores the original message body.">
+      </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="J00   /   PRESENTATION" meta="13:40  /  An edit arrives">
+    <h2>Building the view at 14:00</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>At 13:40 Alex adds "for the database migration" to the question. WorkIQ updates message 73 to revision 4 and appends change 843. The personal row still says I read revision 3. The console shows "Edited since you read it" alongside the same reminder.</p>
+        <p>A collection filter decides which channels consume requests. A display rule decides which local items deserve attention. I can highlight database changes immediately without fetching the channel again. Linking a release ID to an incident and an ADX query brings their latest observations into this view.</p>
+        <p>At 14:00 the local reminder becomes due even if every connector is offline. Show the current question, my note and the time left before the 15:00 review. If Focus is active, keep the item visible quietly. On wake or resume, reevaluate overdue reminders and suppress expired notices.</p>
+        <p>Use a unique notification key per reminder, schedule version and delivery channel. A reschedule changes the version. Record a delivery claim before invoking the desktop notifier. A crash can lose that popup, so Due now remains the reliable place to find outstanding work.</p>
+      </folio-prose>
+      <folio-figure>
+        <img src="figures/attention.svg" alt="The application combines sources and rules into Reading wall, Due now and Agenda. Focus suppresses interruptions.">
+      </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="K00   /   EXTERNAL ACTIONS" meta="14:18  /  Release chat">
+    <h2>Sending and verifying a reply</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>At 14:18 I write, "The application can roll back. The database migration needs a separate recovery step." The preview shows the account, audience, conversation, parent message if supported, and exact text. If the tool can only start a new post, label that operation explicitly.</p>
+        <p>The application assigns one attempt ID to this confirmation. The worker stores a frozen intent and its status before contacting the provider. Repeated clicks with that ID return the existing attempt. A change to the target, audience or text requires a fresh review.</p>
+        <p>Recheck account and destination. Only the caller that atomically changes prepared to dispatching may submit the request. Disable transparent send retries. Persist the returned ID, then fetch the message and compare its ID, destination, sender, parent and normalized text against the approved intent.</p>
+        <p>If everything matches, merge the new reply under its own ID, say 91, and mark the attempt verified in the same transaction. Emit a change only if the row changed. Leave the scheduled feed checkpoint alone. "Sent and verified" means the message was observed in that chat. Alex may still be offline.</p>
+      </folio-prose>
+      <folio-sequence>
+        <strong>Send and read back through MCP</strong>
+        <folio-actor><img src="media/desktop.webp" alt="">App</folio-actor>
+        <folio-actor><img src="media/worker.webp" alt="">Collector</folio-actor>
+        <folio-actor><img src="media/adapter.webp" alt="">MCP</folio-actor>
+        <folio-actor><img src="media/drawer.webp" alt="">Store</folio-actor>
+        <folio-step from="1" to="2" tone="warm">Confirm intent</folio-step>
+        <folio-step from="2" to="4" tone="warm">Save prepared attempt</folio-step>
+        <folio-step from="2" to="3" tone="warm">Recheck access</folio-step>
+        <folio-step from="3" to="2" tone="warm">Show audience</folio-step>
+        <folio-step from="2" to="4" tone="warm">Claim dispatch once</folio-step>
+        <folio-step from="2" to="3" tone="warm">Send once</folio-step>
+        <folio-step from="3" to="2" tone="warm">Return ID</folio-step>
+        <folio-step from="2" to="4" tone="warm">Persist provider ID</folio-step>
+        <folio-step from="2" to="3">Fetch by ID</folio-step>
+        <folio-step from="3" to="2">Return message</folio-step>
+        <folio-step from="2" to="4">Save item, change and receipt</folio-step>
+        <folio-step from="4" to="1">Read verified result</folio-step>
+      </folio-sequence>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="L00   /   RECOVERY" meta="14:18  /  An alternate outcome">
+    <h2>Recovering an uncertain send</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>The connection drops between the provider accepting a request and the console saving the answer. The same symptom occurs when the request never arrives. A local attempt ID prevents two local dispatchers from claiming the same work. It cannot establish what happened remotely.</p>
+        <p>On restart, a prepared attempt can safely return to review. A dispatching attempt without a receipt is ambiguous even if the process might have stopped before the network call. Display "Delivery unverified". Look for a durable provider correlation or let me open the chat. Matching words and timestamps alone are insufficient.</p>
+        <p>With a saved provider ID, repeat the lookup with bounded delays. If the result remains unavailable or differs, keep the attempt unresolved. A definitive rejection can be shown as failed. A timeout alone never authorizes an automatic resend.</p>
+        <p>If verification succeeded and the local save failed, retry the local transaction. After a restart, repeat the lookup using the saved ID if needed. Clear retained request text once policy and reconciliation permit. Keep enough status to prevent a second dispatch.</p>
+      </folio-prose>
+      <folio-figure>
+        <img src="figures/recovery.svg" alt="An unclaimed send returns to review. For a possible dispatch, check provider evidence. A failed local commit can be retried independently.">
+      </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="M00   /   RETENTION" meta="Next day  /  09:00">
+    <h2>Expiry, deletion and lost access</h2>
+    <folio-columns ratio="wide">
+      <folio-prose>
+        <p>The next morning, message 73 might be outside the latest page. That only describes the page. Deleting a cached message requires stronger evidence or an explicit local retention decision.</p>
+        <p>For a confirmed deletion, clear the body and append a deletion event in the same transaction. Keep a minimal marker, called a tombstone, while stale responses can still arrive and policy allows it. Reject older observations. If version order is uncertain, require a fresh authorized lookup before restoring content.</p>
+        <p>For revoked access, stop rendering protected records, search hits and pending previews immediately on detection. Cancel jobs for that scope and purge restricted data under the applicable policy. Expired offline access should hide data until renewed. Local storage cannot detect a remote revocation instantly while disconnected.</p>
+        <p>My note can remain where policy allows. I change it to "Write down the database recovery steps" and move the reminder to Friday. That action needs only the application database. If the original is gone, show "Source unavailable" beside my own work.</p>
+      </folio-prose>
+      <folio-stack>
+        <folio-pair>
+          <figure><img src="media/drawer.webp" alt="Source store"><figcaption>Message 73</figcaption></figure>
+          <span>Same key</span>
+          <figure><img src="media/notes.webp" alt="Annotation"><figcaption>My reminder</figcaption></figure>
+        </folio-pair>
+        <folio-key><strong>Off the page</strong>Keep the last permitted observation. Indicate when this scope was checked.</folio-key>
+        <folio-key tone="violet"><strong>Expired</strong>Clear the local body. Retain the link where policy permits.</folio-key>
+        <folio-key tone="warm"><strong>Deleted</strong>Purge the body. Prevent stale pages from bringing the message back.</folio-key>
+        <folio-key tone="warm"><strong>Access lost</strong>Hide protected data and previews. Enforce retention rules.</folio-key>
+      </folio-stack>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="N00   /   WORKED EXAMPLE" meta="Release chat  /  Local time" layout="report">
+    <h2>One message across both databases</h2>
+    <folio-prose>
+      <p>Read this trace from top to bottom. The numbers are illustrative. WorkIQ starts at sequence 841, and the application has processed through 841. The example omits unrelated changes. Each line describes the state after the indicated operation, before any later background work.</p>
+    </folio-prose>
+    <folio-table>
+      <table>
+        <thead>
+          <tr><th scope="col">Local time</th><th scope="col">Operation</th><th scope="col">workiq.sqlite</th><th scope="col">app.sqlite and view</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">09:12</th><td>Alex posts in Teams</td><td>No observation yet</td><td>Last successful check shown</td></tr>
+          <tr><th scope="row">09:18</th><td>Follow Release Ops</td><td>Desired 17, applied 16</td><td>Saved, waiting for scheduler</td></tr>
+          <tr><th scope="row">09:19</th><td>Apply subscription</td><td>Applied 17</td><td>First check pending</td></tr>
+          <tr><th scope="row">09:22</th><td>Read Release chat</td><td>Item 73 v3, T1, seq 842</td><td>Cursor 841, still unread</td></tr>
+          <tr><th scope="row">09:23</th><td>Process local batch</td><td>No write</td><td>Cursor 842, still unread</td></tr>
+          <tr><th scope="row">09:35</th><td>Star and annotate</td><td>No write</td><td>Seen v3, reminder at 14:00</td></tr>
+          <tr><th scope="row">13:40</th><td>Collect Alex&#x27;s edit</td><td>Item 73 v4, T2, seq 843</td><td>Seen v3, cursor 842</td></tr>
+          <tr><th scope="row">13:41</th><td>Refresh local view</td><td>No write</td><td>Cursor 843, edited since read</td></tr>
+          <tr><th scope="row">14:00</th><td>Reminder becomes due</td><td>No write</td><td>One due item, Focus suppresses popup</td></tr>
+          <tr><th scope="row">14:18</th><td>Verify my reply</td><td>Item 91, seq 844, T2</td><td>Verified after local commit</td></tr>
+          <tr><th scope="row">14:20</th><td>Poll sees reply again</td><td>T3, seq remains 844</td><td>Cursor 844 after processing</td></tr>
+          <tr><th scope="row">Next day</th><td>Reschedule my note</td><td>No write</td><td>Reminder now due Friday</td></tr>
+        </tbody>
+      </table>
+    </folio-table>
+    <folio-closing>Release Ops is a channel. Release is a separate chat. The subscription change affects the worker's schedule and never grants permission to post to either destination.</folio-closing>
+  </folio-page>
+
+  <folio-page section="O00   /   IMPLEMENTATION" meta="Build order and acceptance tests" layout="report">
+    <h2>What to build and how to test it</h2>
+    <folio-columns>
+      <folio-prose>
+        <p>Start with a read-only WorkIQ adapter and one Release chat. Record the capabilities returned by the actual connection. If it cannot return stable message identities, stop that integration at search and links. Prove the local read path with fixtures before depending on provider behavior.</p>
+      </folio-prose>
+      <folio-prose>
+        <p>Add app-owned annotations and reminders next. Then exercise live configuration and the calendar window. Enable sending only after the adapter can enforce the reviewed destination, avoid implicit retries and recover an ambiguous outcome. Add IcM, ADX and Azure CLI behind the same ownership rules once the first worker survives these tests.</p>
+      </folio-prose>
+    </folio-columns>
+    <folio-table>
+      <table>
+        <thead>
+          <tr><th scope="col">Test</th><th scope="col">Expected observation</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Reopen the chat ten times</th><td>Zero remote calls caused by navigation</td></tr>
+          <tr><th scope="row">Replay the same page</th><td>One row, one original change, no extra notice</td></tr>
+          <tr><th scope="row">Stop after writing rows but before commit</th><td>Rows, log and checkpoint roll back together</td></tr>
+          <tr><th scope="row">Lose the configuration event</th><td>Reconciliation installs the saved revision</td></tr>
+          <tr><th scope="row">Unfollow during a fetch</th><td>Late page fails the generation check</td></tr>
+          <tr><th scope="row">Fail calendar page two</th><td>Last complete window remains visible</td></tr>
+          <tr><th scope="row">Trim the log beyond the cursor</th><td>Rebuild a snapshot, retain personal flags</td></tr>
+          <tr><th scope="row">Drop the send response</th><td>One dispatch, delivery remains unverified</td></tr>
+          <tr><th scope="row">Lose access to a chat</th><td>Suppress cached text and queued previews</td></tr>
+        </tbody>
+      </table>
+    </folio-table>
+    <folio-prose>
+      <p>Record per-feed last attempt, last success, coverage, next retry, request count and duration. Track writer queue age, configuration lag, oldest unprocessed change and unresolved sends. Use opaque IDs in diagnostics. A green process indicator alone says little about a calendar that has been stale for two hours.</p>
+    </folio-prose>
+  </folio-page>
+
+  <folio-page section="P00   /   LOCAL VALIDATION" meta="SQLite  /  1 of 2">
+    <h2>SQLite exercise, setup</h2>
+    <folio-columns ratio="code">
+      <folio-stack>
+        <folio-prose>
+          <p>Run this block and the next section's block in order in one fresh in-memory SQLite connection. The main database represents WorkIQ. A second in-memory database named personal represents the application. The attachment is a test convenience. The real application uses separate owner connections.</p>
+          <p>The exercise shortens a single account's item key to chat and message IDs. It assumes numeric versions and uses a local clock label for readability. Triggers append a log entry for an insertion or a newer revision. The message commit produces sequence 1. The personal note is written separately.</p>
+          <p>The exercise isolates the merge rule. Production code also needs the feed generation, expected checkpoint, account scope, tombstones and access checks described above. The SQL does not call an MCP server.</p>
+        </folio-prose>
+        <folio-result><strong>After setup</strong><pre>message 73    v3    T1    seq 1
+seen v3       due 14:00</pre></folio-result>
+      </folio-stack>
+      <folio-code label="SQL   /   Setup and first observation">
+        <pre><code>ATTACH DATABASE ':memory:' AS personal;
+CREATE TABLE messages (
+  k TEXT PRIMARY KEY NOT NULL,
+  v INTEGER NOT NULL,
+  body TEXT NOT NULL
+);
+CREATE TABLE changes (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  k TEXT NOT NULL, v INTEGER NOT NULL
+);
+CREATE TABLE progress (
+  feed TEXT PRIMARY KEY, token TEXT NOT NULL
+);
+CREATE TABLE personal.notes (
+  k TEXT PRIMARY KEY,
+  seen INTEGER, due TEXT, note TEXT
+);
+CREATE TRIGGER arrived AFTER INSERT ON messages
+BEGIN
+  INSERT INTO changes(k,v) VALUES (NEW.k,NEW.v);
+END;
+CREATE TRIGGER edited AFTER UPDATE ON messages
+WHEN NEW.v &gt; OLD.v
+BEGIN
+  INSERT INTO changes(k,v) VALUES (NEW.k,NEW.v);
+END;
+BEGIN IMMEDIATE;
+INSERT INTO messages VALUES
+  ('chat19/73',3,'Check rollback');
+INSERT INTO progress VALUES ('release','T1');
+COMMIT;
+INSERT INTO personal.notes VALUES
+  ('chat19/73',3,'14:00','Check deployment');</code></pre>
+      </folio-code>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page section="Q00   /   LOCAL VALIDATION" meta="SQLite  /  2 of 2">
+    <h2>SQLite exercise, replay and rollback</h2>
+    <folio-columns ratio="code">
+      <folio-stack>
+        <folio-prose>
+          <p>An explicit rollback models the loss of an uncommitted edit and its checkpoint. The next transaction repeats version 3, accepts version 4 and receives a stale copy of version 3. The <a href="https://www.sqlite.org/lang_upsert.html">conditional upsert</a> allows only a higher test revision to replace the row.</p>
+          <p>The first query returns version 3, T1 and one change. The rollback removed the temporary edit and its trigger entry. The joined row then returns version 4, seen version 3, 14:00, "Check migration rollback" and edited flag 1. The final query returns T2 and two changes.</p>
+          <p>Run this second block again. The initial query now sees version 4, T2 and two changes. The final count stays at two. The same reminder still points to the updated message.</p>
+        </folio-prose>
+        <folio-result><strong>First pass   /   Query output</strong><pre>3    T1    1
+4    3    14:00    Check migration rollback    1
+T2   2</pre></folio-result>
+      </folio-stack>
+      <folio-code label="SQL   /   Replay and verify">
+        <pre><code>BEGIN IMMEDIATE;
+UPDATE messages SET v=4, body='Temporary'
+WHERE k='chat19/73';
+UPDATE progress SET token='T2'
+WHERE feed='release';
+ROLLBACK;
+SELECT v, token, (SELECT count(*) FROM changes)
+FROM messages CROSS JOIN progress;
+
+BEGIN IMMEDIATE;
+INSERT INTO messages(k,v,body) VALUES
+  ('chat19/73',3,'Check rollback'),
+  ('chat19/73',4,'Check migration rollback'),
+  ('chat19/73',3,'Check rollback')
+ON CONFLICT(k) DO UPDATE SET
+  v=excluded.v, body=excluded.body
+WHERE excluded.v &gt; messages.v;
+UPDATE progress SET token='T2'
+WHERE feed='release';
+COMMIT;
+
+SELECT m.v, n.seen, n.due, m.body,
+       m.v &gt; n.seen AS edited
+FROM personal.notes AS n
+LEFT JOIN messages AS m ON m.k=n.k;
+SELECT token, (SELECT count(*) FROM changes)
+FROM progress WHERE feed='release';</code></pre>
+      </folio-code>
+    </folio-columns>
+  </folio-page>
+</folio-book>
+</body>
+</html>
