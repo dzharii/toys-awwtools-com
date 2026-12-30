@@ -4,7 +4,8 @@
 
 | Open | Purpose |
 |---|---|
-| index.html | Interactive Folio intro, kit overview, and three-step tutorial |
+| index.html | Interactive Folio intro, tutorial, and live document-pattern showcase |
+| patterns.html | Reusable Decision Memo, Results Report, Engineering Article & Code Diff examples |
 | START-HERE.html | Compact one-page kit launcher |
 | starter.html | Two-page template for your own work |
 | components.html | Component reference with copyable examples |

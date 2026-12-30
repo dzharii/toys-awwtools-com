@@ -99,10 +99,22 @@ class Code extends HTMLElement {
   },'f-copy')
   copy.append('Copy');head.append(copy);this.prepend(head)
   code.replaceChildren()
+  /*
+   * FRAMEWORK DECISION: Native unified diff mode on <folio-code diff>.
+   * Adding the boolean `diff` attribute turns any code block into a scannable
+   * change comparison (+ added, - removed, @@/---/+++ metadata) without extra
+   * wrapper elements or external highlighters, while keeping Copy plain text.
+   */
+  const isDiff=this.hasAttribute('diff')
   plain.split('\n').forEach((line,i)=>{
-   if(i) code.append('\n')
-   const highlight=/^(SELECT|CREATE|BEGIN IMMEDIATE|COMMIT|ROLLBACK|type |interface |<folio-)/.test(line)
-   code.append(node('span',highlight?'hl':'',line))
+   if(isDiff){
+    const cls=/^(@@|---|\+\+\+)/.test(line)?'f-dl f-diff-meta':line.startsWith('+')?'f-dl f-diff-add':line.startsWith('-')?'f-dl f-diff-del':'f-dl'
+    code.append(node('span',cls,line||' '))
+   }else{
+    if(i) code.append('\n')
+    const highlight=/^(SELECT|CREATE|BEGIN IMMEDIATE|COMMIT|ROLLBACK|type |interface |<folio-)/.test(line)
+    code.append(node('span',highlight?'hl':'',line))
+   }
   })
  }
  fit(){
@@ -188,6 +200,31 @@ class Book extends HTMLElement {
   const toolbar=node('nav','f-toolbar'),left=node('div','f-tools'),controls=node('div','f-tools'),right=node('div','f-tools')
   toolbar.setAttribute('aria-label','Document reader')
   pages.forEach((p,i)=>p.mount(this,i,pages.length));stack.append(...pages)
+  /*
+   * FRAMEWORK DECISION: Automatic cross-page references (<folio-ref to="id">).
+   * Authors reference pages by stable ID rather than hand-typed page numbers so
+   * claims stay linked to evidence even when sheets are inserted or reordered,
+   * and printed pages show the resolved "p. NN" badge automatically.
+   */
+  for(const ref of stack.querySelectorAll('folio-ref')){
+   if(ref.querySelector('a,mark'))continue
+   const key=ref.getAttribute('to')
+   const hits=pages.filter(p=>p.id===key)
+   if(!key||hits.length!==1){
+    const m=node('mark','',` [${hits.length>1?'duplicate':'missing'} target ${key||'?'}]`)
+    ref.append(m);continue
+   }
+   const target=hits[0],idx=pages.indexOf(target)
+   const a=node('a'),num=node('span','','p.\u00a0'+fmt(idx+1))
+   a.href='#'+target.id
+   a.append(ref.textContent.trim()||target.name||key,'\u00a0',num)
+   ref.replaceChildren(a)
+   a.onclick=e=>{
+    if(e.metaKey||e.shiftKey||e.altKey||e.ctrlKey)return
+    e.preventDefault()
+    this.go(idx);target.tabIndex=-1;target.focus({preventScroll:true})
+   }
+  }
   stage.append(stack);toolbar.append(left,controls,right);this.prepend(toolbar,stage)
   const contents=node('dialog','f-dialog'),header=node('header','','Contents'),list=node('div','f-list')
   contents.setAttribute('aria-label','Contents')
@@ -374,6 +411,6 @@ class Book extends HTMLElement {
   }
  }
 }
-for(const name of ['swatches','pair','key','columns','prose','table','figure','stack','actor','step','result','caption','panel','deck','closing'])customElements.define('folio-'+name,class extends HTMLElement{})
+for(const name of ['swatches','pair','key','columns','prose','table','figure','stack','actor','step','result','caption','panel','deck','closing','ref'])customElements.define('folio-'+name,class extends HTMLElement{})
 for(const [name,ctor] of Object.entries({swatch:Swatch,proof:Proof,code:Code,sequence:Sequence,page:PaperPage,cover:Cover,book:Book}))customElements.define('folio-'+name,ctor)
 })()

@@ -26,7 +26,7 @@
           <p><strong><a href="starter.html">starter.html</a></strong> — A clean two-page Forest-theme template. Copy it, swap the title and paragraphs, and refresh your browser.</p>
           <p><strong><a href="components.html">components.html</a></strong> — The component guide with copyable HTML for columns, tables, code blocks, panels, and sequence diagrams.</p>
           <p><strong><a href="art.html">art.html</a></strong> — A nine-page art direction guide with interactive crop framing, clickable color swatches, and reusable illustration briefs.</p>
-          <p><strong><a href="example.html">example.html</a></strong> — <em>Print notes</em>, a three-page illustrated essay demonstrating a compact finished spread.</p>
+          <p><strong><a href="example.html">example.html</a></strong> &amp; <strong><a href="patterns.html">patterns.html</a></strong> — <em>Print notes</em> (3-page essay) and four copyable technical document patterns (Decision Memo, Results Report, Engineering Article, and Code Differences).</p>
           <p><strong><a href="signal-console.html">signal-console.html</a></strong> — The complete 18-page <em>Signal Console</em> technical design publication, paired with its <a href="Signal-Console.pdf">original reference PDF</a> and <a href="masters/Signal-Console.md">Markdown manuscript</a>.</p>
         </folio-prose>
         <folio-panel>
@@ -149,8 +149,154 @@
       </folio-stack>
       <folio-figure>
         <img src="media/intro-workflow.jpg" alt="A compact deep-teal enamel desktop binding press beside a fresh ivory proof sheet, three glossy enamel palette discs, and a brass stylus.">
-        <figcaption>Next: <a href="starter.html">Starter</a> · <a href="components.html">Components</a> · <a href="art.html">Art</a> · <a href="example.html">Print notes</a> · <a href="signal-console.html">Signal Console</a></figcaption>
+        <figcaption>Next: <a href="patterns.html">Patterns</a> · <a href="starter.html">Starter</a> · <a href="components.html">Components</a> · <a href="art.html">Art</a> · <a href="signal-console.html">Signal Console</a></figcaption>
       </folio-figure>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page id="code-diffs" section="05   /   Code diffs" meta="Compare markup changes">
+    <h2>Explain web-component changes with diff</h2>
+    <folio-columns>
+      <folio-stack>
+        <folio-prose>
+          <p>Add <code>diff</code> to any <code>&lt;folio-code&gt;</code> block to show exact additions (<code>+</code>) and removals (<code>-</code>) without screenshots or external libraries. Below: turning a basic sheet into a report layout with live cross-page links.</p>
+        </folio-prose>
+        <folio-code diff label="HTML   /   Basic sheet → Report + folio-ref"><pre><code>@@ Upgrade a starter page to a report @@
+-&lt;folio-page section="01 / Notes"&gt;
++&lt;folio-page id="memo" section="06 / Memo"
++  layout="report"&gt;
+   &lt;h2&gt;Keep Folio zero-dependency&lt;/h2&gt;
++  &lt;folio-deck&gt;One-line summary.&lt;/folio-deck&gt;
+   &lt;folio-prose&gt;
+-    &lt;p&gt;See page 8 for numbers.&lt;/p&gt;
++    &lt;p&gt;See &lt;folio-ref to="results-report"&gt;
++      test results&lt;/folio-ref&gt;.&lt;/p&gt;
+   &lt;/folio-prose&gt;
+ &lt;/folio-page&gt;</code></pre></folio-code>
+      </folio-stack>
+      <folio-stack>
+        <folio-prose>
+          <p>Use the same <code>diff</code> attribute to compare theme or panel upgrades—copying still returns clean plain text.</p>
+        </folio-prose>
+        <folio-code diff label="HTML   /   Default book → Forest + metric panel"><pre><code>@@ Switch palette and add a KPI card @@
+-&lt;folio-book name="Notes"&gt;
++&lt;folio-book name="Notes" theme="forest"&gt;
+   &lt;folio-page id="metrics" section="Results"&gt;
+-    &lt;folio-panel&gt;
+-      &lt;strong&gt;Drift&lt;/strong&gt;&lt;p&gt;Zero pixels.&lt;/p&gt;
+-    &lt;/folio-panel&gt;
++    &lt;folio-panel metric&gt;
++      &lt;strong&gt;&lt;small&gt;Vertical drift&lt;/small&gt;0 px&lt;/strong&gt;
++      Measured from 76% to 156% zoom.
++    &lt;/folio-panel&gt;
+   &lt;/folio-page&gt;
+ &lt;/folio-book&gt;</code></pre></folio-code>
+        <folio-panel>
+          <strong>See the next three live patterns</strong>
+          <p>Continue to the <folio-ref to="decision-memo">Decision memo</folio-ref>, <folio-ref to="results-report">Results report</folio-ref>, and <folio-ref to="engineering-article">Engineering article</folio-ref>.</p>
+        </folio-panel>
+      </folio-stack>
+    </folio-columns>
+  </folio-page>
+
+  <folio-page id="decision-memo" section="06   /   Decision memo" meta="Live pattern   /   Folio" layout="report">
+    <h2>Keep Folio zero-dependency and light-DOM first</h2>
+    <folio-deck>For every published Folio document. Keep all authored text and media in plain HTML with one CSS file and one JS file—no build step, bundler, or runtime framework.</folio-deck>
+    <folio-columns>
+      <folio-prose>
+        <h3>Why this matters</h3>
+        <p>Static HTML files open offline, survive years without package rot, and remain easy to edit in any text editor. Adding native components like <code>&lt;folio-ref&gt;</code> and <code>&lt;folio-code diff&gt;</code> removes recurring author work without breaking that contract.</p>
+      </folio-prose>
+      <folio-prose>
+        <h3>Trade-offs we accept</h3>
+        <p>Authors split long tables and prose across sheets manually instead of relying on automatic pagination. Complex interactive apps still belong outside Folio.</p>
+      </folio-prose>
+    </folio-columns>
+    <folio-table>
+      <table>
+        <thead><tr><th>Architecture</th><th>Authoring experience</th><th>Long-term cost</th></tr></thead>
+        <tbody>
+          <tr highlight><th>Light-DOM custom elements</th><td>Edit HTML, refresh browser, print to PDF</td><td>Minimal; zero npm dependencies to maintain</td></tr>
+          <tr><th>Markdown + static generator</th><td>Fast drafting for large sites</td><td>Requires Node/CLI build step to preview edits</td></tr>
+          <tr><th>Shadow-DOM SPA bundle</th><td>Scoped styles and rich widgets</td><td>Breaks Ctrl+F, print CSS, and plain-text editing</td></tr>
+        </tbody>
+      </table>
+    </folio-table>
+    <folio-panel>
+      <strong>Stopping rule for new components</strong>
+      <p>Add a new custom element only when it eliminates recurring work authors get wrong (like page numbering or diff formatting). Put layout variations in <a href="patterns.html">patterns.html</a> instead.</p>
+    </folio-panel>
+    <folio-closing>Decision in the title, scope in the deck, options in the table, and governance in the panel. See <folio-ref to="results-report">Results report</folio-ref>.</folio-closing>
+  </folio-page>
+
+  <folio-page id="results-report" section="07   /   Results report" meta="Live pattern   /   Zoom test" layout="report">
+    <h2>Single-source zoom kept the toolbar and cursor steady</h2>
+    <folio-deck>We tested four Ctrl+wheel zoom steps on Signal Console page 17 in Playwright and compared Folio's intercepted zoom against native browser zoom.</folio-deck>
+    <folio-columns>
+      <folio-panel metric><strong><small>Cursor drift</small>0 px</strong>The word "single" stayed at Y = 364 px across 76% to 156% zoom.</folio-panel>
+      <folio-panel metric tone="warm"><strong><small>Toolbar size</small>62 px</strong>Unchanged at every zoom step while browser zoom stayed at 100%.</folio-panel>
+    </folio-columns>
+    <folio-table>
+      <table>
+        <thead><tr><th>Zoom event</th><th>Folio readout</th><th>Toolbar height</th><th>Anchor Y</th><th>Browser zoom</th></tr></thead>
+        <tbody>
+          <tr><th>Fit page (initial)</th><td>76%</td><td>62 px</td><td>364 px</td><td>100%</td></tr>
+          <tr><th>Ctrl+wheel #1</th><td>91%</td><td>62 px</td><td>364 px</td><td>100%</td></tr>
+          <tr highlight><th>Ctrl+wheel #2</th><td>109%</td><td>62 px</td><td>364 px</td><td>100%</td></tr>
+          <tr><th>Ctrl+wheel #3</th><td>130%</td><td>62 px</td><td>364 px</td><td>100%</td></tr>
+          <tr><th>Ctrl+wheel #4</th><td>156%</td><td>62 px</td><td>364 px</td><td>100%</td></tr>
+        </tbody>
+      </table>
+    </folio-table>
+    <folio-columns>
+      <folio-prose>
+        <h3>What this proves</h3>
+        <p>Intercepting <code>Ctrl/Cmd + wheel</code> eliminates competing zoom percentages and keeps the reading spot pinned on screen like a native PDF reader.</p>
+      </folio-prose>
+      <folio-prose>
+        <h3>Where evidence ends</h3>
+        <p>Tested on desktop Chromium and Firefox in sheet mode. Reading mode (<code>[flow]</code>) intentionally delegates zoom back to the browser.</p>
+      </folio-prose>
+    </folio-columns>
+    <folio-result><strong>Source and method</strong>Playwright desktop · signal-console.html #page-17 · <folio-ref to="engineering-article">How it works</folio-ref> · <folio-ref to="code-diffs">Diff syntax</folio-ref></folio-result>
+  </folio-page>
+
+  <folio-page id="engineering-article" section="08   /   Engineering article" meta="Live pattern   /   Zoom math">
+    <h2>How Folio anchors zoom without gap drift</h2>
+    <folio-columns ratio="code">
+      <folio-stack>
+        <folio-prose>
+          <p>In Folio's stage, each <code>1200 × 900</code> sheet scales by <code>--scale</code>, while the <code>24px</code> gap between sheets stays fixed. Scaling <code>scrollTop</code> directly stretches those gaps and pushes later pages away from the mouse.</p>
+          <p>Measuring the target sheet's bounding box before and after scaling lets Folio compute the exact screen delta for the word under your cursor.</p>
+        </folio-prose>
+        <folio-pair>
+          <figure><img src="media/worker.webp" alt="Gauge instrument"><figcaption>Capture (fx, fy)</figcaption></figure>
+          <span>Apply scale</span>
+          <figure><img src="media/desktop.webp" alt="Desktop reader"><figcaption>Shift scroll Δ</figcaption></figure>
+        </folio-pair>
+        <folio-prose>
+          <p>Every document in this kit inherits the behavior automatically through <code>folio.js</code>. See <a href="patterns.html">patterns.html</a> for standalone copyable templates.</p>
+        </folio-prose>
+      </folio-stack>
+      <folio-stack>
+        <folio-code diff label="JavaScript   /   folio.js zoom() upgrade"><pre><code>@@ Anchor scroll to pointer instead of page top @@
+-  this.go(i);stage.scrollLeft=0
++  if(pin){
++   const nr=pin.page.getBoundingClientRect()
++   stage.scrollLeft+=nr.left+pin.fx*nr.width-pin.x
++   stage.scrollTop+=nr.top+pin.fy*nr.height-pin.y
++   this.lastJump=stage.scrollTop
++  }else{
++   this.go(i);stage.scrollLeft=0
++  }</code></pre></folio-code>
+        <folio-result><strong>Observed anchor stability (page 17)</strong><pre>Scale    0.76   0.91   1.09   1.30   1.56
+Y (px)    364    364    364    364    364</pre></folio-result>
+        <folio-panel tone="warm">
+          <strong>When this rule must step aside</strong>
+          <p>Never intercept wheel zoom in Reading mode (<code>[flow]</code>) or inside open modals; native browser reflow is the right tool there.</p>
+        </folio-panel>
+        <folio-prose><p>Return to <folio-ref to="decision-memo">Decision memo</folio-ref> or <folio-ref to="results-report">Results report</folio-ref>.</p></folio-prose>
+      </folio-stack>
     </folio-columns>
   </folio-page>
 </folio-book>
